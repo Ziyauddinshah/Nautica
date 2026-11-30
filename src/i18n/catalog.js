@@ -1,5 +1,19 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'All boat documents': 'नाव के सभी दस्तावेज़',
+  'Check the issuer, document details and validity manually. A safety scan does not verify authenticity or legal approval.':
+    'जारी करने वाली संस्था, दस्तावेज़ विवरण और वैधता की मैन्युअल जाँच करें। सुरक्षा स्कैन प्रामाणिकता या कानूनी मंज़ूरी की पुष्टि नहीं करता।',
+  'Current document': 'मौजूदा दस्तावेज़',
+  'Replacement awaiting review': 'नया दस्तावेज़ समीक्षा की प्रतीक्षा में',
+  'File type': 'फ़ाइल का प्रकार',
+  'File size': 'फ़ाइल का आकार',
+  'Safety scan status': 'सुरक्षा स्कैन की स्थिति',
+  'Last safety scan': 'पिछला सुरक्षा स्कैन',
+  'Download for manual review': 'मैन्युअल जाँच के लिए डाउनलोड करें',
+  'File access is pending its safety check. Document details can be reviewed now.':
+    'फ़ाइल खोलने से पहले सुरक्षा जाँच बाकी है। दस्तावेज़ का विवरण अभी देखा जा सकता है।',
+  'Not recorded': 'दर्ज नहीं है',
+
   'This admin sign-in expired, reached its attempt limit or changed in another tab. Start sign in again.':
     'एडमिन साइन इन की अवधि या प्रयास सीमा पूरी हुई, या दूसरे टैब में बदल गया। फिर से साइन इन करें।',
   'Scan the setup QR once. Codes change automatically every 30 seconds; use the matching Nautica entry in your authenticator.':

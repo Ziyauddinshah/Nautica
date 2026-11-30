@@ -183,6 +183,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | File | Purpose |
 | --- | --- |
 | [src/App.jsx](../src/App.jsx) | Coordinates public booking screens, route selection and application UI state. |
+| [src/components/AdminBoatDocuments.jsx](../src/components/AdminBoatDocuments.jsx) | Admin document inventory for manual review; file access remains enforced by the server. |
 | [src/components/AdminDashboard.jsx](../src/components/AdminDashboard.jsx) | React admin dashboard view; authorization and authoritative state remain on the server. |
 | [src/components/AdminSecurity.jsx](../src/components/AdminSecurity.jsx) | React admin security view; authorization and authoritative state remain on the server. |
 | [src/components/AdminSignIn.jsx](../src/components/AdminSignIn.jsx) | React admin sign in view; authorization and authoritative state remain on the server. |
@@ -236,6 +237,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | --- | --- |
 | [tests/AdminDashboard.test.jsx](../tests/AdminDashboard.test.jsx) | Regression tests for admin dashboard behavior using isolated fixtures. |
 | [tests/App.test.jsx](../tests/App.test.jsx) | Regression tests for app behavior using isolated fixtures. |
+| [tests/adminBoatDocuments.test.jsx](../tests/adminBoatDocuments.test.jsx) | Manual review inventory exposes declared details while preserving quarantine access rules. |
 | [tests/adminSecurity.test.jsx](../tests/adminSecurity.test.jsx) | Regression tests for admin security behavior using isolated fixtures. |
 | [tests/aftercare.test.jsx](../tests/aftercare.test.jsx) | Regression tests for aftercare behavior using isolated fixtures. |
 | [tests/apiMock.js](../tests/apiMock.js) | Browser test apiMock support using synthetic data and fake API responses. |

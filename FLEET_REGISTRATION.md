@@ -71,3 +71,20 @@ Upload errors and inactive submission controls now include specific safe feedbac
 and a required-document checklist. Public photos need clean scanning even in
 local development. See [UPLOAD_TROUBLESHOOTING.md](UPLOAD_TROUBLESHOOTING.md)
 for private scanner setup and the no-file `scanner:verify` readiness check.
+
+## Admin document inventory
+
+The authenticated admin fleet view includes **All boat documents**. It lists every
+required category, including missing documents, with current and pending renewal
+files separated for comparison. Admins can inspect the declared number, issuer,
+issue/expiry dates, file type/size, scan status and last scan time. These details
+remain visible while the file is quarantined. They are owner-supplied claims;
+admins must independently verify them.
+
+**Download for manual review** appears only after a clean scan. Quarantined,
+rejected and legacy unscanned originals remain inaccessible to both admins and
+owners; the server also enforces this rule. Scan controls stay available in the
+file safety section so checks can be run later. Manual review does not mark a
+file clean, replace scanning, or bypass independent approval requirements. Only
+current/replacement files are shown here; superseded private blobs are not added
+to the review inventory.

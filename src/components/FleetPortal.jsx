@@ -3,6 +3,7 @@ import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file React fleet portal view; authorization and authoritative state remain on the server. */
 import ListingPhotoUpload from './ListingPhotoUpload.jsx';
 import AdminSignIn from './AdminSignIn.jsx';
+import AdminBoatDocuments from './AdminBoatDocuments.jsx';
 import DocumentRenewals from './DocumentRenewals.jsx';
 import DocumentReminders from './DocumentReminders.jsx';
 import OwnerVerification from './OwnerVerification.jsx';
@@ -673,6 +674,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                             ))}
                           {busy && <p role="status">{t('Processing file or boat changes…')}</p>}
                         </section>
+                        {admin && <AdminBoatDocuments boat={boat} />}
                         <DocumentRenewals
                           key={boat.id + boat.revision}
                           boat={boat}
