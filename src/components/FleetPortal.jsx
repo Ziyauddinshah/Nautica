@@ -69,7 +69,9 @@ export default function FleetPortal({ admin = false, user, onUser }) {
     }),
     [file, setFile] = useState(null),
     [refresh, setRefresh] = useState(0);
-  const documentIssues = boat ? registrationDocumentIssues(boat) : [];
+  const documentIssues = boat
+    ? registrationDocumentIssues({ ...boat, requiresCleanScan: false })
+    : [];
   useEffect(() => {
     if (error) errorRef.current?.focus();
   }, [error]);
@@ -141,7 +143,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
   async function mutate(action, body) {
     const path = base + '/' + boat.id + (action ? '/' + action : ''),
       payload = { ...body, revision: boat.revision };
-    const result = ['documents', 'photos'].includes(action)
+    const result = ['documents', 'photos', 'scan'].includes(action)
       ? await uploadRequest(path, payload)
       : await request(path, { method: 'POST', body: payload });
     setBoat(result.boat);
@@ -624,6 +626,53 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                             <span key={seat.id}>{seat.id}</span>
                           ))}
                         </div>
+                        <section className="aftercare-panel">
+                          <h3>{t('File safety checks')}</h3>
+                          <p>
+                            {t(
+                              'Uploads stay in private quarantine. An admin must run a safety scan before files can be opened or the boat approved.',
+                            )}
+                          </p>
+                          {boat.photoScanStatus && (
+                            <p>
+                              {t('Boat photo')}: {t(boat.photoScanStatus)}{' '}
+                              {admin && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => run(() => mutate('scan', { target: 'photo' }))}
+                                >
+                                  {t('Scan boat photo')}
+                                </button>
+                              )}
+                            </p>
+                          )}
+                          {admin &&
+                            [
+                              ...Object.values(boat.documents || {}),
+                              ...Object.values(boat.pendingDocuments || {}),
+                            ].map((doc) => (
+                              <p key={doc.id}>
+                                {t(
+                                  boatDocumentTypes.find((type) => type.id === doc.category)
+                                    ?.label || doc.category,
+                                )}
+                                : {t(doc.scanStatus || 'quarantined')}{' '}
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    run(() =>
+                                      mutate('scan', { target: 'document', documentId: doc.id }),
+                                    )
+                                  }
+                                >
+                                  {t('Run safety scan')}
+                                </button>
+                              </p>
+                            ))}
+                          {busy && <p role="status">{t('Processing file or boat changes…')}</p>}
+                        </section>
                         <DocumentRenewals
                           key={boat.id + boat.revision}
                           boat={boat}
@@ -668,9 +717,13 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                                 {t(type.label)}:{' '}
                                 {document ? (
                                   <>
-                                    <a href={`${base}/${boat.id}/documents/${document.id}`}>
-                                      {t('Download')}
-                                    </a>{' '}
+                                    {document.scanStatus === 'clean' ? (
+                                      <a href={`${base}/${boat.id}/documents/${document.id}`}>
+                                        {t('Download')}
+                                      </a>
+                                    ) : (
+                                      t(document.scanStatus || 'quarantined')
+                                    )}{' '}
                                     · {document.number} ·{' '}
                                     {document.expiresOn || t('No expiry recorded')}
                                   </>
@@ -917,7 +970,18 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                                   onChange={(e) => setNotes(e.target.value)}
                                 />
                               </label>
-                              <button disabled={busy} className="primary">
+                              <button
+                                disabled={
+                                  busy ||
+                                  (boat.status === 'pending' &&
+                                    (registrationDocumentIssues({
+                                      ...boat,
+                                      requiresCleanScan: true,
+                                    }).length > 0 ||
+                                      (boat.photoScanStatus && boat.photoScanStatus !== 'clean')))
+                                }
+                                className="primary"
+                              >
                                 {t(
                                   boat.status === 'approved'
                                     ? 'Suspend new bookings'

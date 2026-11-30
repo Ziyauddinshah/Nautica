@@ -52,10 +52,10 @@ test('known scanner error displays a safe specific message instead of raw server
     ),
   );
   await expect(uploadRequest('/api/owner/boats/test/photos', {})).rejects.toThrow(
-    'File safety scanning is unavailable. Your file was not saved. Please try later or contact support.',
+    'File safety scanning is unavailable. The file remains quarantined. Please try later or contact support.',
   );
 });
-test('submission checklist requires every valid document and production clean scans, not a boat photo', () => {
+test('review readiness checks require every valid document and clean scans', () => {
   const now = new Date('2026-11-30T10:00:00Z'),
     boat = { documents: {}, requiresCleanScan: true };
   expect(registrationDocumentIssues(boat, now)).toHaveLength(boatDocumentTypes.length);
@@ -75,7 +75,7 @@ test('photo rejection is shown next to the action and releases the local busy st
     { render, screen, fireEvent, waitFor } = await import('@testing-library/react'),
     { default: ListingPhotoUpload } = await import('../src/components/ListingPhotoUpload.jsx');
   const message =
-      'File safety scanning is unavailable. Your file was not saved. Please try later or contact support.',
+      'File safety scanning is unavailable. The file remains quarantined. Please try later or contact support.',
     onUpload = vi.fn().mockRejectedValue(new Error(message));
   render(<ListingPhotoUpload boat={{ hasPhoto: false }} onUpload={onUpload} />);
   fireEvent.change(screen.getByLabelText('Choose boat photo'), {

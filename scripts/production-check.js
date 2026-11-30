@@ -10,7 +10,7 @@ try {
     );
   if (!process.env.CLAMAV_HOST)
     throw new Error(
-      'Configure a private ClamAV scanner (CLAMAV_HOST) before enabling boat document uploads.',
+      'Configure a private ClamAV scanner (CLAMAV_HOST) before releasing quarantined files or approving boats.',
     );
   if ((process.env.MOBILE_OTP_SECRET || '').length < 32 || !textbeeConfig().configured)
     throw new Error(

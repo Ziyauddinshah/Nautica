@@ -40,9 +40,9 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
   if (!response.ok)
     throw new ApiError(
       response.status === 503 && data.code === 'FILE_SCAN_UNAVAILABLE'
-        ? 'File safety scanning is unavailable. Your file was not saved. Please try later or contact support.'
+        ? 'File safety scanning is unavailable. The file remains quarantined. Please try later or contact support.'
         : response.status === 503 && data.code === 'FILE_SCAN_TIMEOUT'
-          ? 'File safety scanning timed out. Your file was not saved. Please try again later.'
+          ? 'File safety scanning timed out. The file remains quarantined. Please try again later.'
           : response.status >= 500 &&
               ![
                 'Password safety checking is temporarily unavailable. Please try again later.',

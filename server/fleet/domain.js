@@ -143,6 +143,7 @@ export function documentBytes(input) {
   };
 }
 export function completeDocuments(boat, travelDate = indiaDate(), requireScan = false) {
+  if (requireScan && boat.coverPhoto && boat.coverPhoto.scanStatus !== 'clean') return false;
   return boatDocumentTypes.every((type) => {
     const doc = boat.documents?.[type.id];
     return (
@@ -173,7 +174,7 @@ export function publicBoat(boat) {
     accessibilityNotesHi: d.accessibilityNotesHi || '',
     safetyNotesHi: d.safetyNotesHi || '',
     lifeJackets: d.lifeJackets,
-    ...(boat.coverPhoto
+    ...(boat.coverPhoto?.scanStatus === 'clean'
       ? {
           photoUrl: '/api/boats/' + boat._id + '/photo?revision=' + boat.revision,
           photoAlt: boat.coverPhoto.alt,
@@ -212,7 +213,8 @@ export function privateBoat(boat, actor, requiresCleanScan = false) {
     status: boat.status,
     revision: boat.revision,
     details: boat.details,
-    hasPhoto: Boolean(boat.coverPhoto),
+    hasPhoto: boat.coverPhoto?.scanStatus === 'clean',
+    photoScanStatus: boat.coverPhoto?.scanStatus || (boat.coverPhoto ? 'quarantined' : null),
     photoAlt: boat.coverPhoto?.alt || '',
     documents: boat.documents || {},
     pendingDocuments: Object.fromEntries(

@@ -39,13 +39,20 @@ New checkouts and confirmations fence the boat record inside the same transactio
 
 ## Private document storage and scanning
 
-PDF, PNG and JPEG files up to 5 MiB are allowed. File signatures and MIME types are checked; HTML/SVG and mismatched types are rejected. This validation alone does not prove a file safe. Production uploads require a configured private ClamAV `clamd` service via `CLAMAV_HOST` / `CLAMAV_PORT` (default 3310). Scanning errors or infections fail closed. Keep clamd patched, signatures updated, stream limits above 5 MiB, and port 3310 isolated on a trusted private network. The stream uses private TCP, so use a secure private tunnel if hosts cross untrusted networks. `npm run production:check` checks configuration presence, not scanner health; exercise an upload in staging.
+PDF, PNG and JPEG files up to 5 MiB are signature/MIME validated and stored in
+shared private MongoDB quarantine. Upload and submission do not need a running
+scanner. Neither owners nor administrators can download quarantined originals.
+Admin MFA sessions can request a server-side scan of stored bytes; only a clean
+receipt releases the file. Boat approval and bookings require clean, valid
+current documents in every environment. Cover photos must also pass scanning
+before preview/publication. Failed scanning cannot be replaced by an admin checkbox.
 
-Local development may store uploads as `not_scanned`. Production will neither approve nor sell such boats; re-upload clean-scanned documents and re-review them before launch. Do not use untrusted documents on a development machine without a scanner.
-
-Bytes, SHA-256 digest, upload actor and metadata are stored in private MongoDB collections. They therefore work across app servers without local upload folders. Downloads require authorization and use attachment, no-store, nosniff and sandbox headers. Public catalogue/pass responses never include private documents, operator legal identity, registration numbers or review notes.
-
-Replaced documents remain retained for audit; limits are 64 uploaded versions or 100 MiB per boat. Owners may have at most 10 unfinished registrations. HTTP writes also have shared rate limits. Plan retention/deletion, access review, encryption at rest, TLS, backup/restore and regulatory privacy procedures before launch. Database backups now contain sensitive documents and must be protected accordingly. These controls do not certify legal compliance.
+Use a private maintained ClamAV service (`CLAMAV_HOST` / `CLAMAV_PORT`) for admin
+safety checks. No Docker Desktop is required. Scanning is outside transactions;
+results are bound to the stored bytes and boat revision, and updates/audit are
+transactional. Existing unscanned files stay blocked until scanned. Renewals keep
+approved documents active while replacement files are quarantined. Read
+[UPLOAD_TROUBLESHOOTING.md](UPLOAD_TROUBLESHOOTING.md) for setup and workflow.
 
 ## Upgrade existing installations
 
@@ -63,4 +70,4 @@ need a clean scan and independent listing review. See
 Upload errors and inactive submission controls now include specific safe feedback
 and a required-document checklist. Public photos need clean scanning even in
 local development. See [UPLOAD_TROUBLESHOOTING.md](UPLOAD_TROUBLESHOOTING.md)
-for private ClamAV setup and the no-file `scanner:verify` readiness check.
+for private scanner setup and the no-file `scanner:verify` readiness check.

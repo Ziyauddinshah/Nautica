@@ -28,7 +28,7 @@ export async function fleetRequest({ req, res, url, repo, actor, body, send, thr
     }
   }
   const match = path.match(
-    /^\/(BT-[A-F0-9]{16})(?:\/(documents|submit|withdraw|review|owner|renewals|photos)(?:\/([a-f0-9-]{36}))?)?$/,
+    /^\/(BT-[A-F0-9]{16})(?:\/(documents|submit|withdraw|review|owner|renewals|photos|scan)(?:\/([a-f0-9-]{36}))?)?$/,
   );
   if (!match) return false;
   const [, id, action, documentId] = match;
@@ -70,6 +70,7 @@ export async function fleetRequest({ req, res, url, repo, actor, body, send, thr
     throw new ApiError(400, 'Invalid boat request.');
   const method =
     {
+      scan: 'scanFile',
       renewals: 'reviewRenewals',
       owner: 'assignOwner',
       documents: 'upload',

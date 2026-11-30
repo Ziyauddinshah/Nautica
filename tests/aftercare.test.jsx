@@ -187,6 +187,7 @@ test('document renewal approval requires explicit review checks and keeps the or
         insurance: {
           category: 'insurance',
           id: 'doc-1',
+          scanStatus: 'clean',
           expiresOn: '2028-01-01',
         },
       },

@@ -22,14 +22,13 @@ export class BoatRegistry {
     {
       production = repository.config?.production || false,
       scan = documentScanner({
-        NODE_ENV: repository.config?.production ? 'production' : 'development',
+        NODE_ENV: production ? 'production' : 'development',
         CLAMAV_HOST: process.env.CLAMAV_HOST,
         CLAMAV_PORT: process.env.CLAMAV_PORT,
       }),
     } = {},
   ) {
     this.repo = repository;
-    this.production = production;
     this.scan = scan;
   }
   c(name) {
@@ -177,7 +176,7 @@ export class BoatRegistry {
           session,
         });
         await this.audit(boat, actor, 'created', session);
-        return privateBoat(boat, actor, this.production);
+        return privateBoat(boat, actor, true);
       });
     } catch (error) {
       if (error.code === 11000)
@@ -212,7 +211,7 @@ export class BoatRegistry {
           .skip(offset)
           .limit(limit)
           .toArray()
-      ).map((boat) => privateBoat(boat, actor, this.production)),
+      ).map((boat) => privateBoat(boat, actor, true)),
       total: await this.c('boats').countDocuments(filter, {
         session,
       }),
@@ -250,7 +249,7 @@ export class BoatRegistry {
       .limit(30)
       .toArray();
     return {
-      ...privateBoat(boat, actor, this.production),
+      ...privateBoat(boat, actor, true),
       ...(actor.role === 'admin'
         ? {
             ownerVerification: await this.repo.verification.status(boat.ownerId),
@@ -320,7 +319,7 @@ export class BoatRegistry {
         ownerId: user._id,
         notes: input.notes.trim(),
       });
-      return privateBoat(boat, actor, this.production);
+      return privateBoat(boat, actor, true);
     });
   }
   async uploadPhoto(id, actor, input) {
@@ -328,12 +327,13 @@ export class BoatRegistry {
     this.checkRevision(initial, input.revision);
     if (actor.role === 'admin' && initial.createdBy !== actorKey(actor))
       throw new ApiError(403, 'Only the submitting owner or admin may upload listing photos.');
-    const photo = await listingPhoto(input, this.scan);
+    const photo = await listingPhoto(input);
     return this.update(id, actor, { revision: input.revision, details: initial.details }, photo);
   }
   async privatePhoto(id, actor) {
     const boat = await this.load(id, actor);
-    if (!boat.coverPhoto) throw new ApiError(404, 'Photo not found.');
+    if (!boat.coverPhoto || boat.coverPhoto.scanStatus !== 'clean')
+      throw new ApiError(404, 'Photo not found.');
     return Buffer.from(boat.coverPhoto.data, 'base64');
   }
   async publicPhoto(id) {
@@ -347,7 +347,8 @@ export class BoatRegistry {
       { _id: id, status: 'approved' },
       { projection: { coverPhoto: 1 }, readConcern: { level: 'linearizable' }, maxTimeMS: 5000 },
     );
-    if (!boat?.coverPhoto) throw new ApiError(404, 'Photo not found.');
+    if (!boat?.coverPhoto || boat.coverPhoto.scanStatus !== 'clean')
+      throw new ApiError(404, 'Photo not found.');
     return Buffer.from(boat.coverPhoto.data, 'base64');
   }
   async update(id, actor, input, photo = null) {
@@ -394,7 +395,7 @@ export class BoatRegistry {
         },
       );
       await this.audit(boat, actor, 'details_updated', session);
-      return privateBoat(boat, actor, this.production);
+      return privateBoat(boat, actor, true);
     });
   }
   async upload(id, actor, input) {
@@ -406,7 +407,7 @@ export class BoatRegistry {
       throw new ApiError(400, 'Accept the authenticity declaration for document renewal.');
     const metadata = documentMetadata(input),
       file = documentBytes(input),
-      scanStatus = await this.scan(file.bytes),
+      scanStatus = 'quarantined',
       sha256 = createHash('sha256').update(file.bytes).digest('hex'),
       documentId = randomUUID();
     return this.repo.transaction(async (session) => {
@@ -517,7 +518,7 @@ export class BoatRegistry {
           sha256,
         },
       );
-      return privateBoat(boat, actor, this.production);
+      return privateBoat(boat, actor, true);
     });
   }
   async reviewRenewals(id, actor, input) {
@@ -604,7 +605,7 @@ export class BoatRegistry {
               documents: merged,
             },
             date,
-            this.production,
+            true,
           )
         )
           throw new ApiError(
@@ -687,7 +688,7 @@ export class BoatRegistry {
         },
         session,
       );
-      return privateBoat(boat, actor, this.production);
+      return privateBoat(boat, actor, true);
     });
   }
   async submit(id, actor, input) {
@@ -699,7 +700,7 @@ export class BoatRegistry {
       if (!['draft', 'rejected'].includes(boat.status))
         throw new ApiError(409, 'Boat is not ready for submission.');
       await this.repo.verification.require(boat.ownerId, session);
-      if (input.declaration !== true || !completeDocuments(boat, undefined, this.production))
+      if (input.declaration !== true || !completeDocuments(boat))
         throw new ApiError(
           400,
           'Attach every required, valid document and accept the operator declaration.',
@@ -723,7 +724,7 @@ export class BoatRegistry {
         },
       );
       await this.audit(boat, actor, 'submitted', session);
-      return privateBoat(boat, actor, this.production);
+      return privateBoat(boat, actor, true);
     });
   }
   async review(id, actor, input) {
@@ -747,7 +748,7 @@ export class BoatRegistry {
       if (input.action === 'approve') {
         await this.repo.verification.require(boat.ownerId, session);
         const checks = approvalChecks(input);
-        if (!completeDocuments(boat, undefined, this.production))
+        if (!completeDocuments(boat, undefined, true))
           throw new ApiError(409, 'Documents are missing, expired or not clean.');
         boat.review = {
           by: actor.id,
@@ -801,7 +802,7 @@ export class BoatRegistry {
       await this.audit(boat, actor, input.action, session, {
         notes: input.notes.trim(),
       });
-      return privateBoat(boat, actor, this.production);
+      return privateBoat(boat, actor, true);
     });
   }
   async withdraw(id, actor, input) {
@@ -827,7 +828,87 @@ export class BoatRegistry {
         },
       );
       await this.audit(boat, actor, 'withdraw', session);
-      return privateBoat(boat, actor, this.production);
+      return privateBoat(boat, actor, true);
+    });
+  }
+  /** Scan immutable stored bytes outside a transaction; apply only to the same boat revision. */
+  async scanFile(id, actor, input) {
+    if (actor.role !== 'admin') throw new ApiError(403, 'Administrator access required.');
+    const initial = await this.load(id, actor);
+    this.checkRevision(initial, input.revision);
+    const photo = input.target === 'photo';
+    if (!photo && input.target !== 'document') throw new ApiError(400, 'Choose a file to scan.');
+    const entries = [initial.documents || {}, initial.pendingDocuments || {}];
+    const metadata = photo
+      ? initial.coverPhoto
+      : entries.flatMap(Object.values).find((doc) => doc.id === input.documentId);
+    if (!metadata) throw new ApiError(404, 'File not found.');
+    const stored = photo
+      ? null
+      : await this.c('boat_documents').findOne({ _id: metadata.id, boatId: id });
+    if (!photo && !stored) throw new ApiError(404, 'File not found.');
+    const bytes = photo ? Buffer.from(metadata.data, 'base64') : Buffer.from(stored.bytes.buffer);
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (!photo && digest !== stored.sha256) throw new ApiError(409, 'File integrity check failed.');
+    let status;
+    try {
+      if ((await this.scan(bytes)) !== 'clean')
+        throw new ApiError(503, 'File scanning is unavailable.', {
+          publicCode: 'FILE_SCAN_UNAVAILABLE',
+        });
+      status = 'clean';
+    } catch (error) {
+      if (error.status !== 400) throw error;
+      status = 'rejected';
+    }
+    return this.repo.transaction(async (session) => {
+      const boat = await this.load(id, actor, session);
+      this.checkRevision(boat, input.revision);
+      const scannedAt = new Date().toISOString();
+      const changes = { scanStatus: status, scannedAt };
+      if (photo) {
+        if (
+          !boat.coverPhoto ||
+          createHash('sha256').update(Buffer.from(boat.coverPhoto.data, 'base64')).digest('hex') !==
+            digest
+        )
+          throw new ApiError(409, 'File changed. Reload boat details.');
+        Object.assign(boat.coverPhoto, changes);
+      } else {
+        const current = [
+          ...Object.values(boat.documents || {}),
+          ...Object.values(boat.pendingDocuments || {}),
+        ].find((doc) => doc.id === metadata.id && doc.sha256 === digest);
+        if (!current) throw new ApiError(409, 'File changed. Reload boat details.');
+        Object.assign(current, changes);
+        const result = await this.c('boat_documents').updateOne(
+          { _id: metadata.id, boatId: id, sha256: digest },
+          { $set: changes },
+          { session },
+        );
+        if (result.matchedCount !== 1)
+          throw new ApiError(409, 'File changed. Reload boat details.');
+      }
+      boat.revision++;
+      await this.c('boats').updateOne(
+        { _id: id },
+        {
+          $set: {
+            documents: boat.documents,
+            pendingDocuments: boat.pendingDocuments || {},
+            ...(photo ? { coverPhoto: boat.coverPhoto } : {}),
+            revision: boat.revision,
+          },
+          $inc: { bookingFence: 1 },
+        },
+        { session },
+      );
+      await this.audit(boat, actor, 'file_scanned', session, {
+        documentId: photo ? 'photo' : metadata.id,
+        sha256: digest,
+        scanStatus: status,
+      });
+      return privateBoat(boat, actor, true);
     });
   }
   async download(id, documentId, actor) {
@@ -837,6 +918,8 @@ export class BoatRegistry {
       boatId: id,
     });
     if (!doc) throw new ApiError(404, 'Document not found.');
+    if (doc.scanStatus !== 'clean')
+      throw new ApiError(409, 'File is quarantined until its safety scan passes.');
     return {
       mime: doc.mime,
       bytes: Buffer.from(doc.bytes.buffer),
@@ -857,7 +940,7 @@ export class BoatRegistry {
       boats: (
         await Promise.all(
           rows
-            .filter((boat) => completeDocuments(boat, today, this.production))
+            .filter((boat) => completeDocuments(boat, today, true))
             .map(async (boat) => {
               const state = await this.repo.verification.status(boat.ownerId);
               return state.registrationEligible ? publicBoat(boat) : null;
@@ -895,7 +978,7 @@ export class BoatRegistry {
             maxTimeMS: 5000,
           },
         );
-    if (!boat || !completeDocuments(boat, date, this.production))
+    if (!boat || !completeDocuments(boat, date, true))
       throw new ApiError(409, 'Boat is not approved or its documents are not valid for this trip.');
     await this.repo.verification.require(boat.ownerId, session);
     return publicBoat(boat);

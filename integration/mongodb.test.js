@@ -1,5 +1,5 @@
 /** @file Regression tests for mongodb behavior using isolated fixtures. */
-import { digest } from '../server/errors.js';
+import { digest, ApiError } from '../server/errors.js';
 import { AdminMfa } from '../server/security/admin-mfa.js';
 import { totp } from '../server/security/totp.js';
 import { Operations } from '../server/operations/repository.js';
@@ -830,6 +830,22 @@ async function documented(repo, actor, details = fleetDetails()) {
       mime: 'application/pdf',
       data: pdf.toString('base64'),
     });
+  const previousScan = repo.fleet.scan;
+  repo.fleet.scan = async () => 'clean'; // Test fixture only: exercise the real release transaction.
+  try {
+    for (const doc of Object.values(boat.documents))
+      boat = await repo.fleet.scanFile(
+        boat.id,
+        { role: 'admin', id: 'fixture-scanner' },
+        {
+          revision: boat.revision,
+          target: 'document',
+          documentId: doc.id,
+        },
+      );
+  } finally {
+    repo.fleet.scan = previousScan;
+  }
   return boat;
 }
 test('boat registry enforces ownership, complete documentation, independent admin review and durable private files', async () => {
@@ -1978,6 +1994,16 @@ test('document renewals can be staged with upcoming bookings and only an indepen
     { status: 400 },
   );
   const newId = boat.pendingDocuments.insurance.id;
+  await assert.rejects(
+    b.fleet.reviewRenewals(boat.id, reviewer, { ...fleetReview, revision: boat.revision }),
+    { status: 409 },
+  );
+  b.fleet.scan = async () => 'clean';
+  boat = await b.fleet.scanFile(boat.id, reviewer, {
+    revision: boat.revision,
+    target: 'document',
+    documentId: newId,
+  });
   boat = await b.fleet.reviewRenewals(boat.id, reviewer, {
     ...fleetReview,
     revision: boat.revision,
@@ -2581,6 +2607,14 @@ test('reviewed listing photos stay private until approval and journey shortcuts 
   a.fleet.scan = async () => 'clean';
   boat = await a.fleet.uploadPhoto(boat.id, actor, photo);
   assert.equal(boat.status, 'draft');
+  assert.equal(boat.hasPhoto, false);
+  assert.equal(boat.photoScanStatus, 'quarantined');
+  await assert.rejects(a.fleet.privatePhoto(boat.id, actor), { status: 404 });
+  boat = await a.fleet.scanFile(
+    boat.id,
+    { role: 'admin', id: 'photo-scanner' },
+    { revision: boat.revision, target: 'photo' },
+  );
   assert.equal(boat.hasPhoto, true);
   assert.equal(boat.coverPhoto, undefined);
   assert.ok((await a.fleet.privatePhoto(boat.id, actor)).length > 0);
@@ -2967,6 +3001,21 @@ test('contact-verified owners can register and publish reviewed boats without id
     });
   boat = await a.fleet.submit(boat.id, actor, { revision: boat.revision, declaration: true });
   assert.ok(!(await b.fleet.catalog()).boats.some((row) => row.id === boat.id));
+  await assert.rejects(
+    a.fleet.review(
+      boat.id,
+      { role: 'admin', id: 'independent-reviewer' },
+      { ...fleetReview, revision: boat.revision },
+    ),
+    { status: 409 },
+  );
+  a.fleet.scan = async () => 'clean';
+  for (const doc of Object.values(boat.documents))
+    boat = await a.fleet.scanFile(
+      boat.id,
+      { role: 'admin', id: 'independent-reviewer' },
+      { revision: boat.revision, target: 'document', documentId: doc.id },
+    );
   boat = await a.fleet.review(
     boat.id,
     { role: 'admin', id: 'independent-reviewer' },
@@ -2999,4 +3048,71 @@ test('contact-verified owners can register and publish reviewed boats without id
     .updateOne({ _id: user.id }, { $set: { 'mobile.expiresAt': new Date(0) } });
   assert.equal((await b.verification.status(user.id)).registrationEligible, false);
   await assert.rejects(b.verification.require(user.id), { status: 409 });
+});
+
+test('private quarantine persists across replicas and only current admin scan results release documents', async () => {
+  const { a, b } = await fixture(),
+    actor = { role: 'owner', id: (await a.registerUser(account())).user.id },
+    admin = { role: 'admin', id: 'quarantine-reviewer' };
+  let boat = await documented(a, actor);
+  let scans = 0;
+  a.fleet.scan = async () => {
+    scans++;
+    throw new ApiError(503, 'Scanner unavailable.');
+  };
+  const upload = () =>
+    a.fleet.upload(boat.id, actor, {
+      revision: boat.revision,
+      category: 'insurance',
+      number: 'NEW-INSURANCE',
+      issuer: 'Verified authority',
+      issuedOn: '2025-01-01',
+      expiresOn: '2099-12-31',
+      mime: 'application/pdf',
+      data: pdf.toString('base64'),
+    });
+  boat = await upload();
+  const documentId = boat.documents.insurance.id;
+  assert.equal(scans, 0);
+  assert.equal(
+    (await b.fleet.detail(boat.id, actor)).documents.insurance.scanStatus,
+    'quarantined',
+  );
+  for (const who of [actor, admin])
+    await assert.rejects(b.fleet.download(boat.id, documentId, who), { status: 409 });
+  const input = { revision: boat.revision, target: 'document', documentId };
+  await assert.rejects(a.fleet.scanFile(boat.id, actor, input), { status: 403 });
+  await assert.rejects(a.fleet.scanFile(boat.id, admin, input), { status: 503 });
+  assert.equal((await b.fleet.detail(boat.id, actor)).revision, boat.revision);
+  a.fleet.scan = async () => {
+    throw new ApiError(400, 'Infected fixture.');
+  };
+  boat = await a.fleet.scanFile(boat.id, admin, input);
+  assert.equal(boat.documents.insurance.scanStatus, 'rejected');
+  await assert.rejects(b.fleet.download(boat.id, documentId, admin), { status: 409 });
+  // Hold a scan while a different server changes the boat. Its result must not release the file.
+  let started, finish;
+  const ready = new Promise((resolve) => {
+    started = resolve;
+  });
+  a.fleet.scan = () =>
+    new Promise((resolve) => {
+      finish = resolve;
+      started();
+    });
+  const pending = a.fleet.scanFile(boat.id, admin, { ...input, revision: boat.revision });
+  await ready;
+  boat = await b.fleet.update(boat.id, actor, { revision: boat.revision, details: boat.details });
+  finish('clean');
+  await assert.rejects(pending, { status: 409 });
+  await assert.rejects(b.fleet.download(boat.id, documentId, admin), { status: 409 });
+  a.fleet.scan = async () => 'clean';
+  boat = await a.fleet.scanFile(boat.id, admin, { ...input, revision: boat.revision });
+  assert.equal((await b.fleet.detail(boat.id, actor)).documents.insurance.scanStatus, 'clean');
+  assert.deepEqual((await b.fleet.download(boat.id, documentId, admin)).bytes, pdf);
+  assert.ok(
+    await b
+      .c('boat_audit')
+      .findOne({ boatId: boat.id, action: 'file_scanned', scanStatus: 'clean' }),
+  );
 });

@@ -6,7 +6,7 @@ import { listingPhoto } from './fleet/photo.js';
 import { publicBoat } from './fleet/domain.js';
 import { cancellationInfo } from './aftercare/policy.js';
 import { boats, slots } from '../src/domain/booking.js';
-test('listing photos strip EXIF and reject missing consent, unscanned and corrupt images', async () => {
+test('listing photos strip EXIF and quarantine sanitized uploads and reject missing consent and corrupt images', async () => {
   const bytes = await sharp({
     create: { width: 12, height: 12, channels: 3, background: '#336677' },
   })
@@ -19,25 +19,16 @@ test('listing photos strip EXIF and reject missing consent, unscanned and corrup
     alt: 'Real boat viewed from the pier',
     consent: true,
   };
-  const photo = await listingPhoto(input, async () => 'clean'),
+  const photo = await listingPhoto(input),
     output = Buffer.from(photo.data, 'base64'),
     metadata = await sharp(output).metadata();
+  assert.equal(photo.scanStatus, 'quarantined');
   assert.equal(metadata.format, 'jpeg');
   assert.equal(metadata.exif, undefined);
   assert.equal(output.includes(Buffer.from('PRIVATE_PHOTO_CANARY')), false);
+  await assert.rejects(listingPhoto({ ...input, consent: false }), { status: 400 });
   await assert.rejects(
-    listingPhoto({ ...input, consent: false }, async () => 'clean'),
-    { status: 400 },
-  );
-  await assert.rejects(
-    listingPhoto(input, async () => 'not_scanned'),
-    { status: 503 },
-  );
-  await assert.rejects(
-    listingPhoto(
-      { ...input, data: Buffer.from('not a photo').toString('base64') },
-      async () => 'clean',
-    ),
+    listingPhoto({ ...input, data: Buffer.from('not a photo').toString('base64') }),
     { status: 400 },
   );
 });
@@ -52,7 +43,7 @@ test('public boat details omit photo bytes, ownership, registration and document
       accessibilityNotes: 'Ask for assisted boarding',
       safetyNotes: 'Wear a life jacket',
     },
-    coverPhoto: { data: 'PRIVATE_BYTES', alt: 'Real wooden boat' },
+    coverPhoto: { data: 'PRIVATE_BYTES', alt: 'Real wooden boat', scanStatus: 'clean' },
     documents: { registration: { number: 'PRIVATE_DOC' } },
   });
   assert.match(view.photoUrl, /^\/api\/boats\/BT-/);

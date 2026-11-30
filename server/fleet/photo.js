@@ -2,7 +2,7 @@
 import sharp from 'sharp';
 import { ApiError } from '../errors.js';
 import { documentBytes } from './domain.js';
-export async function listingPhoto(input, scan) {
+export async function listingPhoto(input) {
   if (
     input?.consent !== true ||
     typeof input.alt !== 'string' ||
@@ -16,11 +16,6 @@ export async function listingPhoto(input, scan) {
   const file = documentBytes(input);
   if (!['image/jpeg', 'image/png'].includes(file.mime))
     throw new ApiError(400, 'Use a JPEG or PNG boat photo.');
-  const result = await scan(file.bytes);
-  if (result !== 'clean')
-    throw new ApiError(503, 'Photo scanning must be available before publishing.', {
-      publicCode: 'FILE_SCAN_UNAVAILABLE',
-    });
   try {
     const data = await sharp(file.bytes, { limitInputPixels: 20000000, animated: false })
       .rotate()
@@ -28,7 +23,12 @@ export async function listingPhoto(input, scan) {
       .jpeg({ quality: 80 })
       .toBuffer();
     if (data.length > 500000) throw new Error();
-    return { data: data.toString('base64'), alt: input.alt.trim(), mime: 'image/jpeg' };
+    return {
+      data: data.toString('base64'),
+      alt: input.alt.trim(),
+      mime: 'image/jpeg',
+      scanStatus: 'quarantined',
+    };
   } catch {
     throw new ApiError(400, 'The photo could not be processed. Use a smaller JPEG or PNG.');
   }

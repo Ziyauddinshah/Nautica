@@ -30,7 +30,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [README.md](../README.md) | Nautica — React, Node and shared MongoDB. |
 | [SECURITY.md](../SECURITY.md) | Security reporting and maintenance. |
 | [SHARED_DATA.md](../SHARED_DATA.md) | Shared online data and SQLite migration. |
-| [UPLOAD_TROUBLESHOOTING.md](../UPLOAD_TROUBLESHOOTING.md) | Boat photo/document uploads and submission. |
+| [UPLOAD_TROUBLESHOOTING.md](../UPLOAD_TROUBLESHOOTING.md) | Private uploads and admin safety checks. |
 | [compose.yaml](../compose.yaml) | Application replicas and ingress deployment wiring. |
 | [index.html](../index.html) | Browser HTML entry loaded by Vite. |
 | [package-lock.json](../package-lock.json) | Generated dependency versions and integrity hashes; update through npm. |

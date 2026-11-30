@@ -129,6 +129,12 @@ test('admin review sends explicit independent checks and current revision', asyn
   const pending = {
     ...draft,
     status: 'pending',
+    documents: Object.fromEntries(
+      boatDocumentTypes.map((type) => [
+        type.id,
+        { id: type.id, category: type.id, scanStatus: 'clean', expiresOn: '2099-12-31' },
+      ]),
+    ),
     createdBy: 'owner:owner',
     revision: 9,
   };
@@ -205,14 +211,19 @@ test('Hindi registration screen translates document categories and review contro
   ).toBeTruthy();
 });
 
-test('submission becomes available after every required document is valid and the declaration is accepted', async () => {
+test('valid quarantined documents allow submission with the declaration but no downloads or owner scan controls', async () => {
   const complete = {
     ...draft,
     requiresCleanScan: true,
     documents: Object.fromEntries(
       boatDocumentTypes.map((type) => [
         type.id,
-        { id: 'document-' + type.id, number: 'TEST', expiresOn: '2099-01-01', scanStatus: 'clean' },
+        {
+          id: 'document-' + type.id,
+          number: 'TEST',
+          expiresOn: '2099-01-01',
+          scanStatus: 'quarantined',
+        },
       ]),
     ),
   };
@@ -222,6 +233,8 @@ test('submission becomes available after every required document is valid and th
   render(<FleetPortal user={user} onUser={vi.fn()} />);
   fireEvent.click(await screen.findByRole('button', { name: /Ganges Dawn.*draft/ }));
   await screen.findByText('Required documents are ready.');
+  expect(screen.queryByRole('link', { name: 'Download' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Run safety scan' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Submit for admin review' }).disabled).toBe(true);
   fireEvent.click(
     screen.getByLabelText(
@@ -254,9 +267,62 @@ test('document scanner failure clears the upload busy state and shows a safe act
   expect(screen.getByRole('button', { name: 'Upload document' }).disabled).toBe(false);
   fireEvent.submit(screen.getByRole('button', { name: 'Upload document' }).closest('form'));
   await screen.findByText(
-    'File safety scanning is unavailable. Your file was not saved. Please try later or contact support.',
+    'File safety scanning is unavailable. The file remains quarantined. Please try later or contact support.',
   );
   expect(screen.getByRole('button', { name: 'Upload document' }).disabled).toBe(false);
   expect(screen.getByRole('button', { name: 'Reload boat details' }).disabled).toBe(false);
   expect(screen.queryByText('PRIVATE_SCANNER_DETAILS')).toBeNull();
+});
+
+test('admin scan releases a quarantined file using the current revision before approval', async () => {
+  let boat = {
+      ...draft,
+      status: 'pending',
+      createdBy: 'owner:owner',
+      revision: 9,
+      requiresCleanScan: true,
+      documents: Object.fromEntries(
+        boatDocumentTypes.map((type) => [
+          type.id,
+          {
+            id: 'doc-' + type.id,
+            category: type.id,
+            number: 'TEST',
+            expiresOn: '2099-12-31',
+            scanStatus: type.id === 'insurance' ? 'quarantined' : 'clean',
+          },
+        ]),
+      ),
+    },
+    scan;
+  vi.mocked(fetch).mockImplementation(async (path, options = {}) => {
+    if (path === '/api/admin/session') return json({ username: 'reviewer' });
+    if (path.endsWith('/scan')) {
+      scan = JSON.parse(options.body);
+      boat = {
+        ...boat,
+        revision: 10,
+        documents: {
+          ...boat.documents,
+          insurance: { ...boat.documents.insurance, scanStatus: 'clean' },
+        },
+      };
+    }
+    return path.includes('BT-') ? json({ boat }) : json({ boats: [boat], total: 1 });
+  });
+  render(<FleetPortal admin />);
+  fireEvent.click(await screen.findByRole('button', { name: /Ganges Dawn.*pending/ }));
+  await screen.findByText('Authority verification');
+  expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(true);
+  const buttons = screen.getAllByRole('button', { name: 'Run safety scan' });
+  const insurance = buttons.find((button) =>
+    button.closest('p').textContent.includes('quarantined'),
+  );
+  fireEvent.click(insurance);
+  await waitFor(() =>
+    expect(scan).toEqual({ revision: 9, target: 'document', documentId: 'doc-insurance' }),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(false),
+  );
 });

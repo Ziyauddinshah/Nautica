@@ -83,7 +83,7 @@ test('fleet validation rejects unsafe files, unrealistic safety capacity and inv
     false,
   );
 });
-test('production document uploads fail closed without a scanner', async () => {
+test('production safety checks fail closed without a scanner', async () => {
   await assert.rejects(
     documentScanner({
       NODE_ENV: 'production',

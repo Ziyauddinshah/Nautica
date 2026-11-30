@@ -47,15 +47,15 @@ edit follows the existing new-review and active-booking/hold restrictions.
 
 A submitter can upload one actual JPEG/PNG listing cover photo (up to 5 MB), provide
 screen-reader description and declare publishing rights/no private information.
-The server checks ownership and revision, requires a clean malware scan, decodes
+The server checks ownership and revision, decodes
 with a 20-million-pixel limit, rotates/re-encodes as JPEG, removes EXIF/metadata and
 limits output to 1200×900 and 500 KB. Original uploads are not retained. The
 sanitized cover is stored in shared MongoDB, outside legal-document files. The
-local/test scanner must also be configured to accept photos; missing/unavailable
-scanning fails closed. Do not weaken this to work around setup errors.
+scanner is required only when the admin releases the quarantined photo, not at
+upload. Missing/unavailable scanning blocks release and approval.
 
 Uploading/replacing a photo changes the listing to draft and requires independent
-review. Owner/admin review screens have an authenticated photo preview; other
+review. Owner/admin review screens have an authenticated preview only after a clean scan; other
 owners cannot access it. Reviewers must visually inspect accuracy, faces/plates,
 private information and publishing rights. Automated scanning/metadata removal
 cannot guarantee that the photographed content is lawful or non-personal.

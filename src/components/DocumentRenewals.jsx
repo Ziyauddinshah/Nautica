@@ -50,7 +50,11 @@ export default function DocumentRenewals({ boat, admin, onChanged }) {
                   boatDocumentTypes.find((type) => type.id === doc.category)?.label || doc.category,
                 )}{' '}
                 · {doc.expiresOn || t('No expiry recorded')} ·{' '}
-                <a href={base + '/documents/' + doc.id}>{t('Download')}</a>
+                {doc.scanStatus === 'clean' ? (
+                  <a href={base + '/documents/' + doc.id}>{t('Download')}</a>
+                ) : (
+                  t(doc.scanStatus || 'quarantined')
+                )}
               </li>
             ))}
           </ul>
@@ -86,7 +90,13 @@ export default function DocumentRenewals({ boat, admin, onChanged }) {
                   onChange={(event) => setNotes(event.target.value)}
                 />
               </label>
-              <button disabled={busy || notes.trim().length < 10}>
+              <button
+                disabled={
+                  busy ||
+                  notes.trim().length < 10 ||
+                  pending.some((doc) => doc.scanStatus !== 'clean')
+                }
+              >
                 {t('Approve document renewals')}
               </button>
               <button

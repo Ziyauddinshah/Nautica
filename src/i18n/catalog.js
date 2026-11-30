@@ -1,5 +1,15 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'File safety checks': 'फ़ाइल सुरक्षा जाँच',
+  'Uploads stay in private quarantine. An admin must run a safety scan before files can be opened or the boat approved.':
+    'अपलोड निजी क्वारंटीन में रहते हैं। फ़ाइल खोलने या नाव मंज़ूर करने से पहले एडमिन को सुरक्षा स्कैन करना होगा।',
+  'Boat photo': 'नाव की तस्वीर',
+  'Scan boat photo': 'नाव की तस्वीर स्कैन करें',
+  'Run safety scan': 'सुरक्षा स्कैन करें',
+  'Processing file or boat changes…': 'फ़ाइल या नाव के बदलाव सहेजे जा रहे हैं…',
+  quarantined: 'निजी क्वारंटीन में',
+  clean: 'सुरक्षा स्कैन सफल',
+
   'Document saved. Complete the remaining checklist before submitting.':
     'दस्तावेज सहेज लिया गया। भेजने से पहले शेष जाँच सूची पूरी करें।',
   'Upload timed out. Reload boat details before trying again; the file may already be saved.':
@@ -7,10 +17,10 @@ export const hi = {
   'Reading the file timed out. Choose the file again.':
     'फ़ाइल पढ़ने का समय समाप्त हो गया। फ़ाइल फिर चुनें।',
   'File reading was cancelled. Choose the file again.': 'फ़ाइल पढ़ना रद्द हुआ। फ़ाइल फिर चुनें।',
-  'File safety scanning is unavailable. Your file was not saved. Please try later or contact support.':
-    'फ़ाइल की सुरक्षा जाँच उपलब्ध नहीं है। आपकी फ़ाइल नहीं सहेजी गई। बाद में प्रयास करें या सहायता से संपर्क करें।',
-  'File safety scanning timed out. Your file was not saved. Please try again later.':
-    'फ़ाइल की सुरक्षा जाँच का समय समाप्त हुआ। फ़ाइल नहीं सहेजी गई। बाद में फिर प्रयास करें।',
+  'File safety scanning is unavailable. The file remains quarantined. Please try later or contact support.':
+    'फ़ाइल की सुरक्षा जाँच उपलब्ध नहीं है। फ़ाइल क्वारंटीन में है। बाद में प्रयास करें या सहायता से संपर्क करें।',
+  'File safety scanning timed out. The file remains quarantined. Please try again later.':
+    'फ़ाइल की सुरक्षा जाँच का समय समाप्त हुआ। फ़ाइल क्वारंटीन में है। बाद में फिर प्रयास करें।',
   'Another action is in progress. Wait for it to finish.':
     'दूसरा काम जारी है। उसके पूरा होने तक रुकें।',
   'Uploading document…': 'दस्तावेज अपलोड हो रहा है…',
