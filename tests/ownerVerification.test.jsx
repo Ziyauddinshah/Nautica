@@ -164,3 +164,27 @@ test('verified email and mobile unlock registration without an identity provider
   );
   expect(screen.getByText('Change verified mobile number (optional)')).toBeTruthy();
 });
+
+test.each([false, true])(
+  'no external identity controls appear even with a configured provider (ready=%s)',
+  async (ready) => {
+    const onStatus = vi.fn();
+    vi.mocked(fetch).mockResolvedValue(
+      json({
+        emailVerified: true,
+        mobileEnabled: true,
+        mobileVerified: ready,
+        identityEnabled: true,
+        identityVerified: false,
+        registrationEligible: ready,
+        identityRequired: false,
+      }),
+    );
+    render(<OwnerVerification user={{ ...user, emailVerified: true }} onStatus={onStatus} />);
+    await waitFor(() => expect(onStatus).toHaveBeenCalledWith(ready));
+    expect(screen.queryByText(/external identity|government identity|Aadhaar/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue to identity verification' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Check identity verification status' })).toBeNull();
+    expect(fetch.mock.calls.some(([path]) => path.includes('/identity/'))).toBe(false);
+  },
+);

@@ -1,5 +1,7 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Verify your email and mobile number before registering a boat. Boat documents still require admin review.':
+    'नाव पंजीकरण से पहले अपना ईमेल और मोबाइल नंबर सत्यापित करें। नाव के दस्तावेजों की प्रशासक समीक्षा अभी भी जरूरी है।',
   'Change verified mobile number (optional)': 'सत्यापित मोबाइल नंबर बदलें (वैकल्पिक)',
   'Verify your email and mobile number before registering a boat. External identity verification is optional. Boat documents still require admin review.':
     'नाव पंजीकरण से पहले अपना ईमेल और मोबाइल नंबर सत्यापित करें। बाहरी पहचान सत्यापन वैकल्पिक है। नाव के दस्तावेजों की प्रशासक समीक्षा अभी भी जरूरी है।',

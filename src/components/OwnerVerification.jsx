@@ -8,8 +8,6 @@ export default function OwnerVerification({ user, onStatus }) {
     [phone, setPhone] = useState(user.phone || ''),
     [code, setCode] = useState(''),
     [consent, setConsent] = useState(false),
-    [identityConsent, setIdentityConsent] = useState(false),
-    [method, setMethod] = useState('aadhaar'),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [sent, setSent] = useState(false),
@@ -46,7 +44,7 @@ export default function OwnerVerification({ user, onStatus }) {
     setError('');
     setNotice('');
     try {
-      const result = await request('/api/owner/verification/' + action, {
+      await request('/api/owner/verification/' + action, {
         method: 'POST',
         body,
       });
@@ -59,15 +57,6 @@ export default function OwnerVerification({ user, onStatus }) {
         setCode('');
         setSent(false);
         setNotice('Mobile number verified.');
-        await refresh();
-      }
-      if (action === 'identity/start') {
-        window.location.assign(result.url);
-      }
-      if (action === 'identity/check') {
-        setNotice(
-          result.verified ? 'Identity verified.' : 'Identity verification is still pending.',
-        );
         await refresh();
       }
     } catch (e) {
@@ -150,7 +139,7 @@ export default function OwnerVerification({ user, onStatus }) {
       <h2 id="owner-verification">{t('Verify boat owner')}</h2>
       <p>
         {t(
-          'Verify your email and mobile number before registering a boat. External identity verification is optional. Boat documents still require admin review.',
+          'Verify your email and mobile number before registering a boat. Boat documents still require admin review.',
         )}
       </p>
       {state?.registrationEligible && (
@@ -168,61 +157,6 @@ export default function OwnerVerification({ user, onStatus }) {
         </details>
       ) : (
         mobileControls
-      )}
-      {state?.identityEnabled && (
-        <details>
-          <summary>{t('Optional government identity verification')}</summary>
-          <p>
-            {t('Identity verification')}: {t(state?.identityVerified ? 'Verified' : 'Not verified')}
-          </p>
-          {state?.identity && (
-            <p>
-              {state.identity.name} ·{' '}
-              {t(state.identity.method === 'aadhaar' ? 'Aadhaar' : 'Alternative identity')}
-            </p>
-          )}
-          <p>
-            {t(
-              'Aadhaar verification is voluntary. You may use an alternative identity method. Enter Aadhaar details only on the authorized provider page; do not upload Aadhaar cards as boat documents.',
-            )}
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              act('identity/start', {
-                method,
-                consent: identityConsent,
-              });
-            }}
-          >
-            <label>
-              {t('Identity method')}
-              <select value={method} onChange={(e) => setMethod(e.target.value)}>
-                <option value="aadhaar">{t('Aadhaar')}</option>
-                <option value="alternative">{t('Alternative identity')}</option>
-              </select>
-            </label>
-            <label className="fleet-check">
-              <input
-                type="checkbox"
-                checked={identityConsent}
-                onChange={(e) => setIdentityConsent(e.target.checked)}
-              />
-              {t(
-                'I consent to identity verification for boat owner registration and storage of the verification result, legal name and validity. Nautica does not request my full Aadhaar number.',
-              )}
-            </label>
-            <button disabled={busy || emailRequired || !identityConsent || !state?.identityEnabled}>
-              {t('Continue to identity verification')}
-            </button>
-          </form>
-          <button
-            disabled={busy || emailRequired || !state?.identityEnabled}
-            onClick={() => act('identity/check', {})}
-          >
-            {t('Check identity verification status')}
-          </button>
-        </details>
       )}
       <button
         disabled={busy}

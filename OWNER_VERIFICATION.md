@@ -111,3 +111,13 @@ Use **Send email code** in the email panel on the owner page, then enter that co
 without opening a link. After email proof, the account refreshes and mobile SMS
 verification can proceed. These are separate codes. See
 [EMAIL_VERIFICATION_CODES.md](EMAIL_VERIFICATION_CODES.md).
+
+## Registration screen
+
+The owner-registration screen contains only email/mobile verification and the
+resulting contact-ready status. It does not display an external identity section,
+provider redirect, identity consent form or Aadhaar controls, even if old identity
+bridge settings remain configured on the server. The retained server adapter is
+separate compatibility/integration code; it is not part of this registration UI.
+After updating a deployed build, rebuild the frontend, restart the app and refresh
+existing browser tabs to avoid seeing an older bundle.
