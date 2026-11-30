@@ -1,5 +1,30 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Color theme': 'रंग थीम',
+  'System setting': 'सिस्टम के अनुसार',
+  'Light mode': 'लाइट मोड',
+  'Dark mode': 'डार्क मोड',
+  'Explore Boats visibility': 'नावों की सूची में दृश्यता',
+  'This boat is not ready to appear in Explore Boats.':
+    'यह नाव अभी सार्वजनिक सूची में दिखने के लिए तैयार नहीं है।',
+  'Listing checks are complete. Refresh Explore Boats and check the selected filters.':
+    'सूची की जाँच पूरी है। नावों की सूची फिर लोड करें और चुने गए फ़िल्टर जाँचें।',
+  'Document checks are complete. Reload boat details to confirm current owner verification.':
+    'दस्तावेज़ जाँच पूरी है। मालिक के वर्तमान सत्यापन की पुष्टि के लिए नाव का विवरण फिर लोड करें।',
+  'An independent admin must approve the boat before it appears publicly.':
+    'सार्वजनिक सूची में आने से पहले किसी स्वतंत्र एडमिन को नाव मंज़ूर करनी होगी।',
+  'The owner must have verified email and a current verified mobile number.':
+    'मालिक का ईमेल और वर्तमान मोबाइल नंबर सत्यापित होना चाहिए।',
+  'The uploaded boat photo needs a clean safety scan.':
+    'अपलोड की गई नाव की तस्वीर का सुरक्षा स्कैन सफल होना चाहिए।',
+  'Uploading files or submitting for review does not publish a boat. Safety checks and approval are still required.':
+    'फ़ाइल अपलोड करने या समीक्षा के लिए भेजने से नाव सार्वजनिक नहीं होती। सुरक्षा जाँच और मंज़ूरी आवश्यक हैं।',
+  'Only approved boats with valid documents, clean safety scans and verified owners appear here. Owners and admins can check Explore Boats visibility in the boat registration portal.':
+    'यहाँ केवल मंज़ूर नावें दिखाई देती हैं जिनके दस्तावेज़ वैध हैं, सुरक्षा स्कैन सफल है और मालिक सत्यापित है। मालिक और एडमिन पंजीकरण पोर्टल में सूची की दृश्यता जाँच सकते हैं।',
+  'Refresh boats': 'नावें फिर लोड करें',
+  'Reset boat filters': 'नाव के फ़िल्टर रीसेट करें',
+  'Register or manage a boat': 'नाव पंजीकृत या प्रबंधित करें',
+
   'All boat documents': 'नाव के सभी दस्तावेज़',
   'Check the issuer, document details and validity manually. A safety scan does not verify authenticity or legal approval.':
     'जारी करने वाली संस्था, दस्तावेज़ विवरण और वैधता की मैन्युअल जाँच करें। सुरक्षा स्कैन प्रामाणिकता या कानूनी मंज़ूरी की पुष्टि नहीं करता।',

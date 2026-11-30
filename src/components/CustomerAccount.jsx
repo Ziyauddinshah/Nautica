@@ -1,3 +1,4 @@
+import DisplayPreferences from './DisplayPreferences.jsx';
 import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file React customer account view; authorization and authoritative state remain on the server. */
 import UpcomingJourney from './UpcomingJourney.jsx';
@@ -5,7 +6,7 @@ import { refundStatusText } from '../lib/refundStatus.js';
 import CancellationControls from './CancellationControls.jsx';
 import { smsStatusText } from '../lib/smsStatus.js';
 import useBackgroundRefresh from '../hooks/useBackgroundRefresh.js';
-import LanguageSwitcher, { useI18n } from '../i18n/I18nProvider.jsx';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useEffect, useState } from 'react';
 import { clearLegacyPassCache } from '../hooks/useCustomerSession.js';
 import { request } from '../lib/api.js';
@@ -177,7 +178,7 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
         {t('Skip to main content')}
       </a>
       <header className="header">
-        <LanguageSwitcher />
+        <DisplayPreferences />
         <a className="brand" href="/">
           {t('\u2693 Nautica')}
           <span className="brand-dot">.</span>

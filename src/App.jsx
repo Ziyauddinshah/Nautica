@@ -1,10 +1,11 @@
+import DisplayPreferences from './components/DisplayPreferences.jsx';
 import VerifyEmail, { EmailVerificationNotice } from './components/EmailVerification.jsx';
 /** @file Coordinates public booking screens, route selection and application UI state. */
 import BoatDetails, { BoatPhoto } from './components/BoatDetails.jsx';
 import OperationsDashboard from './components/OperationsDashboard.jsx';
 import FleetPortal from './components/FleetPortal.jsx';
 import useBackgroundRefresh from './hooks/useBackgroundRefresh.js';
-import LanguageSwitcher, { useI18n } from './i18n/I18nProvider.jsx';
+import { useI18n } from './i18n/I18nProvider.jsx';
 import { useEffect, useRef, useState } from 'react';
 import * as N from './domain/booking.js';
 import { CURRENCY_KEY, loadCurrency } from './lib/storage.js';
@@ -216,7 +217,7 @@ export default function App({ resetToken = null, verificationToken = null }) {
         {t('Skip to main content')}
       </a>
       <header className="header">
-        <LanguageSwitcher />
+        <DisplayPreferences />
         <Brand />
         <span className="header-note">{t('LESS ORDINARY. MORE OPEN WATER.')}</span>
         <nav aria-label={t('Main navigation')}>
@@ -526,6 +527,40 @@ export default function App({ resetToken = null, verificationToken = null }) {
                       : 'No approved boats are available yet.',
                   )}
                 </p>
+                {!catalog.length && (
+                  <p>
+                    {t(
+                      'Only approved boats with valid documents, clean safety scans and verified owners appear here. Owners and admins can check Explore Boats visibility in the boat registration portal.',
+                    )}
+                  </p>
+                )}
+                <div className="catalog-actions">
+                  <button
+                    className="outline"
+                    onClick={() => setCatalogRefresh((value) => value + 1)}
+                  >
+                    {t('Refresh boats')}
+                  </button>
+                  {catalog.length ? (
+                    <button
+                      className="outline"
+                      onClick={() =>
+                        setFilters((previous) => ({
+                          ...previous,
+                          pier: '',
+                          type: N.types[0],
+                          guests: 1,
+                        }))
+                      }
+                    >
+                      {t('Reset boat filters')}
+                    </button>
+                  ) : (
+                    <a className="outline" href="/owner">
+                      {t('Register or manage a boat')}
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>

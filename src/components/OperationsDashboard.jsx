@@ -1,7 +1,7 @@
+import DisplayPreferences from './DisplayPreferences.jsx';
 /** @file React operations dashboard view; authorization and authoritative state remain on the server. */
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import LanguageSwitcher from '../i18n/I18nProvider.jsx';
 import { request } from '../lib/api.js';
 import useBackgroundRefresh from '../hooks/useBackgroundRefresh.js';
 import AdminSignIn from './AdminSignIn.jsx';
@@ -77,7 +77,7 @@ export default function OperationsDashboard() {
         <a className="brand" href="/">
           ⚓ Nautica.
         </a>
-        <LanguageSwitcher />
+        <DisplayPreferences />
         <a href="/admin">{t('Booking administration')}</a>
       </header>
       <main className="admin-main">

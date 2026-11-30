@@ -1,3 +1,4 @@
+import DisplayPreferences from './DisplayPreferences.jsx';
 /** @file Email proof UI keeps tokens in memory, requires the matching signed-in account and explicit confirmation. */
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../lib/api.js';
@@ -113,6 +114,7 @@ export default function VerifyEmail({ user, onUser, token = null }) {
     [done, setDone] = useState(false);
   return (
     <main className="account-main">
+      <DisplayPreferences />
       <h1>{t('Verify your email')}</h1>
       {!user ? (
         <>

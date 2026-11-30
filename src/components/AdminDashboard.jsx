@@ -1,3 +1,4 @@
+import DisplayPreferences from './DisplayPreferences.jsx';
 /** @file React admin dashboard view; authorization and authoritative state remain on the server. */
 import AdminSignIn from './AdminSignIn.jsx';
 import AdminSecurity from './AdminSecurity.jsx';
@@ -5,7 +6,7 @@ import CancellationControls from './CancellationControls.jsx';
 import RefundAdministration from './RefundAdministration.jsx';
 import { smsStatusText } from '../lib/smsStatus.js';
 import useBackgroundRefresh from '../hooks/useBackgroundRefresh.js';
-import LanguageSwitcher, { useI18n } from '../i18n/I18nProvider.jsx';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useEffect, useState } from 'react';
 import { request } from '../lib/api.js';
 import * as N from '../domain/booking.js';
@@ -203,7 +204,7 @@ export default function AdminDashboard() {
   return (
     <>
       <header className="header">
-        <LanguageSwitcher />
+        <DisplayPreferences />
         <a href="/admin/operations">{t('Operational alerts')}</a>
         <a href="/admin/fleet">{t('Fleet review')}</a>
         <a className="brand" href="/">

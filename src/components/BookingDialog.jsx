@@ -1,6 +1,7 @@
+import DisplayPreferences from './DisplayPreferences.jsx';
 import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file React booking dialog view; authorization and authoritative state remain on the server. */
-import LanguageSwitcher, { useI18n } from '../i18n/I18nProvider.jsx';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useEffect, useRef, useState } from 'react';
 import * as N from '../domain/booking.js';
 import SeatMap from './SeatMap.jsx';
@@ -253,7 +254,7 @@ export default function BookingDialog({
       }}
     >
       <div className="dialog-top">
-        <LanguageSwitcher />
+        <DisplayPreferences />
         <span className="small-brand">{t('\u2693 NAUTICA')}</span>
         <button
           className="quiet"

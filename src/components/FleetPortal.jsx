@@ -1,3 +1,5 @@
+import BoatPublicationStatus from './BoatPublicationStatus.jsx';
+import DisplayPreferences from './DisplayPreferences.jsx';
 import { readUpload, uploadRequest } from '../lib/upload.js';
 import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file React fleet portal view; authorization and authoritative state remain on the server. */
@@ -8,7 +10,7 @@ import DocumentRenewals from './DocumentRenewals.jsx';
 import DocumentReminders from './DocumentReminders.jsx';
 import OwnerVerification from './OwnerVerification.jsx';
 import { useEffect, useRef, useState } from 'react';
-import LanguageSwitcher, { useI18n } from '../i18n/I18nProvider.jsx';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { AuthForm } from './AuthForm.jsx';
 import { request } from '../lib/api.js';
 import { boatDocumentTypes, fleetChecks, registrationDocumentIssues } from '../domain/fleet.js';
@@ -181,7 +183,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
         <a className="brand" href="/">
           ⚓ Nautica.
         </a>
-        <LanguageSwitcher />
+        <DisplayPreferences />
         <nav>
           <a href={admin ? '/admin' : '/account'}>
             {t(admin ? 'Booking administration' : 'My account')}
@@ -627,6 +629,12 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                             <span key={seat.id}>{seat.id}</span>
                           ))}
                         </div>
+                        <BoatPublicationStatus
+                          boat={boat}
+                          contactVerified={
+                            admin ? boat.ownerVerification?.registrationEligible : ownerVerified
+                          }
+                        />
                         <section className="aftercare-panel">
                           <h3>{t('File safety checks')}</h3>
                           <p>

@@ -1,5 +1,29 @@
 /** @file Application layout, typography, responsive behavior and accessible visual states. */
 :root {
+  color-scheme: light;
+
+  --text: #0a192f;
+  --accent-text: #006d6d;
+  --text-secondary: #526b71;
+  --surface: #ffffff;
+  --page: #fbfcfc;
+  --surface-overlay: #ffffffed;
+  --surface-tint: #eaf5f4;
+  --surface-warm: #fffef9;
+  --success-bg: #e1f3ed;
+  --danger-bg: #fff0ed;
+  --danger-text: #ab3d2d;
+  --warning-bg: #fff5d6;
+  --warning-stripe: #f6e5ba;
+  --warning-text: #624800;
+  --warning-border: #80600b;
+  --line-strong: #879c9e;
+  --accent-border: #366b72;
+  --seat-available: #8bd1c5;
+  --seat-unavailable: #dce1e5;
+  --overlay: #0a192f94;
+  --on-brand: #ffffff;
+
   --navy: #0a192f;
   --teal: #008080;
   --gold: #f59e0b;
@@ -8,8 +32,8 @@
   --line: #e1e8eb;
   --white: #fff;
   font-family: Arial, Helvetica, sans-serif;
-  color: var(--navy);
-  background: #fbfcfc;
+  color: var(--text);
+  background: var(--page);
   font-synthesis: none;
 }
 * {
@@ -70,11 +94,11 @@ header.header {
 }
 .brand-icon {
   font-size: 2.1875rem;
-  color: var(--teal);
+  color: var(--accent-text);
   margin-right: 5px;
 }
 .brand-dot {
-  color: var(--teal);
+  color: var(--accent-text);
   margin-left: -5px;
 }
 .header-note {
@@ -91,7 +115,7 @@ nav {
 .outline {
   padding: 12px 15px;
   background: transparent;
-  color: var(--navy);
+  color: var(--text);
   border-radius: 8px;
   font-size: 1rem;
   font-weight: 600;
@@ -103,7 +127,7 @@ nav {
   margin-left: 6px;
   font-size: 0.875rem;
   background: var(--teal);
-  color: white;
+  color: var(--on-brand);
   padding: 3px 6px;
   border-radius: 12px;
 }
@@ -111,7 +135,7 @@ nav {
   max-width: 1360px;
   margin: auto;
   position: relative;
-  background: #e8f1f0;
+  background: var(--surface-tint);
   min-height: 474px;
   overflow: hidden;
   display: grid;
@@ -126,7 +150,7 @@ nav {
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 2px;
-  color: var(--teal);
+  color: var(--accent-text);
   margin: 0 0 19px;
 }
 .hero .eyebrow {
@@ -150,12 +174,12 @@ h1 {
 h1 em {
   font-family: Georgia, serif;
   font-weight: 400;
-  color: var(--teal);
+  color: var(--accent-text);
 }
 .intro {
   font-size: 1rem;
   line-height: 1.8;
-  color: #596b73;
+  color: var(--text-secondary);
 }
 .hero-proof {
   display: flex;
@@ -163,7 +187,7 @@ h1 em {
   gap: 19px;
   margin-top: 25px;
   font-size: 0.875rem;
-  color: #426368;
+  color: var(--text-secondary);
 }
 .hero-art {
   height: 100%;
@@ -188,12 +212,12 @@ h1 em {
   padding: 20px 5%;
   font-size: 0.875rem;
   letter-spacing: 1.1px;
-  border-top: 1px solid #cfe0df;
-  color: #496f73;
+  border-top: 1px solid var(--line-strong);
+  color: var(--text-secondary);
 }
 .search {
   max-width: 1170px;
-  background: white;
+  background: var(--surface);
   position: relative;
   margin: 29px auto 0;
   padding: 23px 26px;
@@ -239,9 +263,9 @@ h1 em {
   width: 100%;
   margin-top: 9px;
   font-size: 1rem;
-  color: var(--navy);
+  color: var(--text);
   border: 0;
-  background: white;
+  background: var(--surface);
   min-height: 25px;
   letter-spacing: 0;
 }
@@ -255,10 +279,10 @@ h1 em {
 .stepper button {
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: white;
+  background: var(--surface);
   width: 27px;
   height: 27px;
-  color: var(--navy);
+  color: var(--text);
 }
 .stepper output {
   letter-spacing: 0;
@@ -267,7 +291,7 @@ h1 em {
 }
 .primary {
   background: var(--teal);
-  color: white;
+  color: var(--on-brand);
   padding: 16px 22px;
   border-radius: 7px;
   font-weight: 600;
@@ -324,14 +348,14 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 25px;
   background: transparent;
-  color: #617079;
+  color: var(--text-secondary);
   font-size: 0.875rem;
   white-space: nowrap;
 }
 .chip.selected {
   background: var(--navy);
-  color: white;
-  border-color: var(--navy);
+  color: var(--on-brand);
+  border-color: var(--text);
 }
 .rate-note {
   font-size: 0.875rem;
@@ -345,7 +369,7 @@ h2 {
 }
 .boat-card {
   border: 1px solid var(--line);
-  background: white;
+  background: var(--surface);
   border-radius: 13px;
   overflow: hidden;
   transition:
@@ -359,7 +383,7 @@ h2 {
 .vessel-art {
   position: relative;
   height: 166px;
-  background: #dae9e8;
+  background: var(--surface-tint);
   overflow: hidden;
 }
 .vessel-art svg {
@@ -371,9 +395,9 @@ h2 {
   position: absolute;
   left: 12px;
   top: 12px;
-  background: #ffffffdb;
+  background: var(--surface-overlay);
   border-radius: 20px;
-  color: #315d5e;
+  color: var(--text-secondary);
   font-size: 0.875rem;
   letter-spacing: 0.5px;
   padding: 6px 8px;
@@ -413,13 +437,13 @@ h2 {
   padding: 5px 7px;
   border-radius: 4px;
   align-self: start;
-  color: #687a82;
+  color: var(--text-secondary);
 }
 .card-bottom {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-top: 1px solid #eff2f3;
+  border-top: 1px solid var(--line-strong);
   margin-top: 10px;
   padding-top: 14px;
   gap: 8px;
@@ -462,7 +486,7 @@ h2 {
 .reassurance span {
   font-family: Georgia, serif;
   font-size: 1.5625rem;
-  color: var(--teal);
+  color: var(--accent-text);
 }
 .reassurance h3 {
   font-weight: 500;
@@ -487,7 +511,7 @@ footer .brand {
 }
 footer > span {
   font-family: Georgia, serif;
-  color: #6e8084;
+  color: var(--text-secondary);
   font-style: italic;
   font-size: 1rem;
 }
@@ -502,17 +526,17 @@ dialog {
   border: 0;
   padding: 0;
   border-radius: 20px;
-  color: var(--navy);
+  color: var(--text);
   box-shadow: 0 30px 100px #0a192f40;
 }
 dialog::backdrop {
-  background: #0a192f94;
+  background: var(--overlay);
   backdrop-filter: blur(4px);
 }
 .dialog-top {
   position: sticky;
   top: 0;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -524,11 +548,11 @@ dialog::backdrop {
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 2px;
-  color: var(--teal);
+  color: var(--accent-text);
 }
 .icon-button {
   background: var(--paper);
-  color: var(--navy);
+  color: var(--text);
   width: 33px;
   height: 33px;
   border-radius: 50%;
@@ -539,7 +563,7 @@ dialog::backdrop {
 .steps {
   font-size: 0.875rem;
   letter-spacing: 1px;
-  color: var(--teal);
+  color: var(--accent-text);
   margin: 0 0 12px;
 }
 .dialog-title {
@@ -585,7 +609,7 @@ dialog::backdrop {
   cursor: pointer;
 }
 .addon input {
-  accent-color: var(--teal);
+  accent-color: var(--accent-text);
   width: 17px;
   height: 17px;
 }
@@ -605,7 +629,7 @@ dialog::backdrop {
 }
 .addon > span:last-child {
   font-size: 1rem;
-  color: var(--teal);
+  color: var(--accent-text);
   white-space: nowrap;
 }
 .breakdown {
@@ -650,10 +674,10 @@ dialog::backdrop {
   width: 100%;
   padding: 13px;
   margin-top: 8px;
-  border: 1px solid #cedade;
+  border: 1px solid var(--line-strong);
   border-radius: 7px;
-  background: white;
-  color: var(--navy);
+  background: var(--surface);
+  color: var(--text);
   font-size: 1rem;
 }
 .field small {
@@ -685,8 +709,8 @@ dialog::backdrop {
   font-size: 1rem;
 }
 .tab.active {
-  background: white;
-  color: var(--teal);
+  background: var(--surface);
+  color: var(--accent-text);
   box-shadow: 0 2px 5px #0a192f08;
 }
 .app-options {
@@ -703,14 +727,14 @@ dialog::backdrop {
 .bank {
   padding: 14px;
   border: 1px solid var(--line);
-  background: white;
+  background: var(--surface);
   border-radius: 8px;
   font-size: 1rem;
 }
 .bank.selected {
-  border-color: var(--teal);
-  background: #eaf5f4;
-  color: var(--teal);
+  border-color: var(--accent-text);
+  background: var(--surface-tint);
+  color: var(--accent-text);
 }
 .qr {
   display: flex;
@@ -720,7 +744,7 @@ dialog::backdrop {
 .qr svg {
   width: 180px;
   height: 180px;
-  background: white;
+  background: var(--surface);
 }
 .demo-note {
   text-align: center;
@@ -731,7 +755,7 @@ dialog::backdrop {
 .virtual-card {
   background: linear-gradient(125deg, #0a192f, #136d76);
   border-radius: 15px;
-  color: white;
+  color: var(--on-brand);
   padding: 24px;
   margin: 24px 5px;
   box-shadow: 0 13px 24px #0a192f25;
@@ -757,8 +781,8 @@ dialog::backdrop {
 }
 .error {
   padding: 12px;
-  background: #fff0ed;
-  color: #ab3d2d;
+  background: var(--danger-bg);
+  color: var(--danger-text);
   border-radius: 8px;
   font-size: 1rem;
   line-height: 1.6;
@@ -767,8 +791,8 @@ dialog::backdrop {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #e1f3ed;
-  color: var(--teal);
+  background: var(--success-bg);
+  color: var(--accent-text);
   width: 55px;
   height: 55px;
   font-size: 1.8125rem;
@@ -790,11 +814,11 @@ dialog::backdrop {
   border-radius: 14px;
   margin: 24px 0;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
 }
 .ticket-head {
   background: var(--navy);
-  color: white;
+  color: var(--on-brand);
   padding: 19px 24px;
   display: flex;
   justify-content: space-between;
@@ -841,7 +865,7 @@ dialog::backdrop {
   top: -9px;
   width: 16px;
   height: 16px;
-  background: #fbfcfc;
+  background: var(--page);
   border: 1px solid var(--line);
   border-radius: 50%;
 }
@@ -854,7 +878,7 @@ dialog::backdrop {
 .ticket .method {
   text-align: center;
   font-size: 0.875rem;
-  color: var(--teal);
+  color: var(--accent-text);
 }
 .pass-list {
   display: grid;
@@ -866,7 +890,7 @@ dialog::backdrop {
   text-align: left;
   padding: 18px;
   border-radius: 12px;
-  color: var(--navy);
+  color: var(--text);
 }
 .saved-pass strong {
   display: block;
@@ -885,8 +909,8 @@ dialog::backdrop {
   padding: 60px 15px;
 }
 .spinner {
-  border: 3px solid #d2e8e4;
-  border-top-color: var(--teal);
+  border: 3px solid var(--line-strong);
+  border-top-color: var(--accent-text);
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -904,7 +928,7 @@ dialog::backdrop {
   bottom: 20px;
   transform: translateX(-50%);
   background: var(--navy);
-  color: white;
+  color: var(--on-brand);
   padding: 13px 20px;
   z-index: 10;
   border-radius: 8px;
@@ -1184,7 +1208,7 @@ dialog::backdrop {
   padding: 20px 16px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fcfdfc;
+  background: var(--surface);
 }
 .seat-heading {
   display: flex;
@@ -1204,8 +1228,8 @@ dialog::backdrop {
   margin: 0;
 }
 .seat-count {
-  background: #e4f2ee;
-  color: var(--teal);
+  background: var(--surface-tint);
+  color: var(--accent-text);
   padding: 9px 11px;
   border-radius: 20px;
   font-size: 1rem;
@@ -1233,13 +1257,13 @@ dialog::backdrop {
 .seat-legend i {
   width: 12px;
   height: 12px;
-  border: 1px solid #899da3;
+  border: 1px solid var(--line-strong);
   border-radius: 3px;
-  background: white;
+  background: var(--surface);
 }
 .seat-legend i.selected {
   background: var(--teal);
-  border-color: var(--teal);
+  border-color: var(--accent-text);
 }
 .seat-board {
   isolation: isolate;
@@ -1261,7 +1285,7 @@ dialog::backdrop {
   text-align: center;
   font-size: 0.875rem;
   letter-spacing: 1.2px;
-  color: #527176;
+  color: var(--text-secondary);
   font-weight: 600;
 }
 .captain-position {
@@ -1270,7 +1294,7 @@ dialog::backdrop {
   gap: 5px;
   align-items: center;
   font-size: 1rem;
-  color: #526b71;
+  color: var(--text-secondary);
   margin: 19px 0 24px;
 }
 .captain-position > span {
@@ -1288,7 +1312,7 @@ dialog::backdrop {
   margin: 0 0 12px;
   font-size: 0.875rem;
   letter-spacing: 0.6px;
-  color: #637f83;
+  color: var(--text-secondary);
 }
 .seat-rows {
   display: grid;
@@ -1310,9 +1334,9 @@ dialog::backdrop {
 }
 .seat-button {
   position: relative;
-  border: 1.5px solid #91a5a8;
-  background: #fffef9;
-  color: var(--navy);
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface-warm);
+  color: var(--text);
   border-radius: 10px 10px 8px 8px;
   min-width: 38px;
   min-height: 46px;
@@ -1331,21 +1355,21 @@ dialog::backdrop {
   left: 7px;
   right: 7px;
   height: 4px;
-  background: #dce8e4;
+  background: var(--surface-tint);
   border-radius: 3px;
 }
 .seat-button:hover {
-  background: #edf6f2;
+  background: var(--surface-tint);
   transform: translateY(-1px);
 }
 .seat-button.is-selected {
   background: var(--teal);
-  border-color: #006969;
-  color: white;
+  border-color: var(--accent-border);
+  color: var(--on-brand);
   box-shadow: 0 3px 0 #005e5e35;
 }
 .seat-button.is-selected:before {
-  background: #8bd1c5;
+  background: var(--seat-available);
 }
 .boat-rear {
   margin-top: 23px;
@@ -1353,7 +1377,7 @@ dialog::backdrop {
 .seat-status {
   font-size: 1rem;
   line-height: 1.6;
-  color: var(--teal);
+  color: var(--accent-text);
   text-align: center;
   min-height: 38px;
   margin: 12px 0;
@@ -1427,19 +1451,19 @@ dialog::backdrop {
 }
 
 .seat-legend i.booked {
-  background: #c6cdd2;
-  border-color: #8b979f;
+  background: var(--seat-unavailable);
+  border-color: var(--line-strong);
 }
 .seat-button.is-booked {
-  background: #dce1e5;
-  border-color: #9eaab3;
-  color: #69747d;
+  background: var(--seat-unavailable);
+  border-color: var(--line-strong);
+  color: var(--text-secondary);
   box-shadow: none;
   cursor: not-allowed;
   opacity: 1;
 }
 .seat-button.is-booked:before {
-  background: #aab7bf;
+  background: var(--seat-unavailable);
 }
 .seat-button.is-booked:after {
   content: '×';
@@ -1456,7 +1480,7 @@ dialog::backdrop {
 .admin-login {
   max-width: 440px;
   margin: 60px auto;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   padding: 30px;
   border-radius: 20px;
@@ -1480,7 +1504,7 @@ dialog::backdrop {
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
 }
 .admin-table {
   width: 100%;
@@ -1493,7 +1517,7 @@ dialog::backdrop {
   padding: 16px;
   text-align: left;
   font-weight: 600;
-  color: var(--teal);
+  color: var(--accent-text);
 }
 .admin-table th {
   background: var(--paper);
@@ -1531,7 +1555,7 @@ dialog::backdrop {
   margin-top: 35px;
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: white;
+  background: var(--surface);
   padding: 25px;
 }
 .admin-detail h2 {
@@ -1555,7 +1579,7 @@ dialog::backdrop {
   grid-template-columns: 100px 1fr;
   gap: 14px;
   padding: 8px 0;
-  border-bottom: 1px solid #eff2f3;
+  border-bottom: 1px solid var(--line-strong);
 }
 .admin-detail dt {
   color: var(--muted);
@@ -1579,14 +1603,14 @@ dialog::backdrop {
   opacity: 1 !important;
 }
 .manifest-seat.occupied {
-  background: #e0e5e9;
-  color: var(--navy);
-  border-color: #abb9c1;
+  background: var(--seat-unavailable);
+  color: var(--text);
+  border-color: var(--line-strong);
 }
 .manifest-seat.current {
   background: var(--teal);
-  border-color: var(--teal);
-  color: white;
+  border-color: var(--accent-text);
+  color: var(--on-brand);
 }
 .manifest-seat strong,
 .manifest-seat small {
@@ -1677,7 +1701,7 @@ dialog::backdrop {
 .account-login {
   max-width: 450px;
   margin: 50px auto;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 28px;
@@ -1711,7 +1735,7 @@ dialog::backdrop {
 }
 .account-booking {
   padding: 24px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
 }
@@ -1739,15 +1763,15 @@ dialog::backdrop {
 }
 .booking-status {
   border-radius: 20px;
-  background: #e3f4ec;
-  color: var(--teal);
+  background: var(--success-bg);
+  color: var(--accent-text);
   padding: 7px 10px;
   font-size: 0.875rem;
 }
 .account-security {
   max-width: 520px;
   padding: 22px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
 }
@@ -1926,7 +1950,7 @@ footer small {
 }
 
 .rating {
-  color: #8a5600;
+  color: var(--warning-text);
 }
 
 .amenities {
@@ -2220,10 +2244,10 @@ footer small {
   font: inherit;
   min-height: 44px;
   padding: 6px 10px;
-  border: 1px solid #b9c5cf;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
-  background: white;
-  color: #10283c;
+  background: var(--surface);
+  color: var(--text);
 }
 .language-switch {
   display: inline-flex;
@@ -2297,11 +2321,11 @@ footer small {
 .fleet-portal select {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #879c9e;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   font: inherit;
-  background: white;
-  color: #173e43;
+  background: var(--surface);
+  color: var(--text);
 }
 .fleet-portal textarea {
   min-height: 100px;
@@ -2351,7 +2375,7 @@ footer small {
 }
 .fleet-seat-preview span {
   padding: 8px;
-  border: 1px solid #366b72;
+  border: 1px solid var(--accent-border);
   border-radius: 8px;
   text-align: center;
 }
@@ -2386,9 +2410,9 @@ footer small {
 .aftercare-panel {
   margin: 1.25rem 0;
   padding: 1.25rem;
-  border: 1px solid #9ab3b0;
+  border: 1px solid var(--line-strong);
   border-radius: 12px;
-  background: #f5f9f7;
+  background: var(--paper);
   font-size: 1.05rem;
   line-height: 1.7;
 }
@@ -2401,7 +2425,7 @@ footer small {
 .aftercare-panel textarea {
   font: inherit;
   padding: 0.7rem;
-  border: 1px solid #718e8b;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   max-width: 100%;
   width: 100%;
@@ -2413,7 +2437,7 @@ footer small {
   font: inherit;
   padding: 0.6rem 0.9rem;
   margin: 0.4rem;
-  border: 1px solid #366b72;
+  border: 1px solid var(--accent-border);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -2428,7 +2452,7 @@ footer small {
 .aftercare-panel th,
 .aftercare-panel td {
   padding: 0.65rem;
-  border-bottom: 1px solid #c3d2cd;
+  border-bottom: 1px solid var(--line-strong);
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -2463,18 +2487,18 @@ footer small {
   border-radius: 50%;
 }
 .booking-progress [aria-current='step'] {
-  color: var(--teal);
+  color: var(--accent-text);
   font-weight: 700;
 }
 .booking-progress [aria-current='step'] > span {
   background: var(--teal);
-  color: white;
+  color: var(--on-brand);
 }
 .checkout-actions {
   position: sticky;
   bottom: 0;
   z-index: 2;
-  background: white;
+  background: var(--surface);
   border-top: 1px solid var(--line);
   padding: 14px 0 max(14px, env(safe-area-inset-bottom));
   display: grid;
@@ -2501,9 +2525,15 @@ footer small {
 }
 .seat-legend i.held,
 .seat-button.is-held {
-  background: repeating-linear-gradient(135deg, #fff5d6, #fff5d6 6px, #f6e5ba 6px, #f6e5ba 12px);
-  border-color: #80600b;
-  color: #624800;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--warning-bg),
+    var(--warning-bg) 6px,
+    var(--warning-stripe) 6px,
+    var(--warning-stripe) 12px
+  );
+  border-color: var(--warning-border);
+  color: var(--warning-text);
   opacity: 1;
 }
 .seat-button small {
@@ -2529,9 +2559,9 @@ footer small {
   line-height: 1.5;
 }
 .hold-warning {
-  border-color: #80600b;
-  background: #fff7df;
-  color: #624800;
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 @media (max-width: 600px) {
   dialog {
@@ -2625,8 +2655,8 @@ button,
   top: 8px;
   left: 8px;
   z-index: 100;
-  background: white;
-  color: var(--navy);
+  background: var(--surface);
+  color: var(--text);
   padding: 14px;
   transform: translateY(-180%);
 }
@@ -2678,8 +2708,8 @@ button,
   position: absolute;
   bottom: 8px;
   left: 8px;
-  background: #ffffffed;
-  color: var(--navy);
+  background: var(--surface-overlay);
+  color: var(--text);
   padding: 4px 8px;
   border-radius: 6px;
   font-size: 0.875rem;
@@ -2694,7 +2724,7 @@ button,
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
 }
 .fleet-portal .mobile-send-code {
   display: block;
@@ -2702,16 +2732,156 @@ button,
   min-height: 48px;
   margin: 12px 0;
   background: var(--teal);
-  color: white;
+  color: var(--on-brand);
   font-weight: 700;
 }
 .fleet-portal .mobile-send-code:disabled {
   background: #344e59;
-  color: white;
+  color: var(--on-brand);
   opacity: 1;
   cursor: not-allowed;
 }
 
 .fleet-portal [aria-busy='true'] {
   cursor: progress;
+}
+
+/* Theme overrides use semantic colors; photos and boat artwork retain their real colors. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --text: #e8eff7;
+  --accent-text: #5eead4;
+  --text-secondary: #b3c8d6;
+  --muted: #a9bbc9;
+  --surface: #152334;
+  --page: #0b1420;
+  --paper: #101c2b;
+  --line: #3a4c60;
+  --surface-overlay: #152334f5;
+  --surface-tint: #13323a;
+  --surface-warm: #2c281a;
+  --success-bg: #17382e;
+  --danger-bg: #3b1e23;
+  --danger-text: #ffb4aa;
+  --warning-bg: #3a3019;
+  --warning-stripe: #4b3d21;
+  --warning-text: #f7d58d;
+  --warning-border: #a98a49;
+  --line-strong: #647d91;
+  --accent-border: #57bdb5;
+  --seat-available: #23544f;
+  --seat-unavailable: #394555;
+  --overlay: #000000b8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --text: #e8eff7;
+    --accent-text: #5eead4;
+    --text-secondary: #b3c8d6;
+    --muted: #a9bbc9;
+    --surface: #152334;
+    --page: #0b1420;
+    --paper: #101c2b;
+    --line: #3a4c60;
+    --surface-overlay: #152334f5;
+    --surface-tint: #13323a;
+    --surface-warm: #2c281a;
+    --success-bg: #17382e;
+    --danger-bg: #3b1e23;
+    --danger-text: #ffb4aa;
+    --warning-bg: #3a3019;
+    --warning-stripe: #4b3d21;
+    --warning-text: #f7d58d;
+    --warning-border: #a98a49;
+    --line-strong: #647d91;
+    --accent-border: #57bdb5;
+    --seat-available: #23544f;
+    --seat-unavailable: #394555;
+    --overlay: #000000b8;
+  }
+}
+body {
+  background: var(--page);
+  color: var(--text);
+}
+.display-preferences {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.theme-switch select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 0.55rem;
+  min-height: 44px;
+  max-width: 100%;
+}
+.qr svg {
+  background: #fff;
+  color: #000;
+}
+.empty .catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+@media print {
+  :root[data-theme],
+  :root {
+    color-scheme: light;
+    --text: #0a192f;
+    --accent-text: #006d6d;
+    --text-secondary: #526b71;
+    --surface: #ffffff;
+    --page: #fbfcfc;
+    --surface-overlay: #ffffffed;
+    --surface-tint: #eaf5f4;
+    --surface-warm: #fffef9;
+    --success-bg: #e1f3ed;
+    --danger-bg: #fff0ed;
+    --danger-text: #ab3d2d;
+    --warning-bg: #fff5d6;
+    --warning-stripe: #f6e5ba;
+    --warning-text: #624800;
+    --warning-border: #80600b;
+    --line-strong: #879c9e;
+    --accent-border: #366b72;
+    --seat-available: #8bd1c5;
+    --seat-unavailable: #dce1e5;
+    --overlay: #0a192f94;
+    --on-brand: #ffffff;
+
+    --paper: #f4f7f9;
+    --line: #e1e8eb;
+    --muted: #65737e;
+  }
+  .display-preferences {
+    display: none;
+  }
+}
+
+/* Keep captions and mobile copy readable over the intentionally uninverted artwork. */
+.hero-caption {
+  background: var(--surface-tint);
+  color: var(--text-secondary);
+  z-index: 2;
+}
+@media (max-width: 700px) {
+  :root[data-theme='dark'] .hero-art {
+    opacity: 0.12;
+  }
+}
+
+.dialog-top {
+  flex-wrap: wrap;
+}
+.dialog-top .display-preferences {
+  max-width: 100%;
 }

@@ -1,5 +1,6 @@
+import DisplayPreferences from './DisplayPreferences.jsx';
 /** @file React auth form view; authorization and authoritative state remain on the server. */
-import LanguageSwitcher, { useI18n } from '../i18n/I18nProvider.jsx';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../lib/api.js';
 export function AuthForm({ onSuccess, message = '', initialMode = 'login' }) {
@@ -229,7 +230,7 @@ export default function AuthDialog({ onSuccess, onClose }) {
       }}
     >
       <div className="dialog-top">
-        <LanguageSwitcher />
+        <DisplayPreferences />
         <span className="small-brand">{t('\u2693 NAUTICA')}</span>
         <button className="icon-button" aria-label={t('Close sign in')} onClick={onClose}>
           ✕

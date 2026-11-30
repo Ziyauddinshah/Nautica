@@ -1,5 +1,6 @@
+import DisplayPreferences from './DisplayPreferences.jsx';
 /** @file React reset password view; authorization and authoritative state remain on the server. */
-import LanguageSwitcher, { useI18n } from '../i18n/I18nProvider.jsx';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useState } from 'react';
 import { request } from '../lib/api.js';
 import { AuthForm } from './AuthForm.jsx';
@@ -45,7 +46,7 @@ export default function ResetPassword({ token, onUser }) {
   return (
     <>
       <header className="header">
-        <LanguageSwitcher />
+        <DisplayPreferences />
         <a className="brand" href="/">
           {t('\u2693 Nautica')}
           <span className="brand-dot">.</span>

@@ -15,6 +15,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [.prettierrc.json](../.prettierrc.json) | Shared code layout rules. |
 | [ADMIN_SECURITY_OPERATIONS.md](../ADMIN_SECURITY_OPERATIONS.md) | Admin two-factor authentication and operational alerts. |
 | [AFTERCARE.md](../AFTERCARE.md) | Cancellation, refunds and document-expiry reminders. |
+| [APPEARANCE_AND_CATALOG.md](../APPEARANCE_AND_CATALOG.md) | Appearance and Explore Boats. |
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Architecture and extension points. |
 | [BACKEND_ARCHITECTURE.md](../BACKEND_ARCHITECTURE.md) | Backend architecture. |
 | [BACKUP_RESTORE_PILOT.md](../BACKUP_RESTORE_PILOT.md) | Backup restoration and small launch pilot. |
@@ -231,9 +232,11 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/BoardingPass.jsx](../src/components/BoardingPass.jsx) | React boarding pass view; authorization and authoritative state remain on the server. |
 | [src/components/BoatArt.jsx](../src/components/BoatArt.jsx) | React boat art view; authorization and authoritative state remain on the server. |
 | [src/components/BoatDetails.jsx](../src/components/BoatDetails.jsx) | Public reviewed listing details with honest missing-information and photo fallbacks. |
+| [src/components/BoatPublicationStatus.jsx](../src/components/BoatPublicationStatus.jsx) | Private listing readiness feedback; authoritative eligibility remains on the server. |
 | [src/components/BookingDialog.jsx](../src/components/BookingDialog.jsx) | React booking dialog view; authorization and authoritative state remain on the server. |
 | [src/components/CancellationControls.jsx](../src/components/CancellationControls.jsx) | React cancellation controls view; authorization and authoritative state remain on the server. |
 | [src/components/CustomerAccount.jsx](../src/components/CustomerAccount.jsx) | React customer account view; authorization and authoritative state remain on the server. |
+| [src/components/DisplayPreferences.jsx](../src/components/DisplayPreferences.jsx) | Keyboard-accessible language and appearance controls shared by all main headers. |
 | [src/components/DocumentReminders.jsx](../src/components/DocumentReminders.jsx) | React document reminders view; authorization and authoritative state remain on the server. |
 | [src/components/DocumentRenewals.jsx](../src/components/DocumentRenewals.jsx) | React document renewals view; authorization and authoritative state remain on the server. |
 | [src/components/EmailVerification.jsx](../src/components/EmailVerification.jsx) | Email proof UI keeps tokens in memory, requires the matching signed-in account and explicit confirmation. |
@@ -270,6 +273,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/lib/upload.js](../src/lib/upload.js) | Bounded local file reading and upload requests; uncertain outcomes require refreshing boat details. |
 | [src/main.jsx](../src/main.jsx) | Browser entry: mounts the React application and providers. |
 | [src/styles.css](../src/styles.css) | Application layout, typography, responsive behavior and accessible visual states. |
+| [src/theme/ThemeProvider.jsx](../src/theme/ThemeProvider.jsx) | Non-sensitive appearance preference with system and cross-tab synchronization. |
 
 ## tests
 
@@ -293,10 +297,12 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/ownerVerification.test.jsx](../tests/ownerVerification.test.jsx) | Regression tests for owner verification behavior using isolated fixtures. |
 | [tests/passwordReset.test.jsx](../tests/passwordReset.test.jsx) | Regression tests for password reset behavior using isolated fixtures. |
 | [tests/privacy.test.jsx](../tests/privacy.test.jsx) | Regression tests for privacy behavior using isolated fixtures. |
+| [tests/publicationStatus.test.jsx](../tests/publicationStatus.test.jsx) | Private catalogue diagnostics explain missing approval and scans without changing eligibility. |
 | [tests/setup.js](../tests/setup.js) | Browser test setup support using synthetic data and fake API responses. |
 | [tests/sms.test.jsx](../tests/sms.test.jsx) | Regression tests for sms behavior using isolated fixtures. |
 | [tests/storage.test.js](../tests/storage.test.js) | Regression tests for storage behavior using isolated fixtures. |
 | [tests/synchronization.test.jsx](../tests/synchronization.test.jsx) | Regression tests for synchronization behavior using isolated fixtures. |
+| [tests/theme.test.jsx](../tests/theme.test.jsx) | Appearance preferences follow system changes, persist explicit choices and tolerate unavailable storage. |
 | [tests/travelExperience.test.jsx](../tests/travelExperience.test.jsx) | Journey shortcuts, cancellation confirmation, listing privacy and keyboard access. |
 | [tests/uploads.test.jsx](../tests/uploads.test.jsx) | Bounded file reading, safe upload failures and explicit document readiness. |
 

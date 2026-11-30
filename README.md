@@ -8,6 +8,12 @@ Production application replicas use **one online MongoDB database**. Accounts,
 sessions, bookings, payment attempts, email jobs and rate limits are shared.
 There is no automatic SQLite, browser-storage or offline fallback.
 
+## Appearance and boat availability
+
+Light, dark and system appearance are available in the header. See
+[APPEARANCE_AND_CATALOG.md](APPEARANCE_AND_CATALOG.md) for preferences, listing
+requirements and the private Explore Boats visibility checklist.
+
 ## Backend structure
 
 The backend separates HTTP controllers, business services and repositories. See
