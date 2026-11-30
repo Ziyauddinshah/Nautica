@@ -30,6 +30,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [README.md](../README.md) | Nautica — React, Node and shared MongoDB. |
 | [SECURITY.md](../SECURITY.md) | Security reporting and maintenance. |
 | [SHARED_DATA.md](../SHARED_DATA.md) | Shared online data and SQLite migration. |
+| [UPLOAD_TROUBLESHOOTING.md](../UPLOAD_TROUBLESHOOTING.md) | Boat photo/document uploads and submission. |
 | [compose.yaml](../compose.yaml) | Application replicas and ingress deployment wiring. |
 | [index.html](../index.html) | Browser HTML entry loaded by Vite. |
 | [package-lock.json](../package-lock.json) | Generated dependency versions and integrity hashes; update through npm. |
@@ -88,6 +89,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [scripts/mongo-restore-test.js](../scripts/mongo-restore-test.js) | Restores an encrypted archive into a disposable local replica set without starting workers. |
 | [scripts/pilot-simulate.js](../scripts/pilot-simulate.js) | Runs the synthetic pilot checks and writes a private result report without live providers. |
 | [scripts/production-check.js](../scripts/production-check.js) | Operator readiness/configuration checks; not legal approval or provider-delivery proof. |
+| [scripts/scanner-verify.js](../scripts/scanner-verify.js) | Private operator ClamAV readiness probe; sends PING only, no files or personal data. |
 | [scripts/share.js](../scripts/share.js) | Serves a built development app on a trusted LAN; not a production HTTPS deployment. |
 | [scripts/sms-verify.js](../scripts/sms-verify.js) | Operator TextBee configuration verification against the intended provider environment. |
 
@@ -165,6 +167,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/sms.test.js](../server/sms.test.js) | Regression tests for sms behavior using isolated fixtures. |
 | [server/store.js](../server/store.js) | Legacy SQLite booking and admin fixture; not the production database runtime. |
 | [server/travel-experience.test.js](../server/travel-experience.test.js) | Public listing sanitization and refund estimates preserve private data boundaries. |
+| [server/upload-safety.test.js](../server/upload-safety.test.js) | File safety failures stay bounded and public diagnostics never expose scanner details. |
 | [server/users.js](../server/users.js) | Legacy SQLite customer/authentication fixture used by regression and migration tests. |
 | [server/users.test.js](../server/users.test.js) | Regression tests for users behavior using isolated fixtures. |
 | [server/verification.test.js](../server/verification.test.js) | Regression tests for verification behavior using isolated fixtures. |
@@ -221,6 +224,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/lib/resetLink.js](../src/lib/resetLink.js) | Browser helper for reset link; keep private server settings out of this module. |
 | [src/lib/smsStatus.js](../src/lib/smsStatus.js) | Browser helper for sms status; keep private server settings out of this module. |
 | [src/lib/storage.js](../src/lib/storage.js) | Reads only safe legacy browser preferences; customer records belong on the server. |
+| [src/lib/upload.js](../src/lib/upload.js) | Bounded local file reading and upload requests; uncertain outcomes require refreshing boat details. |
 | [src/main.jsx](../src/main.jsx) | Browser entry: mounts the React application and providers. |
 | [src/styles.css](../src/styles.css) | Application layout, typography, responsive behavior and accessible visual states. |
 
@@ -250,5 +254,6 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/storage.test.js](../tests/storage.test.js) | Regression tests for storage behavior using isolated fixtures. |
 | [tests/synchronization.test.jsx](../tests/synchronization.test.jsx) | Regression tests for synchronization behavior using isolated fixtures. |
 | [tests/travelExperience.test.jsx](../tests/travelExperience.test.jsx) | Journey shortcuts, cancellation confirmation, listing privacy and keyboard access. |
+| [tests/uploads.test.jsx](../tests/uploads.test.jsx) | Bounded file reading, safe upload failures and explicit document readiness. |
 
 <!-- prettier-ignore-end -->

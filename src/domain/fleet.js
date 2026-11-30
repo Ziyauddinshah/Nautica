@@ -52,3 +52,26 @@ export const fleetChecks = [
   ['permission', 'Operating area, local permissions and document applicability verified'],
   ['captain', 'Captain qualifications verified'],
 ];
+
+// Display only: the server rechecks document validity and scan results on submission.
+export function registrationDocumentIssues(boat, now = new Date()) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+      .formatToParts(now)
+      .map((part) => [part.type, part.value]),
+  );
+  const today = parts.year + '-' + parts.month + '-' + parts.day;
+  return boatDocumentTypes.flatMap((type) => {
+    const doc = boat.documents?.[type.id];
+    if (!doc) return [{ ...type, reason: 'missing' }];
+    if ((type.expiring && !doc.expiresOn) || (doc.expiresOn && doc.expiresOn < today))
+      return [{ ...type, reason: 'invalid' }];
+    if (boat.requiresCleanScan && doc.scanStatus !== 'clean') return [{ ...type, reason: 'scan' }];
+    return [];
+  });
+}

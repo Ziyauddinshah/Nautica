@@ -59,3 +59,8 @@ Reviewed public listings now support real cover photos, accessibility/safety not
 and optional Hindi content. Photos are separate from private legal documents and
 need a clean scan and independent listing review. See
 [JOURNEY_LISTING_ACCESSIBILITY.md](JOURNEY_LISTING_ACCESSIBILITY.md).
+
+Upload errors and inactive submission controls now include specific safe feedback
+and a required-document checklist. Public photos need clean scanning even in
+local development. See [UPLOAD_TROUBLESHOOTING.md](UPLOAD_TROUBLESHOOTING.md)
+for private ClamAV setup and the no-file `scanner:verify` readiness check.

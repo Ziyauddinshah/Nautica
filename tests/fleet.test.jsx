@@ -122,7 +122,8 @@ test('owner sees their boat, private document checklist and generated seating bu
     screen.getByRole('button', {
       name: 'Submit for admin review',
     }).disabled,
-  ).toBe(false);
+  ).toBe(true);
+  expect(screen.getByText('Complete the document checklist above.')).toBeTruthy();
 });
 test('admin review sends explicit independent checks and current revision', async () => {
   const pending = {
@@ -202,4 +203,60 @@ test('Hindi registration screen translates document categories and review contro
       name: 'प्रारूप बनाएँ',
     }),
   ).toBeTruthy();
+});
+
+test('submission becomes available after every required document is valid and the declaration is accepted', async () => {
+  const complete = {
+    ...draft,
+    requiresCleanScan: true,
+    documents: Object.fromEntries(
+      boatDocumentTypes.map((type) => [
+        type.id,
+        { id: 'document-' + type.id, number: 'TEST', expiresOn: '2099-01-01', scanStatus: 'clean' },
+      ]),
+    ),
+  };
+  vi.mocked(fetch).mockImplementation(async (path) =>
+    path.includes('BT-') ? json({ boat: complete }) : json({ boats: [complete], total: 1 }),
+  );
+  render(<FleetPortal user={user} onUser={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: /Ganges Dawn.*draft/ }));
+  await screen.findByText('Required documents are ready.');
+  expect(screen.getByRole('button', { name: 'Submit for admin review' }).disabled).toBe(true);
+  fireEvent.click(
+    screen.getByLabelText(
+      'I am authorized to operate this boat. Details and documents are authentic, current and match the actual boat.',
+    ),
+  );
+  expect(screen.getByRole('button', { name: 'Submit for admin review' }).disabled).toBe(false);
+});
+test('document scanner failure clears the upload busy state and shows a safe actionable message', async () => {
+  vi.mocked(fetch).mockImplementation(async (path, options = {}) =>
+    path.endsWith('/documents') && options.method === 'POST'
+      ? json({ error: 'PRIVATE_SCANNER_DETAILS', code: 'FILE_SCAN_UNAVAILABLE' }, 503)
+      : path.includes('BT-')
+        ? json({ boat: draft })
+        : json({ boats: [draft], total: 1 }),
+  );
+  render(<FleetPortal user={user} onUser={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: /Ganges Dawn.*draft/ }));
+  await screen.findByText('Private documents');
+  for (const [label, value] of [
+    ['Document number', 'CERT-123'],
+    ['Issuing authority', 'Test authority'],
+    ['Issue date', '2025-01-01'],
+    ['Expiry date', '2099-01-01'],
+  ])
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.change(screen.getByLabelText('Document file'), {
+    target: { files: [new File(['%PDF-test'], 'certificate.pdf', { type: 'application/pdf' })] },
+  });
+  expect(screen.getByRole('button', { name: 'Upload document' }).disabled).toBe(false);
+  fireEvent.submit(screen.getByRole('button', { name: 'Upload document' }).closest('form'));
+  await screen.findByText(
+    'File safety scanning is unavailable. Your file was not saved. Please try later or contact support.',
+  );
+  expect(screen.getByRole('button', { name: 'Upload document' }).disabled).toBe(false);
+  expect(screen.getByRole('button', { name: 'Reload boat details' }).disabled).toBe(false);
+  expect(screen.queryByText('PRIVATE_SCANNER_DETAILS')).toBeNull();
 });

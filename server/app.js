@@ -765,6 +765,11 @@ export function createApp(
                   ? 'This request could not be completed. Refresh the page and try again.'
                   : error.message,
             ...(error instanceof ApiError &&
+            error.status === 503 &&
+            ['FILE_SCAN_UNAVAILABLE', 'FILE_SCAN_TIMEOUT'].includes(error.details.publicCode)
+              ? { code: error.details.publicCode }
+              : {}),
+            ...(error instanceof ApiError &&
             error.status === 429 &&
             Number.isInteger(error.details.retryAfter) &&
             error.details.retryAfter > 0 &&

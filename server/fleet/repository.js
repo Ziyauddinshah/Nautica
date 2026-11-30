@@ -177,7 +177,7 @@ export class BoatRegistry {
           session,
         });
         await this.audit(boat, actor, 'created', session);
-        return privateBoat(boat, actor);
+        return privateBoat(boat, actor, this.production);
       });
     } catch (error) {
       if (error.code === 11000)
@@ -212,7 +212,7 @@ export class BoatRegistry {
           .skip(offset)
           .limit(limit)
           .toArray()
-      ).map((boat) => privateBoat(boat, actor)),
+      ).map((boat) => privateBoat(boat, actor, this.production)),
       total: await this.c('boats').countDocuments(filter, {
         session,
       }),
@@ -250,7 +250,7 @@ export class BoatRegistry {
       .limit(30)
       .toArray();
     return {
-      ...privateBoat(boat, actor),
+      ...privateBoat(boat, actor, this.production),
       ...(actor.role === 'admin'
         ? {
             ownerVerification: await this.repo.verification.status(boat.ownerId),
@@ -320,7 +320,7 @@ export class BoatRegistry {
         ownerId: user._id,
         notes: input.notes.trim(),
       });
-      return privateBoat(boat, actor);
+      return privateBoat(boat, actor, this.production);
     });
   }
   async uploadPhoto(id, actor, input) {
@@ -394,7 +394,7 @@ export class BoatRegistry {
         },
       );
       await this.audit(boat, actor, 'details_updated', session);
-      return privateBoat(boat, actor);
+      return privateBoat(boat, actor, this.production);
     });
   }
   async upload(id, actor, input) {
@@ -517,7 +517,7 @@ export class BoatRegistry {
           sha256,
         },
       );
-      return privateBoat(boat, actor);
+      return privateBoat(boat, actor, this.production);
     });
   }
   async reviewRenewals(id, actor, input) {
@@ -687,7 +687,7 @@ export class BoatRegistry {
         },
         session,
       );
-      return privateBoat(boat, actor);
+      return privateBoat(boat, actor, this.production);
     });
   }
   async submit(id, actor, input) {
@@ -723,7 +723,7 @@ export class BoatRegistry {
         },
       );
       await this.audit(boat, actor, 'submitted', session);
-      return privateBoat(boat, actor);
+      return privateBoat(boat, actor, this.production);
     });
   }
   async review(id, actor, input) {
@@ -801,7 +801,7 @@ export class BoatRegistry {
       await this.audit(boat, actor, input.action, session, {
         notes: input.notes.trim(),
       });
-      return privateBoat(boat, actor);
+      return privateBoat(boat, actor, this.production);
     });
   }
   async withdraw(id, actor, input) {
@@ -827,7 +827,7 @@ export class BoatRegistry {
         },
       );
       await this.audit(boat, actor, 'withdraw', session);
-      return privateBoat(boat, actor);
+      return privateBoat(boat, actor, this.production);
     });
   }
   async download(id, documentId, actor) {

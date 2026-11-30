@@ -1,3 +1,4 @@
+import { readUpload, uploadRequest } from '../lib/upload.js';
 import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file React fleet portal view; authorization and authoritative state remain on the server. */
 import ListingPhotoUpload from './ListingPhotoUpload.jsx';
@@ -5,11 +6,11 @@ import AdminSignIn from './AdminSignIn.jsx';
 import DocumentRenewals from './DocumentRenewals.jsx';
 import DocumentReminders from './DocumentReminders.jsx';
 import OwnerVerification from './OwnerVerification.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import LanguageSwitcher, { useI18n } from '../i18n/I18nProvider.jsx';
 import { AuthForm } from './AuthForm.jsx';
 import { request } from '../lib/api.js';
-import { boatDocumentTypes, fleetChecks } from '../domain/fleet.js';
+import { boatDocumentTypes, fleetChecks, registrationDocumentIssues } from '../domain/fleet.js';
 import { types, seatLayout } from '../domain/booking.js';
 const blank = {
   name: '',
@@ -27,14 +28,10 @@ const blank = {
   captainIncluded: true,
   amenities: [],
 };
-const readFile = (file) =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Unable to read file.'));
-    reader.onload = () => resolve(String(reader.result).split(',')[1]);
-    reader.readAsDataURL(file);
-  });
 export default function FleetPortal({ admin = false, user, onUser }) {
+  const workLock = useRef(false);
+  const errorRef = useRef(null);
+  const [uploadKind, setUploadKind] = useState(null);
   const { t } = useI18n(),
     [ownerVerified, setOwnerVerified] = useState(false),
     [ownerEmail, setOwnerEmail] = useState(''),
@@ -57,6 +54,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
     }),
     [creating, setCreating] = useState(false),
     [error, setError] = useState(''),
+    [uploadNotice, setUploadNotice] = useState(''),
     [busy, setBusy] = useState(false),
     [notes, setNotes] = useState(''),
     [checks, setChecks] = useState({}),
@@ -71,6 +69,10 @@ export default function FleetPortal({ admin = false, user, onUser }) {
     }),
     [file, setFile] = useState(null),
     [refresh, setRefresh] = useState(0);
+  const documentIssues = boat ? registrationDocumentIssues(boat) : [];
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
   const base = admin ? '/api/admin/fleet' : '/api/owner/boats',
     ready = admin ? authenticated : Boolean(user);
   useEffect(() => {
@@ -103,16 +105,24 @@ export default function FleetPortal({ admin = false, user, onUser }) {
       });
     return () => controller.abort();
   }, [ready, user?.id, refresh, base, offset]);
-  async function run(work) {
+  async function run(work, rethrow = false) {
+    if (workLock.current) {
+      if (rethrow) throw new Error('Another action is in progress. Wait for it to finish.');
+      return;
+    }
+    workLock.current = true;
     setBusy(true);
     setError('');
+    setUploadNotice('');
     try {
       await work();
     } catch (e) {
-      setError(e.message);
+      if (!rethrow) setError(e.message);
       if (e.status === 401 && admin) setAuthenticated(false);
       if (e.status === 401 && !admin) onUser(null);
+      if (rethrow) throw e;
     } finally {
+      workLock.current = false;
       setBusy(false);
     }
   }
@@ -129,18 +139,11 @@ export default function FleetPortal({ admin = false, user, onUser }) {
     });
   }
   async function mutate(action, body) {
-    const result = await request(base + '/' + boat.id + (action ? '/' + action : ''), {
-      method: 'POST',
-      ...(['documents', 'photos'].includes(action)
-        ? {
-            signal: AbortSignal.timeout(60000),
-          }
-        : {}),
-      body: {
-        ...body,
-        revision: boat.revision,
-      },
-    });
+    const path = base + '/' + boat.id + (action ? '/' + action : ''),
+      payload = { ...body, revision: boat.revision };
+    const result = ['documents', 'photos'].includes(action)
+      ? await uploadRequest(path, payload)
+      : await request(path, { method: 'POST', body: payload });
     setBoat(result.boat);
     setDetails(result.boat.details);
     setBoats((previous) =>
@@ -196,7 +199,11 @@ export default function FleetPortal({ admin = false, user, onUser }) {
             'This platform checklist requires authority verification. Uploading documents does not grant legal permission to operate.',
           )}
         </p>
-        {error && <p role="alert">{t(error)}</p>}
+        {error && (
+          <p role="alert" ref={errorRef} tabIndex={-1}>
+            {t(error)}
+          </p>
+        )}
         {!ready ? (
           admin ? (
             <AdminSignIn
@@ -504,7 +511,16 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                           <ListingPhotoUpload
                             boat={boat}
                             disabled={busy}
-                            onUpload={(input) => mutate('photos', input)}
+                            onUpload={(input) =>
+                              run(async () => {
+                                setUploadKind('photos');
+                                try {
+                                  await mutate('photos', input);
+                                } finally {
+                                  setUploadKind(null);
+                                }
+                              }, true)
+                            }
                           />
                         )}
                         <button className="primary" disabled={busy || (!admin && !ownerVerified)}>
@@ -621,6 +637,24 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                           admin={admin}
                         />
                         <h3>{t('Private documents')}</h3>
+                        {uploadNotice && <p role="status">{t(uploadNotice)}</p>}
+                        {uploadKind && (
+                          <p role="status">
+                            {t(
+                              uploadKind === 'documents'
+                                ? 'Reading, checking and saving your document…'
+                                : 'Checking and saving your photo…',
+                            )}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          className="outline"
+                          disabled={busy}
+                          onClick={() => select(boat)}
+                        >
+                          {t('Reload boat details')}
+                        </button>
                         <p>
                           {t(
                             'PDF, PNG or JPEG only; maximum 5 MB per file. Provide issuer details and real validity dates. Documents remain private.',
@@ -649,20 +683,29 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                         </ul>
                         {editable && (
                           <form
+                            aria-busy={uploadKind === 'documents'}
                             className="fleet-details"
                             onSubmit={(e) => {
                               e.preventDefault();
                               run(async () => {
                                 if (!file || file.size > 5 * 1024 * 1024)
                                   throw new Error('Choose a supported file up to 5 MB.');
-                                await mutate('documents', {
-                                  ...upload,
-                                  declaration: renewalDeclaration,
-                                  mime: file.type,
-                                  data: await readFile(file),
-                                });
-                                setFile(null);
-                                setRenewalDeclaration(false);
+                                setUploadKind('documents');
+                                try {
+                                  await mutate('documents', {
+                                    ...upload,
+                                    declaration: renewalDeclaration,
+                                    mime: file.type,
+                                    data: await readUpload(file),
+                                  });
+                                  setFile(null);
+                                  setRenewalDeclaration(false);
+                                  setUploadNotice(
+                                    'Document saved. Complete the remaining checklist before submitting.',
+                                  );
+                                } finally {
+                                  setUploadKind(null);
+                                }
                               });
                             }}
                           >
@@ -738,8 +781,13 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                                 busy || !file || (boat.status === 'approved' && !renewalDeclaration)
                               }
                             >
-                              {t('Upload document')}
+                              {t(
+                                uploadKind === 'documents'
+                                  ? 'Uploading document…'
+                                  : 'Upload document',
+                              )}
                             </button>
+                            {!file && <p>{t('Choose a document file to enable upload.')}</p>}
                           </form>
                         )}
                         {canEdit && ['draft', 'rejected'].includes(boat.status) && (
@@ -753,6 +801,45 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                               );
                             }}
                           >
+                            <section aria-label={t('Submission checklist')}>
+                              <h4>{t('Before submitting for review')}</h4>
+                              <p>
+                                {t(
+                                  'The boat photo is optional. All required documents must be saved and valid.',
+                                )}
+                              </p>
+                              {documentIssues.length > 0 ? (
+                                <ul>
+                                  {documentIssues.map((issue) => (
+                                    <li key={issue.id}>
+                                      {t(
+                                        issue.reason === 'missing'
+                                          ? 'Missing: {{document}}'
+                                          : issue.reason === 'scan'
+                                            ? 'Safety scan required: {{document}}'
+                                            : 'Check expiry: {{document}}',
+                                        { document: t(issue.label) },
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p>{t('Required documents are ready.')}</p>
+                              )}
+                              <p role="status">
+                                {t(
+                                  busy
+                                    ? 'Wait for the current action to finish.'
+                                    : !admin && !ownerVerified
+                                      ? 'Verify your email and mobile before submitting.'
+                                      : !declaration
+                                        ? 'Tick the authorization declaration to submit.'
+                                        : documentIssues.length
+                                          ? 'Complete the document checklist above.'
+                                          : 'Ready to submit for admin review.',
+                                )}
+                              </p>
+                            </section>
                             <label className="fleet-check">
                               <input
                                 type="checkbox"
@@ -766,7 +853,12 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                             </label>
                             <button
                               className="primary"
-                              disabled={busy || !declaration || (!admin && !ownerVerified)}
+                              disabled={
+                                busy ||
+                                !declaration ||
+                                (!admin && !ownerVerified) ||
+                                documentIssues.length > 0
+                              }
                             >
                               {t('Submit for admin review')}
                             </button>

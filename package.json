@@ -40,7 +40,8 @@
     "format:check": "prettier --check .",
     "security:check": "node scripts/check-boundaries.js",
     "docs:generate": "node scripts/file-reference.js",
-    "docs:check": "node scripts/file-reference.js --check"
+    "docs:check": "node scripts/file-reference.js --check",
+    "scanner:verify": "node --env-file-if-exists=.env scripts/scanner-verify.js"
   },
   "dependencies": {
     "@fontsource/noto-sans-devanagari": "^5.3.0",

@@ -1,7 +1,15 @@
+import { readUpload } from '../lib/upload.js';
 /** @file Owner photo upload with explicit public-sharing consent, separate from legal documents. */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 export default function ListingPhotoUpload({ boat, onUpload, disabled }) {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const { t } = useI18n(),
     [file, setFile] = useState(null),
     [alt, setAlt] = useState(''),
@@ -9,28 +17,25 @@ export default function ListingPhotoUpload({ boat, onUpload, disabled }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   async function upload() {
-    if (!file) return;
+    if (!file || busy || disabled) return;
     setBusy(true);
     setError('');
     try {
       if (file.size > 5 * 1024 * 1024) throw new Error('Use a JPEG or PNG boat photo up to 5 MB.');
-      const data = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1]);
-        reader.onerror = () => reject(new Error('Unable to read photo.'));
-        reader.readAsDataURL(file);
-      });
+      const data = await readUpload(file);
+      if (!mounted.current) return;
       await onUpload({ mime: file.type, data, alt, consent });
+      if (!mounted.current) return;
       setFile(null);
       setConsent(false);
     } catch (e) {
-      setError(e.message);
+      if (mounted.current) setError(e.message);
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
   return (
-    <fieldset className="photo-upload">
+    <fieldset className="photo-upload" aria-busy={busy}>
       <legend>{t('Public boat photo')}</legend>
       <p>
         {t(

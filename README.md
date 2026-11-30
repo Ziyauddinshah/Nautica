@@ -236,3 +236,7 @@ non-blocking hashing and rollout for existing accounts.
 
 Email-code verification on the same page: [EMAIL_VERIFICATION_CODES.md](EMAIL_VERIFICATION_CODES.md)
 explains the email-then-owner-SMS flow and private shared-secret settings.
+
+Upload problems and private scanner setup:
+[UPLOAD_TROUBLESHOOTING.md](UPLOAD_TROUBLESHOOTING.md), including
+`npm run scanner:verify` and the submission checklist.

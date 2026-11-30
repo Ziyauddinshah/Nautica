@@ -18,7 +18,9 @@ export async function listingPhoto(input, scan) {
     throw new ApiError(400, 'Use a JPEG or PNG boat photo.');
   const result = await scan(file.bytes);
   if (result !== 'clean')
-    throw new ApiError(503, 'Photo scanning must be available before publishing.');
+    throw new ApiError(503, 'Photo scanning must be available before publishing.', {
+      publicCode: 'FILE_SCAN_UNAVAILABLE',
+    });
   try {
     const data = await sharp(file.bytes, { limitInputPixels: 20000000, animated: false })
       .rotate()

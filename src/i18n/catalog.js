@@ -1,5 +1,37 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Document saved. Complete the remaining checklist before submitting.':
+    'दस्तावेज सहेज लिया गया। भेजने से पहले शेष जाँच सूची पूरी करें।',
+  'Upload timed out. Reload boat details before trying again; the file may already be saved.':
+    'अपलोड का समय समाप्त हो गया। फिर प्रयास करने से पहले नाव का विवरण फिर लोड करें; फ़ाइल सहेजी जा चुकी हो सकती है।',
+  'Reading the file timed out. Choose the file again.':
+    'फ़ाइल पढ़ने का समय समाप्त हो गया। फ़ाइल फिर चुनें।',
+  'File reading was cancelled. Choose the file again.': 'फ़ाइल पढ़ना रद्द हुआ। फ़ाइल फिर चुनें।',
+  'File safety scanning is unavailable. Your file was not saved. Please try later or contact support.':
+    'फ़ाइल की सुरक्षा जाँच उपलब्ध नहीं है। आपकी फ़ाइल नहीं सहेजी गई। बाद में प्रयास करें या सहायता से संपर्क करें।',
+  'File safety scanning timed out. Your file was not saved. Please try again later.':
+    'फ़ाइल की सुरक्षा जाँच का समय समाप्त हुआ। फ़ाइल नहीं सहेजी गई। बाद में फिर प्रयास करें।',
+  'Another action is in progress. Wait for it to finish.':
+    'दूसरा काम जारी है। उसके पूरा होने तक रुकें।',
+  'Uploading document…': 'दस्तावेज अपलोड हो रहा है…',
+  'Reading, checking and saving your document…': 'दस्तावेज पढ़ा, जाँचा और सहेजा जा रहा है…',
+  'Checking and saving your photo…': 'तस्वीर जाँची और सहेजी जा रही है…',
+  'Reload boat details': 'नाव का विवरण फिर लोड करें',
+  'Submission checklist': 'जमा करने की जाँच सूची',
+  'Before submitting for review': 'समीक्षा के लिए भेजने से पहले',
+  'The boat photo is optional. All required documents must be saved and valid.':
+    'नाव की तस्वीर वैकल्पिक है। सभी जरूरी दस्तावेज सहेजे हुए और मान्य होने चाहिए।',
+  'Missing: {{document}}': 'गायब: {{document}}',
+  'Safety scan required: {{document}}': 'सुरक्षा जाँच जरूरी: {{document}}',
+  'Check expiry: {{document}}': 'वैधता जाँचें: {{document}}',
+  'Required documents are ready.': 'जरूरी दस्तावेज तैयार हैं।',
+  'Wait for the current action to finish.': 'वर्तमान काम पूरा होने तक रुकें।',
+  'Verify your email and mobile before submitting.': 'भेजने से पहले ईमेल और मोबाइल सत्यापित करें।',
+  'Tick the authorization declaration to submit.': 'भेजने के लिए अधिकार घोषणा का चेकबॉक्स चुनें।',
+  'Complete the document checklist above.': 'ऊपर की दस्तावेज जाँच सूची पूरी करें।',
+  'Ready to submit for admin review.': 'प्रशासक समीक्षा के लिए भेजने को तैयार है।',
+  'Choose a document file to enable upload.': 'अपलोड करने के लिए दस्तावेज फ़ाइल चुनें।',
+
   'Verify your email and mobile number before registering a boat. Boat documents still require admin review.':
     'नाव पंजीकरण से पहले अपना ईमेल और मोबाइल नंबर सत्यापित करें। नाव के दस्तावेजों की प्रशासक समीक्षा अभी भी जरूरी है।',
   'Change verified mobile number (optional)': 'सत्यापित मोबाइल नंबर बदलें (वैकल्पिक)',

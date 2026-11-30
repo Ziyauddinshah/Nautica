@@ -186,7 +186,7 @@ export function publicBoat(boat) {
     documentsReviewed: true,
   };
 }
-export function privateBoat(boat, actor) {
+export function privateBoat(boat, actor, requiresCleanScan = false) {
   const review = boat.review
     ? {
         at: boat.review.at,
@@ -201,6 +201,7 @@ export function privateBoat(boat, actor) {
       }
     : null;
   return {
+    requiresCleanScan,
     id: boat._id,
     ownerId: boat.ownerId,
     ...(actor?.role === 'admin'

@@ -39,16 +39,20 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
     throw new ApiError('Something went wrong. Please try again later.', response.status);
   if (!response.ok)
     throw new ApiError(
-      response.status >= 500 &&
-      ![
-        'Password safety checking is temporarily unavailable. Please try again later.',
-        'Verification email is temporarily unavailable. Please try again later.',
-        'Sign-in is busy. Please try again shortly.',
-      ].includes(data.error)
-        ? 'Something went wrong. Please try again later.'
-        : typeof data.error === 'string'
-          ? data.error
-          : 'This request could not be completed. Please try again.',
+      response.status === 503 && data.code === 'FILE_SCAN_UNAVAILABLE'
+        ? 'File safety scanning is unavailable. Your file was not saved. Please try later or contact support.'
+        : response.status === 503 && data.code === 'FILE_SCAN_TIMEOUT'
+          ? 'File safety scanning timed out. Your file was not saved. Please try again later.'
+          : response.status >= 500 &&
+              ![
+                'Password safety checking is temporarily unavailable. Please try again later.',
+                'Verification email is temporarily unavailable. Please try again later.',
+                'Sign-in is busy. Please try again shortly.',
+              ].includes(data.error)
+            ? 'Something went wrong. Please try again later.'
+            : typeof data.error === 'string'
+              ? data.error
+              : 'This request could not be completed. Please try again.',
       response.status,
       {
         ...(response.status === 429 &&
