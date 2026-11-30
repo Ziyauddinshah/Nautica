@@ -1,4 +1,3 @@
-import { emailVerified } from '../security/email-proof.js';
 /** @file Account validation, password verification and public account projections. */
 import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { ApiError } from '../errors.js';
@@ -42,3 +41,7 @@ export function passwordMatches(row, password) {
   });
   return !!row && timingSafeEqual(candidate, Buffer.from(row.hash, 'hex'));
 }
+
+/** Email proof is bound to the current exact account address. */
+export const emailVerified = (row) =>
+  Boolean(row?.emailVerifiedAt && row.verifiedEmail === row.email);

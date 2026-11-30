@@ -1,6 +1,6 @@
 /** @file Validates runtime and production settings before the server starts. */
 import { mongoConfig } from './mongo-config.js';
-import { trustedResetOrigin } from './email.js';
+import { trustedResetOrigin } from './services/email-content.js';
 export function productionConfig(env = process.env) {
   const production = env.NODE_ENV === 'production';
   mongoConfig(env);

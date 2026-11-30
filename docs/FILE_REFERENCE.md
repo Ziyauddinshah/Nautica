@@ -16,6 +16,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [ADMIN_SECURITY_OPERATIONS.md](../ADMIN_SECURITY_OPERATIONS.md) | Admin two-factor authentication and operational alerts. |
 | [AFTERCARE.md](../AFTERCARE.md) | Cancellation, refunds and document-expiry reminders. |
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Architecture and extension points. |
+| [BACKEND_ARCHITECTURE.md](../BACKEND_ARCHITECTURE.md) | Backend architecture. |
 | [BACKUP_RESTORE_PILOT.md](../BACKUP_RESTORE_PILOT.md) | Backup restoration and small launch pilot. |
 | [CHECKOUT_EXPERIENCE.md](../CHECKOUT_EXPERIENCE.md) | Seat selection, mobile checkout and payment recovery. |
 | [COMMERCIAL_LAUNCH.md](../COMMERCIAL_LAUNCH.md) | Multi-server commercial launch. |
@@ -76,6 +77,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [scripts/aftercare-run.js](../scripts/aftercare-run.js) | Runs shared refund reconciliation and document reminder jobs as an operator command. |
 | [scripts/backfill-payments.js](../scripts/backfill-payments.js) | Repeatable historical payment-record backfill for existing bookings. |
 | [scripts/backup.js](../scripts/backup.js) | Legacy read-only-source SQLite backup CLI; does not back up MongoDB. |
+| [scripts/check-architecture.js](../scripts/check-architecture.js) | Enforces the runtime HTTP/service/repository boundaries; complements behavioral tests. |
 | [scripts/check-boundaries.js](../scripts/check-boundaries.js) | Checks tracked private artifacts and the browser/server code boundary. This is not a full secret scanner. |
 | [scripts/db-connect.js](../scripts/db-connect.js) | Read-only MongoDB connectivity and authentication diagnostics with sanitized output. |
 | [scripts/db-init.js](../scripts/db-init.js) | Initializes a deliberately new MongoDB database; never a production repair shortcut. |
@@ -100,14 +102,15 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | --- | --- |
 | [server/admin-availability.test.js](../server/admin-availability.test.js) | Admin setup outages fail closed with safe diagnostics and no false password lockout. |
 | [server/aftercare.test.js](../server/aftercare.test.js) | Regression tests for aftercare behavior using isolated fixtures. |
-| [server/aftercare/cancellations.js](../server/aftercare/cancellations.js) | Cancellation eligibility, requests, approvals and atomic seat release. |
-| [server/aftercare/notices.js](../server/aftercare/notices.js) | Sanitized customer/admin notifications for aftercare events. |
+| [server/aftercare/cancellations.js](../server/aftercare/cancellations.js) | Compatibility import for the cancellations service; workflows live in services and queries in repositories. |
+| [server/aftercare/notices.js](../server/aftercare/notices.js) | Compatibility import for the notices service; workflows live in services and queries in repositories. |
 | [server/aftercare/policy.js](../server/aftercare/policy.js) | Cancellation cutoff policy and departure-time calculations. |
-| [server/aftercare/refunds.js](../server/aftercare/refunds.js) | Admin-approved refund issuance, durable reconciliation and financial audit events. |
-| [server/aftercare/reminders.js](../server/aftercare/reminders.js) | Document expiry reminder milestones and version-aware duplicate suppression. |
+| [server/aftercare/refunds.js](../server/aftercare/refunds.js) | Compatibility import for the refunds service; workflows live in services and queries in repositories. |
+| [server/aftercare/reminders.js](../server/aftercare/reminders.js) | Compatibility import for the document-reminders service; workflows live in services and queries in repositories. |
 | [server/aftercare/worker.js](../server/aftercare/worker.js) | Background coordination for cancellation, refund and document reminder jobs, with bounded work and graceful stopping. |
-| [server/app.js](../server/app.js) | HTTP routing, request validation, session authorization and safe responses. |
+| [server/app.js](../server/app.js) | Compatibility HTTP factory for legacy tests; production composition injects application services directly. |
 | [server/app.test.js](../server/app.test.js) | Regression tests for app behavior using isolated fixtures. |
+| [server/architecture.test.js](../server/architecture.test.js) | Architectural regression checks prevent HTTP, workflow and database code from mixing. |
 | [server/config.js](../server/config.js) | Validates runtime and production settings before the server starts. |
 | [server/contributor-safety.test.js](../server/contributor-safety.test.js) | Regression tests for contributor-safety behavior using isolated fixtures. |
 | [server/credential-hardening.test.js](../server/credential-hardening.test.js) | Password checks preserve existing hashes without blocking the event loop or exposing full hashes. |
@@ -126,18 +129,21 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/errors.js](../server/errors.js) | Shared API errors and one-way token digests. |
 | [server/fleet.test.js](../server/fleet.test.js) | Regression tests for fleet behavior using isolated fixtures. |
 | [server/fleet/domain.js](../server/fleet/domain.js) | Pure validation and business rules for boat ownership, private document and approval workflows. |
-| [server/fleet/http.js](../server/fleet/http.js) | Authenticated HTTP endpoints and request validation for boat ownership, private document and approval workflows. |
+| [server/fleet/http.js](../server/fleet/http.js) | Compatibility HTTP helper; production handlers live in server/http. |
 | [server/fleet/photo.js](../server/fleet/photo.js) | Validates public listing photos and removes metadata by decoding and re-encoding JPEG. |
-| [server/fleet/repository.js](../server/fleet/repository.js) | Persistence, authorization and transactional state changes for boat ownership, private document and approval workflows. |
+| [server/fleet/repository.js](../server/fleet/repository.js) | Compatibility import for the fleet service; workflows live in services and queries in repositories. |
 | [server/fleet/scanner.js](../server/fleet/scanner.js) | Private malware scanner integration for uploaded boat documents. |
 | [server/history.test.js](../server/history.test.js) | Regression tests for history behavior using isolated fixtures. |
+| [server/http/app.js](../server/http/app.js) | HTTP routing, request validation, session authorization and safe responses. |
+| [server/http/fleet-controller.js](../server/http/fleet-controller.js) | Authenticated HTTP endpoints and request validation for boat ownership, private document and approval workflows. |
+| [server/http/verification-controller.js](../server/http/verification-controller.js) | Authenticated HTTP endpoints and request validation for owner identity and mobile verification workflows. |
 | [server/index.js](../server/index.js) | Server composition root: configures storage, providers, workers and graceful shutdown. |
 | [server/mongo-config.js](../server/mongo-config.js) | Validates private MongoDB connection settings and production consistency requirements. |
 | [server/mongo-config.test.js](../server/mongo-config.test.js) | Regression tests for mongo-config behavior using isolated fixtures. |
 | [server/mongo-diagnostics.js](../server/mongo-diagnostics.js) | Maps database failures to safe diagnostic categories without connection secrets. |
 | [server/mongo-diagnostics.test.js](../server/mongo-diagnostics.test.js) | Regression tests for mongo-diagnostics behavior using isolated fixtures. |
 | [server/operations/catalog.js](../server/operations/catalog.js) | Feature message/condition catalog; no private provider settings are exposed. |
-| [server/operations/repository.js](../server/operations/repository.js) | Persistence, authorization and transactional state changes for operational incident and delivery workflows. |
+| [server/operations/repository.js](../server/operations/repository.js) | Compatibility import for the operations service; workflows live in services and queries in repositories. |
 | [server/operations/webhook.js](../server/operations/webhook.js) | HTTPS operational webhook transport with safe payloads and stable event identity. |
 | [server/operations/worker.js](../server/operations/worker.js) | Background coordination for operational incident and delivery jobs, with bounded work and graceful stopping. |
 | [server/passwordReset.test.js](../server/passwordReset.test.js) | Regression tests for password reset behavior using isolated fixtures. |
@@ -147,23 +153,55 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/persistence.test.js](../server/persistence.test.js) | Regression tests for persistence behavior using isolated fixtures. |
 | [server/privacy.test.js](../server/privacy.test.js) | Regression tests for privacy behavior using isolated fixtures. |
 | [server/recovery/snapshot.js](../server/recovery/snapshot.js) | Bounded encrypted MongoDB snapshots and exact BSON/index restoration verification. |
+| [server/repositories/delivery-records.js](../server/repositories/delivery-records.js) | Read-only recipient/booking lookups for delivery services; no notification policy. |
 | [server/repositories/mongo-connection.js](../server/repositories/mongo-connection.js) | Opens MongoDB and creates required collections and indexes with majority guarantees. |
+| [server/repositories/mongo-database.js](../server/repositories/mongo-database.js) | MongoDB connection lifetime and majority transactions; no business workflows. |
 | [server/repositories/mongo-outbox.js](../server/repositories/mongo-outbox.js) | Durable email jobs with fenced claims and bounded retries across replicas. |
-| [server/repositories/mongo-payments.js](../server/repositories/mongo-payments.js) | Transactional payment attempts, held seats and provider-confirmed booking persistence. |
+| [server/repositories/mongo-payments.js](../server/repositories/mongo-payments.js) | Compatibility import for the payment-attempts service; workflows live in services and queries in repositories. |
 | [server/repositories/mongo-sms.js](../server/repositories/mongo-sms.js) | Durable SMS jobs and provider acceptance reconciliation without blind resending. |
-| [server/repositories/mongo.js](../server/repositories/mongo.js) | Shared MongoDB repository for sessions, bookings, inventory and transaction coordination. |
-| [server/repositories/payment-records.js](../server/repositories/payment-records.js) | Stores linked booking payment records and supports historical backfill. |
+| [server/repositories/mongo.js](../server/repositories/mongo.js) | Compatibility application facade for existing scripts; database mechanics and workflows are separate. |
+| [server/repositories/payment-records.js](../server/repositories/payment-records.js) | Compatibility import for the payment-records service; workflows live in services and queries in repositories. |
+| [server/repositories/queries/accounts.js](../server/repositories/queries/accounts.js) | accounts persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/admin-mfa.js](../server/repositories/queries/admin-mfa.js) | adminMfa persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/base.js](../server/repositories/queries/base.js) | Shared collection access for MongoDB query repositories, including legacy injected test doubles. |
+| [server/repositories/queries/cancellations.js](../server/repositories/queries/cancellations.js) | cancellations persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/email-otp.js](../server/repositories/queries/email-otp.js) | emailOtp persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/email-proof.js](../server/repositories/queries/email-proof.js) | emailProof persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/fleet.js](../server/repositories/queries/fleet.js) | fleet persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/journey-end-expression.js](../server/repositories/queries/journey-end-expression.js) | MongoDB expression for the same journey end instant as the pure domain model. |
+| [server/repositories/queries/notices.js](../server/repositories/queries/notices.js) | notices persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/operations.js](../server/repositories/queries/operations.js) | operations persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/payment-attempts.js](../server/repositories/queries/payment-attempts.js) | paymentAttempts persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/payment-records.js](../server/repositories/queries/payment-records.js) | paymentRecords persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/refunds.js](../server/repositories/queries/refunds.js) | refunds persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/reminders.js](../server/repositories/queries/reminders.js) | reminders persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/verification.js](../server/repositories/queries/verification.js) | verification persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/sqlite.js](../server/repositories/sqlite.js) | Legacy SQLite adapter for migration and regression only; no production fallback. |
-| [server/runtime.js](../server/runtime.js) | Opens the required MongoDB repository with no offline storage fallback. |
+| [server/runtime.js](../server/runtime.js) | Composition factories for application services and trusted maintenance access; no offline fallback. |
 | [server/security.test.js](../server/security.test.js) | Regression tests for security behavior using isolated fixtures. |
-| [server/security/admin-mfa.js](../server/security/admin-mfa.js) | Admin password challenges, encrypted TOTP enrollment, recovery codes and trusted reset. |
-| [server/security/email-otp.js](../server/security/email-otp.js) | Account-bound email codes with keyed storage, shared cooldown, attempt budget and single use. |
-| [server/security/email-proof.js](../server/security/email-proof.js) | Account-bound email proof with expiring hashed tokens and transactional single use. |
+| [server/security/admin-mfa.js](../server/security/admin-mfa.js) | Compatibility import for the admin-mfa service; workflows live in services and queries in repositories. |
+| [server/security/email-otp.js](../server/security/email-otp.js) | Compatibility import for the email-otp service; workflows live in services and queries in repositories. |
+| [server/security/email-proof.js](../server/security/email-proof.js) | Compatibility import for the email-proof service; workflows live in services and queries in repositories. |
 | [server/security/passwords.js](../server/security/passwords.js) | Bounded asynchronous password derivation and privacy-preserving breached-password checks. |
 | [server/security/totp.js](../server/security/totp.js) | RFC-compatible TOTP verification and account-bound AES-GCM seed encryption. |
+| [server/services/admin-mfa.js](../server/services/admin-mfa.js) | Admin password challenges, encrypted TOTP enrollment, recovery codes and trusted reset. |
+| [server/services/application.js](../server/services/application.js) | Application workflows for accounts, sessions, booking inventory and history; persistence is delegated to query repositories. |
+| [server/services/cancellations.js](../server/services/cancellations.js) | Cancellation eligibility, requests, approvals and atomic seat release. |
+| [server/services/delivery-records.js](../server/services/delivery-records.js) | Delivery eligibility, notice freshness and verified-recipient policy, independent of HTTP. |
+| [server/services/document-reminders.js](../server/services/document-reminders.js) | Document expiry reminder milestones and version-aware duplicate suppression. |
+| [server/services/email-content.js](../server/services/email-content.js) | Private email configuration and safe message rendering without database access. |
+| [server/services/email-otp.js](../server/services/email-otp.js) | Account-bound email codes with keyed storage, shared cooldown, attempt budget and single use. |
+| [server/services/email-proof.js](../server/services/email-proof.js) | Account-bound email proof with expiring hashed tokens and transactional single use. |
 | [server/services/email.js](../server/services/email.js) | Fenced shared email delivery with injected SMTP transport and bounded retries. |
+| [server/services/fleet.js](../server/services/fleet.js) | Boat ownership, document safety and approval workflows; repositories own database operations. |
+| [server/services/notices.js](../server/services/notices.js) | Sanitized customer/admin notifications for aftercare events. |
+| [server/services/operations.js](../server/services/operations.js) | Operational incident policies and delivery workflows; repositories own database operations. |
+| [server/services/owner-verification.js](../server/services/owner-verification.js) | Persistence, authorization and transactional state changes for owner identity and mobile verification workflows. |
+| [server/services/payment-attempts.js](../server/services/payment-attempts.js) | Checkout validation, held-seat and provider-confirmation workflows using persistence repositories. |
+| [server/services/payment-records.js](../server/services/payment-records.js) | Stores linked booking payment records and supports historical backfill. |
 | [server/services/payments.js](../server/services/payments.js) | Provider-neutral checkout and capture coordination outside retryable database transactions. |
 | [server/services/razorpay.js](../server/services/razorpay.js) | Razorpay gateway adapter: signatures, authoritative evidence and sanitized provider health. |
+| [server/services/refunds.js](../server/services/refunds.js) | Admin-approved refund issuance, durable reconciliation and financial audit events. |
 | [server/services/sms.js](../server/services/sms.js) | Shared SMS send/poll coordination that distinguishes failure from unknown acceptance. |
 | [server/services/textbee.js](../server/services/textbee.js) | Private TextBee transport and sanitized SMS provider health observations. |
 | [server/sms.test.js](../server/sms.test.js) | Regression tests for sms behavior using isolated fixtures. |
@@ -173,9 +211,9 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/users.js](../server/users.js) | Legacy SQLite customer/authentication fixture used by regression and migration tests. |
 | [server/users.test.js](../server/users.test.js) | Regression tests for users behavior using isolated fixtures. |
 | [server/verification.test.js](../server/verification.test.js) | Regression tests for verification behavior using isolated fixtures. |
-| [server/verification/http.js](../server/verification/http.js) | Authenticated HTTP endpoints and request validation for owner identity and mobile verification workflows. |
+| [server/verification/http.js](../server/verification/http.js) | Compatibility HTTP helper; production handlers live in server/http. |
 | [server/verification/provider.js](../server/verification/provider.js) | Server-only authorized identity bridge integration and signed evidence validation. |
-| [server/verification/repository.js](../server/verification/repository.js) | Persistence, authorization and transactional state changes for owner identity and mobile verification workflows. |
+| [server/verification/repository.js](../server/verification/repository.js) | Compatibility import for the owner-verification service; workflows live in services and queries in repositories. |
 | [server/views.js](../server/views.js) | Builds allowlisted API responses so private persistence fields stay server-side. |
 
 ## src

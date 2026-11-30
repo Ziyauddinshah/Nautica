@@ -1,9 +1,12 @@
+import { MongoQueryRepository } from './queries/base.js';
 /** @file Durable SMS jobs and provider acceptance reconciliation without blind resending. */
 import { randomUUID } from 'node:crypto';
-export class MongoSmsStore {
+export class MongoSmsStore extends MongoQueryRepository {
   constructor(repository) {
-    this.repo = repository;
-    this.jobs = repository.c('sms_outbox');
+    super(repository.database || repository);
+    // Compatibility context for existing worker factories; repositories never invoke it.
+    this.application = repository.database ? repository : null;
+    this.jobs = this.collection('sms_outbox');
   }
   async claim() {
     const clock = { $toLong: '$$NOW' };
@@ -30,9 +33,8 @@ export class MongoSmsStore {
       { returnDocument: 'after', sort: { _id: 1 } },
     );
   }
-  async record(job) {
-    if (job.kind === 'notice') return this.repo.reminders.message(job, 'sms');
-    return this.repo.c('bookings').findOne({ _id: job.bookingId });
+  record(job) {
+    return this.collection('bookings').findOne({ _id: job.bookingId });
   }
   suppress(job) {
     return this.jobs.updateOne(this.fence(job), {

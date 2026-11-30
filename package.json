@@ -39,6 +39,7 @@
     "pilot:simulate": "node scripts/pilot-simulate.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "architecture:check": "node scripts/check-architecture.js",
     "security:check": "node scripts/check-boundaries.js",
     "docs:generate": "node scripts/file-reference.js",
     "docs:check": "node scripts/file-reference.js --check",

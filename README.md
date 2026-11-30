@@ -8,6 +8,13 @@ Production application replicas use **one online MongoDB database**. Accounts,
 sessions, bookings, payment attempts, email jobs and rate limits are shared.
 There is no automatic SQLite, browser-storage or offline fallback.
 
+## Backend structure
+
+The backend separates HTTP controllers, business services and repositories. See
+[BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) for the layer map, transaction
+rules, dependency injection, compatibility paths and extension guide. Run
+`npm run architecture:check` to check the boundaries.
+
 ## Local testing
 
 Use Node 24, then:

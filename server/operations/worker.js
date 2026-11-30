@@ -3,7 +3,7 @@ import { mkdir, open, lstat, readdir, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import nodemailer from 'nodemailer';
-import { emailConfig, smtpOptions } from '../email.js';
+import { emailConfig, smtpOptions } from '../services/email-content.js';
 import { noticeMessage } from '../aftercare/notices.js';
 import { incidentNotice } from './catalog.js';
 import { digest } from '../errors.js';

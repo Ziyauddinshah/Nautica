@@ -1,22 +1,23 @@
+import { DeliveryRecordsService } from './services/delivery-records.js';
 /** @file Server composition root: configures storage, providers, workers and graceful shutdown. */
 import { digest } from './errors.js';
-import { Operations } from './operations/repository.js';
+import { Operations } from './services/operations.js';
 import { operationsWebhook } from './operations/webhook.js';
 import { independentAlerts, operationsWorker } from './operations/worker.js';
-import { instanceId } from './operations/repository.js';
-import { Refunds } from './aftercare/refunds.js';
+import { instanceId } from './services/operations.js';
+import { Refunds } from './services/refunds.js';
 import { aftercareWorker } from './aftercare/worker.js';
-import { OwnerVerification } from './verification/repository.js';
+import { OwnerVerification } from './services/owner-verification.js';
 import { identityProvider } from './verification/provider.js';
 import { createTextbeeGateway } from './services/textbee.js';
 import { createSmsService } from './services/sms.js';
 import { MongoSmsStore } from './repositories/mongo-sms.js';
-import { openRepository } from './runtime.js';
+import { openApplication } from './runtime.js';
 import { createSharedEmailService } from './services/email.js';
-import { createApp } from './app.js';
+import { createHttpApp } from './http/app.js';
 import { productionConfig } from './config.js';
 import { MongoOutboxStore } from './repositories/mongo-outbox.js';
-import { MongoPaymentStore } from './repositories/mongo-payments.js';
+import { PaymentAttemptService } from './services/payment-attempts.js';
 import { createPaymentService } from './services/payments.js';
 import { createRazorpayGateway } from './services/razorpay.js';
 const config = productionConfig();
@@ -24,7 +25,7 @@ const opsWebhook = operationsWebhook(),
   independent = independentAlerts({ webhook: opsWebhook });
 let repository;
 try {
-  repository = await openRepository();
+  repository = await openApplication();
 } catch {
   const incidentId = 'database:startup:' + instanceId();
   await independent.send(
@@ -59,8 +60,12 @@ repository.verification = new OwnerVerification(repository, {
 });
 repository.smsEnabled = smsGateway.enabled;
 repository.smsAdminEnabled = Boolean(smsGateway.config.adminTo);
-const smsService = createSmsService(new MongoSmsStore(repository), smsGateway);
-const emailService = createSharedEmailService(new MongoOutboxStore(repository), {
+const deliveryRecords = new DeliveryRecordsService(repository);
+const smsService = createSmsService(new MongoSmsStore(repository.database), smsGateway, {
+  records: deliveryRecords,
+});
+const emailService = createSharedEmailService(new MongoOutboxStore(repository.database), {
+  records: deliveryRecords,
   onHealth: (ok) => repository.ops.service('smtp', ok),
 });
 const gateway = createRazorpayGateway({
@@ -77,7 +82,7 @@ const aftercare = aftercareWorker({
   smsService,
   remindersEnabled: process.env.DOCUMENT_REMINDERS_ENABLED !== 'false',
 });
-const payments = createPaymentService(new MongoPaymentStore(repository), gateway, {
+const payments = createPaymentService(new PaymentAttemptService(repository), gateway, {
   mode,
   refunds,
 });
@@ -98,8 +103,8 @@ repository.fleet.scan = async (bytes) => {
     throw error;
   }
 };
-const server = createApp(null, {
-  repository,
+const server = createHttpApp({
+  application: repository,
   mode,
   proxyToken: process.env.NAUTICA_PROXY_TOKEN || '',
   emailService,

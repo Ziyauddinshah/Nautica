@@ -3151,3 +3151,31 @@ test('authenticator setup stays stable for a challenge and rejects a replaced br
     (error) => error.status === 401 && error.details.publicCode === 'ADMIN_MFA_RESTART',
   );
 });
+
+test('production HTTP composition consumes services without collection access and reads shared history', async () => {
+  const { a } = await fixture();
+  const { ApplicationService } = await import('../server/services/application.js');
+  const { createHttpApp } = await import('../server/http/app.js');
+  const application = new ApplicationService(a.database);
+  assert.equal(application.c, undefined);
+  assert.equal(application.db, undefined);
+  assert.equal(application.client, undefined);
+  const registered = await a.registerUser(account());
+  const pass = await a.createBooking(booking(registered.user), 'seats', registered.user);
+  const server = createHttpApp({ application });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const response = await fetch(base + '/api/user/bookings', {
+      headers: { Cookie: 'nautica_user=' + registered.token },
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.bookings[0].id, pass.id);
+    assert.equal(body.bookings[0].userId, undefined);
+    assert.equal((await fetch(base + '/api/health')).status, 200);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

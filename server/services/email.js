@@ -1,11 +1,22 @@
+import { DeliveryRecordsService } from './delivery-records.js';
 /** @file Fenced shared email delivery with injected SMTP transport and bounded retries. */
 import { noticeMessage } from '../aftercare/notices.js';
 import nodemailer from 'nodemailer';
-import { emailConfig, smtpOptions, confirmationMessage, passwordResetMessage } from '../email.js';
+import {
+  emailConfig,
+  smtpOptions,
+  confirmationMessage,
+  passwordResetMessage,
+} from './email-content.js';
 // SMTP is replaceable; a database lease coordinates workers on every application replica.
 export function createSharedEmailService(
   store,
-  { config = emailConfig(), transport, onHealth = () => {} } = {},
+  {
+    config = emailConfig(),
+    transport,
+    onHealth = () => {},
+    records = store.application ? new DeliveryRecordsService(store.application) : null,
+  } = {},
 ) {
   const report = (value) => {
     try {
@@ -42,7 +53,7 @@ export function createSharedEmailService(
       const job = await store.claim();
       if (!job) break;
       try {
-        const record = await store.record(job);
+        const record = records ? await records.record(job, 'email') : await store.record(job);
         if (record?.holdForVerification) {
           await store.deferForVerification(job);
           continue;

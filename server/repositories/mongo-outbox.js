@@ -1,11 +1,13 @@
-import { emailVerified } from '../security/email-proof.js';
+import { MongoQueryRepository } from './queries/base.js';
 /** @file Durable email jobs with fenced claims and bounded retries across replicas. */
 import { randomUUID } from 'node:crypto';
 const delays = [60000, 300000, 900000, 3600000, 21600000];
-export class MongoOutboxStore {
+export class MongoOutboxStore extends MongoQueryRepository {
   constructor(repository, { now } = {}) {
-    this.repo = repository;
-    this.outbox = repository.c('outbox');
+    super(repository.database || repository);
+    // Compatibility context for existing worker factories; repositories never invoke it.
+    this.application = repository.database ? repository : null;
+    this.outbox = this.collection('outbox');
     this.now = now;
   }
   clock() {
@@ -42,29 +44,8 @@ export class MongoOutboxStore {
       { sort: { _id: 1 }, returnDocument: 'after' },
     );
   }
-  async record(job) {
-    const record =
-      job.kind === 'notice'
-        ? await this.repo.reminders.message(job, 'email')
-        : await this.repo.c('bookings').findOne({ _id: job.bookingId });
-    if (
-      !record ||
-      record.suppress ||
-      (job.kind !== 'notice' && record.status === 'cancelled') ||
-      job.audience === 'admin'
-    )
-      return record;
-    const recipient = record.recipientOverride || job.recipient;
-    let expected = record.userId || job.recipientUserId;
-    if (!expected && job.bookingId)
-      expected = (await this.repo.c('bookings').findOne({ _id: job.bookingId }))?.userId;
-    if (!expected && job.boatId)
-      expected = (await this.repo.c('boats').findOne({ _id: job.boatId }))?.ownerId;
-    const user =
-      typeof recipient === 'string' && expected
-        ? await this.repo.c('users').findOne({ _id: expected, email: recipient.toLowerCase() })
-        : null;
-    return emailVerified(user) ? record : { holdForVerification: true };
+  record(job) {
+    return this.collection('bookings').findOne({ _id: job.bookingId });
   }
   deferForVerification(job) {
     return this.outbox.updateOne(this.fence(job), {

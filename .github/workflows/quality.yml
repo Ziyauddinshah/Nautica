@@ -24,6 +24,7 @@ jobs:
           key: mongodb-linux-8.0.16-${{ runner.arch }}
       - run: npm run format:check
       - run: npm run docs:check
+      - run: npm run architecture:check
       - run: npm run security:check
       - run: npm test
       - run: npm run test:mongodb

@@ -1,8 +1,13 @@
+import { DeliveryRecordsService } from './delivery-records.js';
 /** @file Shared SMS send/poll coordination that distinguishes failure from unknown acceptance. */
 import { noticeSms } from '../aftercare/notices.js';
 import { bookingSms } from '../domain/sms.js';
 import { smsPhone, SmsError } from './textbee.js';
-export function createSmsService(store, gateway) {
+export function createSmsService(
+  store,
+  gateway,
+  { records = store.application ? new DeliveryRecordsService(store.application) : null } = {},
+) {
   let running = null,
     timer,
     stopped = false;
@@ -13,7 +18,7 @@ export function createSmsService(store, gateway) {
       const job = await store.claim();
       if (!job) break;
       try {
-        const record = await store.record(job);
+        const record = records ? await records.record(job, 'sms') : await store.record(job);
         if (record?.suppress || (!record?.notice && record?.status === 'cancelled')) {
           await store.suppress(job);
           continue;
