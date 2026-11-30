@@ -1,5 +1,7 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Admin sign-in is temporarily unavailable. Contact the system administrator.':
+    'एडमिन साइन इन अभी उपलब्ध नहीं है। सिस्टम एडमिन से संपर्क करें।',
   'File safety checks': 'फ़ाइल सुरक्षा जाँच',
   'Uploads stay in private quarantine. An admin must run a safety scan before files can be opened or the boat approved.':
     'अपलोड निजी क्वारंटीन में रहते हैं। फ़ाइल खोलने या नाव मंज़ूर करने से पहले एडमिन को सुरक्षा स्कैन करना होगा।',

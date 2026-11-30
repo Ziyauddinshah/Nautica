@@ -57,7 +57,10 @@ export function matchingStep(secret, code, now = Date.now(), last = -1) {
 export function secretBox(hex) {
   const configured = typeof hex === 'string' && /^[a-fA-F0-9]{64}$/.test(hex);
   function key() {
-    if (!configured) throw new ApiError(503, 'Admin authentication is temporarily unavailable.');
+    if (!configured)
+      throw new ApiError(503, 'Admin authentication is temporarily unavailable.', {
+        publicCode: 'ADMIN_AUTH_UNAVAILABLE',
+      });
     return Buffer.from(hex, 'hex');
   }
   return {
@@ -82,7 +85,9 @@ export function secretBox(hex) {
           decipher.final(),
         ]).toString('utf8');
       } catch {
-        throw new ApiError(503, 'Admin authentication is temporarily unavailable.');
+        throw new ApiError(503, 'Admin authentication is temporarily unavailable.', {
+          publicCode: 'ADMIN_AUTH_UNAVAILABLE',
+        });
       }
     },
   };

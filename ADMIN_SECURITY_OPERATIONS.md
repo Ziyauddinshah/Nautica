@@ -77,3 +77,23 @@ When MongoDB is healthy, webhook jobs are durable with bounded retries and fence
 All live instances need the same database, MFA key and webhook/email settings, with distinct stable app aliases. No database reset or repeat SQLite migration is needed; startup creates indexes for challenges, security events, incident state/history, service observations, heartbeats, webhook jobs and failed-payment observations. Back up encrypted admin records and the separately protected encryption key, and test restoration in an isolated environment.
 
 Subscribe Razorpay to `payment.failed` in addition to the existing captured/order/refund webhook events. Test MFA enrollment, recovery, console reset, expired/replayed codes, operations acknowledgements, multi-server deduplication, database partitions and independent alert delivery in staging. Automated tests use isolated databases and fake providers; they do not change production admin enrollment or send live alerts.
+
+## Console-created admin cannot sign in
+
+Run `npm run admin:check` from the same project folder/private environment as the
+backend. This read-only check reports key format, enrollment counts and whether
+existing encrypted MFA records can be opened. It does not print credentials,
+seeds, account identifiers or the key. It does not modify accounts or bypass MFA.
+
+Account creation can succeed while MFA setup is missing. A missing/invalid
+`ADMIN_MFA_ENCRYPTION_KEY` blocks sign-in even with the correct password. For a
+new installation only, generate a key as described above, store it privately,
+then restart the backend (and dev server if using `npm run dev`). For an already
+enrolled installation, restore its existing shared key instead of generating a
+replacement. Keep that key identical on all replicas. Do not reset MongoDB or
+recreate an admin just to resolve a configuration problem.
+
+The browser shows only a safe availability message. If this check passes but
+login still fails, record the failed request path/status (`/api/admin/login`,
+`/api/admin/mfa/setup` or `/api/admin/mfa/verify`) and investigate private server
+logs. Never share passwords, setup QR codes, recovery codes or `.env` contents.

@@ -191,3 +191,22 @@ test('operations dashboard acknowledges an incident using its current revision',
     revision: 4,
   });
 });
+
+test('admin availability errors show safe guidance without exposing server diagnostics', async () => {
+  const { request } = await import('../src/lib/api.js');
+  vi.mocked(fetch).mockResolvedValue(
+    Response.json(
+      { code: 'ADMIN_AUTH_UNAVAILABLE', error: 'PRIVATE_KEY_DIAGNOSTIC' },
+      { status: 503 },
+    ),
+  );
+  await expect(request('/api/admin/login', { method: 'POST', body: {} })).rejects.toThrow(
+    'Admin sign-in is temporarily unavailable. Contact the system administrator.',
+  );
+  vi.mocked(fetch).mockResolvedValue(
+    Response.json({ error: 'PRIVATE_KEY_DIAGNOSTIC' }, { status: 500 }),
+  );
+  await expect(request('/api/admin/login', { method: 'POST', body: {} })).rejects.toThrow(
+    'Something went wrong. Please try again later.',
+  );
+});

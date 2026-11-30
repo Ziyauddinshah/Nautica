@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "server": "node --env-file-if-exists=.env server/index.js",
     "start": "node --env-file-if-exists=.env server/index.js",
+    "admin:check": "node --env-file-if-exists=.env scripts/admin-check.js",
     "admin:create": "node --env-file-if-exists=.env scripts/admin-create.js",
     "test:server": "node --test server/*.test.js",
     "email:verify": "node --env-file-if-exists=.env scripts/email-verify.js",

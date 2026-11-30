@@ -16,7 +16,9 @@ export class AdminMfa {
   }
   ready() {
     if (!this.configured)
-      throw new ApiError(503, 'Admin authentication is temporarily unavailable.');
+      throw new ApiError(503, 'Admin authentication is temporarily unavailable.', {
+        publicCode: 'ADMIN_AUTH_UNAVAILABLE',
+      });
   }
   async audit(action, username, session) {
     await this.c('security_events').insertOne(

@@ -30,8 +30,12 @@ try {
   }
   db = await openRepository();
   await db.setAdmin(username, password);
+  if (!db.mfa?.configured)
+    console.warn(
+      'Admin account saved, but sign-in is blocked: configure a valid server-side ADMIN_MFA_ENCRYPTION_KEY, then restart the backend. Run npm run admin:check. Never replace an existing enrollment key without a recovery plan.',
+    );
   console.log(
-    `Admin account ${username} is ready. Sign in at /admin. Existing sessions for this account were revoked. Complete authenticator enrollment before using admin features; existing MFA is preserved.`,
+    `Admin account ${username} was saved. Sign-in at /admin requires the server MFA key. Existing sessions for this account were revoked. Complete authenticator enrollment before using admin features; existing MFA is preserved.`,
   );
 } catch (error) {
   muted = false;

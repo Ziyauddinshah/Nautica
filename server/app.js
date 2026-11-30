@@ -496,8 +496,10 @@ export function createApp(
             }
             return send(200, { username: result.username }, { 'Set-Cookie': cookie(result.token) });
           } catch (error) {
-            attempt.count++;
-            attempts.set(key, attempt);
+            if (error.status === 401) {
+              attempt.count++;
+              attempts.set(key, attempt);
+            }
             throw error;
           }
         }
@@ -766,7 +768,9 @@ export function createApp(
                   : error.message,
             ...(error instanceof ApiError &&
             error.status === 503 &&
-            ['FILE_SCAN_UNAVAILABLE', 'FILE_SCAN_TIMEOUT'].includes(error.details.publicCode)
+            ['FILE_SCAN_UNAVAILABLE', 'FILE_SCAN_TIMEOUT', 'ADMIN_AUTH_UNAVAILABLE'].includes(
+              error.details.publicCode,
+            )
               ? { code: error.details.publicCode }
               : {}),
             ...(error instanceof ApiError &&

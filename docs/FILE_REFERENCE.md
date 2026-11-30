@@ -70,6 +70,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 
 | File | Purpose |
 | --- | --- |
+| [scripts/admin-check.js](../scripts/admin-check.js) | Read-only admin MFA setup diagnostics; never prints keys, seeds or account identifiers. |
 | [scripts/admin-create.js](../scripts/admin-create.js) | Trusted operator CLI to create/update an individual admin without printing its password. |
 | [scripts/admin-mfa-reset.js](../scripts/admin-mfa-reset.js) | Trusted interactive console recovery that revokes sessions and authorizes MFA re-enrollment. |
 | [scripts/aftercare-run.js](../scripts/aftercare-run.js) | Runs shared refund reconciliation and document reminder jobs as an operator command. |
@@ -97,6 +98,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 
 | File | Purpose |
 | --- | --- |
+| [server/admin-availability.test.js](../server/admin-availability.test.js) | Admin setup outages fail closed with safe diagnostics and no false password lockout. |
 | [server/aftercare.test.js](../server/aftercare.test.js) | Regression tests for aftercare behavior using isolated fixtures. |
 | [server/aftercare/cancellations.js](../server/aftercare/cancellations.js) | Cancellation eligibility, requests, approvals and atomic seat release. |
 | [server/aftercare/notices.js](../server/aftercare/notices.js) | Sanitized customer/admin notifications for aftercare events. |
