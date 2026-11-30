@@ -44,6 +44,18 @@ npm run admin:create
 npm run dev
 ```
 
+`npm run dev` waits for the API to finish startup before launching Vite. It passes
+Vite the actual backend address/port, so a slow MongoDB connection or conflicting
+mode-specific port does not leave the frontend proxy pointing at an unavailable
+server. Startup has a 60-second deadline; a backend failure stops both processes.
+
+If Vite reports `ECONNREFUSED 127.0.0.1:3001`, the API is not listening there. Stop
+the dev command and run `npm run server` to see the first backend error. For a
+database startup failure, run `npm run db:connect`. Fix that error, stop the
+standalone server, then run `npm run dev` again. Do not run both API launchers on
+the same port. Do not reset the database or share `.env`/connection credentials
+as a workaround.
+
 Open http://localhost:3000, `/account` for customer history, or `/admin` for admin
 access. No administrator password is bundled. `db:init` is for a deliberately new
 database. **Existing SQLite users must migrate before running an empty system:**

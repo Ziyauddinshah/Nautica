@@ -119,7 +119,14 @@ const server = createHttpApp({
     .filter(Boolean),
 });
 server.listen(port, host, () => {
-  console.log(`Nautica server: http://${host}:${port} (${mode} bookings)`);
+  if (process.connected && process.send) {
+    const address = server.address();
+    process.send(
+      { type: 'nautica-api-ready', host: address.address, port: address.port },
+      () => {},
+    );
+  }
+  console.log(`Nautica server: http://${host}:${server.address().port} (${mode} bookings)`);
   console.log(emailService.status().reason);
   console.log('Shared MongoDB storage; this replica has no local database fallback.');
   if (smsGateway.enabled)

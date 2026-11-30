@@ -23,7 +23,9 @@ export default defineConfig(({ mode }) => {
     database + '-wal',
     database + '-shm',
   ];
-  const target = 'http://127.0.0.1:' + (process.env.PORT || env.PORT || 3001);
+  const target =
+    process.env.NAUTICA_DEV_API_TARGET ||
+    'http://127.0.0.1:' + (process.env.PORT || env.PORT || 3001);
   return {
     plugins: [react()],
     base: '/',

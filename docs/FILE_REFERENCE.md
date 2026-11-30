@@ -83,6 +83,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [scripts/db-init.js](../scripts/db-init.js) | Initializes a deliberately new MongoDB database; never a production repair shortcut. |
 | [scripts/db-restore.js](../scripts/db-restore.js) | Legacy SQLite restoration to a new private path without overwriting existing data. |
 | [scripts/db-status.js](../scripts/db-status.js) | Reports shared database readiness and record counts without customer payloads. |
+| [scripts/dev-runtime.js](../scripts/dev-runtime.js) | Development startup waits for API readiness and shares its actual proxy target with Vite. |
 | [scripts/dev.js](../scripts/dev.js) | Starts development API and frontend processes with local-only defaults. |
 | [scripts/email-verify.js](../scripts/email-verify.js) | Operator SMTP connectivity verification; keep server credentials private. |
 | [scripts/file-reference.js](../scripts/file-reference.js) | Generates or checks the repository file index from tracked and unignored source files. |
@@ -116,6 +117,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/credential-hardening.test.js](../server/credential-hardening.test.js) | Password checks preserve existing hashes without blocking the event loop or exposing full hashes. |
 | [server/database-path.js](../server/database-path.js) | Resolves legacy SQLite test/migration paths and protects public directories. |
 | [server/devPrivacy.test.js](../server/devPrivacy.test.js) | Regression tests for dev privacy behavior using isolated fixtures. |
+| [server/devStartup.test.js](../server/devStartup.test.js) | Development never exposes a frontend before the API is ready or silently targets a different port. |
 | [server/domain/accounts.js](../server/domain/accounts.js) | Account validation, password verification and public account projections. |
 | [server/domain/booking.js](../server/domain/booking.js) | Trip, boat, seat and price rules shared by this layer. |
 | [server/domain/history.js](../server/domain/history.js) | Booking/payment history filters and journey dates for authorized account views. |

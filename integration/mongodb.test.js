@@ -3179,3 +3179,68 @@ test('production HTTP composition consumes services without collection access an
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('backend entry point signals readiness only after binding and serves API routes', async () => {
+  const { a } = await fixture();
+  const { spawn } = await import('node:child_process');
+  const child = spawn(process.execPath, ['server/index.js'], {
+    cwd: resolve('.'),
+    env: {
+      PATH: process.env.PATH,
+      ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+      NODE_ENV: 'development',
+      MONGODB_URI: uri,
+      MONGODB_DB: a.config.database,
+      HOST: '127.0.0.1',
+      PORT: '0',
+      SMTP_ENABLED: 'false',
+      SMS_ENABLED: 'false',
+      PAYMENT_MODE: 'disabled',
+      DOCUMENT_REMINDERS_ENABLED: 'false',
+    },
+    stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+  });
+  let stderr = '';
+  child.stderr.on('data', (bytes) => {
+    if (stderr.length < 8192) stderr += bytes.toString();
+  });
+  try {
+    const ready = await new Promise((resolveReady, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('Backend startup timed out. ' + stderr)),
+        15000,
+      );
+      child.once('error', (error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+      child.once('exit', (code) => {
+        clearTimeout(timer);
+        reject(new Error('Backend exited before readiness: ' + code + '. ' + stderr));
+      });
+      child.on('message', (message) => {
+        if (message?.type === 'nautica-api-ready') {
+          clearTimeout(timer);
+          resolveReady(message);
+        }
+      });
+    });
+    assert.equal(ready.host, '127.0.0.1');
+    assert.ok(ready.port > 0);
+    const base = 'http://127.0.0.1:' + ready.port;
+    assert.equal((await fetch(base + '/api/health')).status, 200);
+    assert.equal((await fetch(base + '/api/boats')).status, 200);
+    assert.equal((await fetch(base + '/api/user/bookings')).status, 401);
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      await new Promise((resolveExit) => {
+        const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+        child.once('exit', () => {
+          clearTimeout(timer);
+          resolveExit();
+        });
+        child.kill('SIGTERM');
+      });
+    }
+  }
+});
