@@ -79,20 +79,24 @@ test('email code on the owner page unlocks the separate SMS action without openi
   const { default: OwnerVerification } = await import('../src/components/OwnerVerification.jsx');
   const initial = { ...user, name: 'Owner', phone: '+919876543210' },
     onStatus = vi.fn();
-  vi.mocked(fetch).mockImplementation(async (path) =>
-    Response.json(
+  let proved = false;
+  vi.mocked(fetch).mockImplementation(async (path) => {
+    if (path === '/api/user/email/verify-code') proved = true;
+    return Response.json(
       path === '/api/user/session'
         ? { user: { ...initial, emailVerified: true } }
         : path === '/api/owner/verification'
           ? {
+              emailVerified: proved,
+              registrationEligible: false,
               mobileEnabled: true,
               identityEnabled: false,
               mobileVerified: false,
               identityVerified: false,
             }
           : { ok: true, sent: true },
-    ),
-  );
+    );
+  });
   function Flow() {
     const [account, setAccount] = React.useState(initial);
     return (

@@ -860,7 +860,7 @@ export class BoatRegistry {
             .filter((boat) => completeDocuments(boat, today, this.production))
             .map(async (boat) => {
               const state = await this.repo.verification.status(boat.ownerId);
-              return state.mobileVerified && state.identityVerified ? publicBoat(boat) : null;
+              return state.registrationEligible ? publicBoat(boat) : null;
             }),
         )
       ).filter(Boolean),

@@ -1,3 +1,4 @@
+import { emailVerified } from '../security/email-proof.js';
 /** @file Persistence, authorization and transactional state changes for owner identity and mobile verification workflows. */
 import { randomUUID, randomInt, createHmac, timingSafeEqual } from 'node:crypto';
 import { ApiError } from '../errors.js';
@@ -44,6 +45,9 @@ export class OwnerVerification {
     return {
       mobileEnabled: this.mobileEnabled(),
       identityEnabled: Boolean(this.provider?.enabled),
+      emailVerified: emailVerified(user),
+      registrationEligible: mobile && emailVerified(user),
+      identityRequired: false,
       mobileVerified: mobile,
       identityVerified: identity,
       phone: row?.mobile?.phone || smsPhone(user?.phone) || '',
@@ -80,12 +84,16 @@ export class OwnerVerification {
       !user ||
       row.mobile?.expiresAt <= new Date() ||
       !row.mobile?.expiresAt ||
-      row.identity?.expiresAt <= new Date() ||
-      !row.identity?.expiresAt ||
       row.mobile.phone !== smsPhone(user.phone) ||
-      normalized(row.identity.name) !== normalized(user.name)
+      !emailVerified(user)
     )
-      throw new ApiError(409, 'Verify the boat owner identity and mobile number first.');
+      throw new ApiError(409, 'Verify the boat owner email and mobile number first.');
+    if (session)
+      await this.c('users').updateOne(
+        { _id: userId },
+        { $inc: { ownerRegistrationFence: 1 } },
+        { session },
+      );
     if (session)
       await this.c('owner_verifications').updateOne(
         {

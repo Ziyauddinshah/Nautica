@@ -18,6 +18,9 @@ const json = (data, status = 200) =>
       data.boats
         ? {
             ...data,
+            emailVerified: true,
+            registrationEligible: true,
+            identityRequired: false,
             mobileVerified: true,
             identityVerified: true,
             mobileEnabled: true,

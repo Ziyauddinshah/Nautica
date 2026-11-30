@@ -8,15 +8,15 @@ India/Varanasi operations and its actual processing/sharing arrangements.
 
 ## Access matrix and important limits
 
-| Person/service                      | Intended access                                            | Grant and check                                              |
-| ----------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ |
-| Public visitor                      | Approved public fleet and availability                     | Public response projections; no passenger manifest           |
-| Customer                            | Own profile, bookings and payments                         | Session plus record ownership on server                      |
-| Boat owner                          | Own submissions, private documents and verification status | Customer session plus owner checks; identity/mobile gates    |
-| Admin                               | Operational customer/boat/payment review                   | Individual account, password + MFA, server-side checks       |
-| Developer/contractor                | Source and synthetic development data                      | Repository invitation; no production application role needed |
-| Deployment operator                 | Required infrastructure/secrets                            | Named cloud/IAM access; separate reviewed elevation          |
-| Payment/email/SMS/identity provider | Minimum required workflow data                             | Server-only adapter, separate credentials and contract       |
+| Person/service                      | Intended access                                            | Grant and check                                                                          |
+| ----------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Public visitor                      | Approved public fleet and availability                     | Public response projections; no passenger manifest                                       |
+| Customer                            | Own profile, bookings and payments                         | Session plus record ownership on server                                                  |
+| Boat owner                          | Own submissions, private documents and verification status | Customer session plus owner checks; verified email/mobile gates; optional identity proof |
+| Admin                               | Operational customer/boat/payment review                   | Individual account, password + MFA, server-side checks                                   |
+| Developer/contractor                | Source and synthetic development data                      | Repository invitation; no production application role needed                             |
+| Deployment operator                 | Required infrastructure/secrets                            | Named cloud/IAM access; separate reviewed elevation                                      |
+| Payment/email/SMS/identity provider | Minimum required workflow data                             | Server-only adapter, separate credentials and contract                                   |
 
 The application currently has a broad admin role. It does **not** provide separate
 read-only support, finance-only or contractor admin roles, SSO, fine-grained custom

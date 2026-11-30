@@ -1,5 +1,15 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Change verified mobile number (optional)': 'सत्यापित मोबाइल नंबर बदलें (वैकल्पिक)',
+  'Verify your email and mobile number before registering a boat. External identity verification is optional. Boat documents still require admin review.':
+    'नाव पंजीकरण से पहले अपना ईमेल और मोबाइल नंबर सत्यापित करें। बाहरी पहचान सत्यापन वैकल्पिक है। नाव के दस्तावेजों की प्रशासक समीक्षा अभी भी जरूरी है।',
+  'Email and mobile verified. You can now add a boat.':
+    'ईमेल और मोबाइल सत्यापित हैं। अब आप नाव जोड़ सकते हैं।',
+  'Optional government identity verification': 'वैकल्पिक सरकारी पहचान सत्यापन',
+  'Owner contact verification': 'नाव मालिक के संपर्क का सत्यापन',
+  'Verify the boat owner email and mobile number first.':
+    'पहले नाव मालिक का ईमेल और मोबाइल नंबर सत्यापित करें।',
+
   'Verify your email here with a six-digit code. No verification link is needed.':
     'इसी पेज पर छह अंकों के कोड से ईमेल सत्यापित करें। किसी लिंक की जरूरत नहीं है।',
   'Email code requested. Check your inbox and spam folder. It expires in 10 minutes.':

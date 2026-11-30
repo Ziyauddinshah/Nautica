@@ -852,10 +852,9 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                           )}
                         {admin && boat.ownerVerification && (
                           <p>
-                            {t('Owner verification')}:{' '}
+                            {t('Owner contact verification')}:{' '}
                             {t(
-                              boat.ownerVerification.mobileVerified &&
-                                boat.ownerVerification.identityVerified
+                              boat.ownerVerification.registrationEligible
                                 ? 'Verified'
                                 : 'Not verified',
                             )}

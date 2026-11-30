@@ -1,8 +1,8 @@
-# Boat-owner identity and mobile verification
+# Boat-owner email, mobile and optional identity verification
 
-Owners must verify their mobile number and legal identity at `/owner` before creating or submitting a boat. Owners can still see existing records when verification is unavailable. Admin-created boats must identify an already verified owner by registered email. Approval, edits, document uploads and new checkout/booking confirmation check the owner's current verification on the server. Client flags cannot grant verification.
+Owners must verify their **email and mobile number** at `/owner` before creating or submitting a boat. Once both are verified, they can proceed directly to **Add boat** without any external identity-provider step. This applies to admin-submitted boats too: the linked owner's contact proofs must be valid. Existing records and history remain accessible.
 
-This release implements TextBee mobile OTP verification and **prepares a hosted identity-provider integration**. It does not connect directly to UIDAI or claim to verify an Aadhaar number. No Aadhaar provider has been selected or configured. New registration remains blocked until a trusted identity integration is configured and the owner completes both checks. Existing tickets/history remain available.
+Contact verification does not establish a legal name, government identity or boat ownership. No identity grant is fabricated: `identityVerified` remains false unless an actual authorized provider verifies it. Required boat documents, ownership/authority review, independent admin approval, valid mobile proof and email/address binding remain enforced before publication and new sales. The optional hosted identity integration is retained for future use but is not a registration or production-readiness dependency.
 
 ## Mobile verification with TextBee
 
@@ -12,7 +12,7 @@ The owner explicitly consents and requests an SMS to an Indian mobile number (+9
 
 TextBee acceptance is not delivery proof. Only entry of the correct, current code verifies the number. Failed/uncertain sends do not create a usable challenge and are not automatically resent. TextBee itself and the receiving handset necessarily see the SMS; protect provider/device access and set suitable SMS retention. Configure any applicable commercial SMS sender/template requirements before launch.
 
-## Aadhaar and alternative identity — pending provider selection
+## Optional Aadhaar and alternative identity — pending provider selection
 
 Choose a provider authorized for the intended verification mode and your business's use case, complete its onboarding, then implement the small **merchant-controlled bridge contract below**. These are Nautica's bridge endpoints, not UIDAI endpoints or a claim that any particular vendor offers this API. Vendor-specific credentials and the vendor's Aadhaar flow belong in the bridge. No provider costs, enrollment or live identity checks are performed by this code.
 
@@ -80,13 +80,13 @@ Use the provider's verified legal name, not a name supplied without verification
 
 Return a non-verified status while incomplete or failed. Do not return Aadhaar numbers, last-four digits, other identity document numbers, biometric material, Aadhaar OTPs or raw vendor payloads. Nautica stores only the bounded legal name, method, opaque provider reference, consent version/time and validity. Each result must match all stored session bindings; an owner-supplied “verified” flag or receipt is never trusted. The bridge response itself is trusted server-to-server evidence, so protect its keys, endpoints and provider callback validation.
 
-Nautica currently uses explicit server-side result polling, not provider callbacks. A provider's remote revocation is not automatically pushed into Nautica. Before commercial launch, implement and test the chosen provider's revocation integration, monitoring and consent withdrawal process, set an appropriate verification validity period, and suspend affected boats immediately when required. Expired or missing local receipts already prevent new sales. This integration preparation must not be represented as a completed vendor connection.
+Nautica currently uses explicit server-side result polling, not provider callbacks. A provider's remote revocation is not automatically pushed into Nautica. If the optional provider is enabled, implement and test its revocation integration, monitoring and consent withdrawal process. Expired or missing government-identity receipts do not block contact-based registration or sales; they must still display as unverified. Administrators must separately act on authority/document issues under the review policy. This integration preparation must not be represented as a completed vendor connection.
 
 ## Existing boats and multi-server rollout
 
-All app replicas must run the new code and share the MongoDB database and OTP secret. Startup creates `owner_verifications` and TTL-indexed `mobile_challenges`; no data reset or repeat migration is required. Completed verification persists across devices/servers. Phone and identity grants are fenced in booking transactions, so concurrent changes cannot be sold against a stale verification.
+All app replicas must run the new code and share the MongoDB database and OTP secret. Startup creates `owner_verifications` and TTL-indexed `mobile_challenges`; no data reset or repeat migration is required. Completed verification persists across devices/servers. Phone/contact grants and account state are fenced in booking transactions, so concurrent changes cannot be sold against a stale verification.
 
-Existing approved boats are hidden and cannot accept new sales until their linked owner completes both checks. Historical passes and payments remain accessible. Legacy admin-created boats without an owner can be linked by an admin to a verified account in `/admin/fleet`, after checking authority and recording a reason. Linking resets the boat to draft and requires fresh independent review. It preserves tickets but can cause active paid checkouts to need refund attention; reconcile operations before linking. This action does not support transfers from an already linked owner.
+Existing approved boats are hidden and cannot accept new sales until their linked owner has a verified email and current matching mobile proof. Historical passes and payments remain accessible. Legacy admin-created boats without an owner can be linked by an admin to a verified account in `/admin/fleet`, after checking authority and recording a reason. Linking resets the boat to draft and requires fresh independent review. It preserves tickets but can cause active paid checkouts to need refund attention; reconcile operations before linking. This action does not support transfers from an already linked owner.
 
 Identity data and phone numbers remain personal data. Restrict database and backup access, use TLS/encryption at rest, and implement the merchant's approved retention/deletion and withdrawal procedures. MongoDB TTL removes expired OTP challenges; durable verification receipts are not automatically deleted solely on expiry. Public boat listings and customer passes never include owner identity receipts or OTP hashes.
 

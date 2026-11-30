@@ -63,7 +63,7 @@ queue. Original sending before this rollout cannot be recalled. Review old queue
 and access/retention obligations during deployment.
 
 This feature proves mailbox access, not a person's legal identity or mobile number.
-It is not customer MFA. Owner identity/mobile verification and mandatory admin MFA
+It is not customer MFA. Owner mobile verification, optional identity evidence and mandatory admin MFA
 retain their separate requirements. Account registration can still reveal that
 an email may already be registered; complete enumeration resistance remains a
 separate enhancement.

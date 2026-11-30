@@ -26,7 +26,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [FLEET_REGISTRATION.md](../FLEET_REGISTRATION.md) | Boat registration — India / Varanasi. |
 | [JOURNEY_LISTING_ACCESSIBILITY.md](../JOURNEY_LISTING_ACCESSIBILITY.md) | Journey shortcuts, cancellation preview and accessible boat listings. |
 | [LOCAL_SETUP.md](../LOCAL_SETUP.md) | Local testing. |
-| [OWNER_VERIFICATION.md](../OWNER_VERIFICATION.md) | Boat-owner identity and mobile verification. |
+| [OWNER_VERIFICATION.md](../OWNER_VERIFICATION.md) | Boat-owner email, mobile and optional identity verification. |
 | [README.md](../README.md) | Nautica — React, Node and shared MongoDB. |
 | [SECURITY.md](../SECURITY.md) | Security reporting and maintenance. |
 | [SHARED_DATA.md](../SHARED_DATA.md) | Shared online data and SQLite migration. |

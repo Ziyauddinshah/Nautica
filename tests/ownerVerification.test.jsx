@@ -8,7 +8,12 @@ const user = {
   name: 'Owner',
   phone: '+919876543210',
 };
-const json = (data) => Response.json(data);
+const json = (data) =>
+  Response.json(
+    'mobileEnabled' in data
+      ? { emailVerified: true, registrationEligible: Boolean(data.mobileVerified), ...data }
+      : data,
+  );
 test('mobile code controls require consent and send no Aadhaar data or client verification claims', async () => {
   let verified = false;
   const onStatus = vi.fn();
@@ -30,9 +35,7 @@ test('mobile code controls require consent and send no Aadhaar data or client ve
           }),
   );
   render(<OwnerVerification user={user} onStatus={onStatus} />);
-  await screen.findByText(
-    'Identity verification is not configured. Contact support to arrange an authorized verification method.',
-  );
+  await screen.findByText('Tick the SMS consent checkbox to enable sending a code.');
   expect(
     screen.getByRole('button', {
       name: 'Send verification code',
@@ -73,9 +76,9 @@ test('mobile code controls require consent and send no Aadhaar data or client ve
     code: '123456',
   });
   expect(localStorage.length).toBe(0);
-  expect(onStatus).toHaveBeenLastCalledWith(false);
+  expect(onStatus).toHaveBeenLastCalledWith(true);
 });
-test('unconfigured verification cannot unlock owner registration and offers an Aadhaar alternative', async () => {
+test('missing mobile proof cannot unlock registration even though external identity is optional', async () => {
   const onStatus = vi.fn();
   vi.mocked(fetch).mockResolvedValue(
     json({
@@ -87,16 +90,7 @@ test('unconfigured verification cannot unlock owner registration and offers an A
   );
   render(<OwnerVerification user={user} onStatus={onStatus} />);
   await waitFor(() => expect(onStatus).toHaveBeenCalledWith(false));
-  expect(
-    screen.getByRole('button', {
-      name: 'Continue to identity verification',
-    }).disabled,
-  ).toBe(true);
-  expect(
-    screen.getByRole('option', {
-      name: 'Alternative identity',
-    }),
-  ).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Continue to identity verification' })).toBeNull();
   expect(
     screen.getByRole('button', {
       name: 'Send verification code',
@@ -107,6 +101,7 @@ test('unconfigured verification cannot unlock owner registration and offers an A
 test('send-code button stays visible and explains why email or consent is required', async () => {
   vi.mocked(fetch).mockResolvedValue(
     json({
+      emailVerified: false,
       mobileEnabled: true,
       identityEnabled: false,
       mobileVerified: false,
@@ -121,6 +116,14 @@ test('send-code button stays visible and explains why email or consent is requir
   expect(button.classList.contains('primary')).toBe(true);
   expect(button.getAttribute('aria-describedby')).toBe('mobile-action-help');
   expect(button.disabled).toBe(true);
+  vi.mocked(fetch).mockResolvedValue(
+    json({
+      emailVerified: true,
+      mobileEnabled: true,
+      mobileVerified: false,
+      identityEnabled: false,
+    }),
+  );
   view.rerender(<OwnerVerification user={{ ...user, emailVerified: true }} onStatus={vi.fn()} />);
   await screen.findByText('Tick the SMS consent checkbox to enable sending a code.');
   fireEvent.click(
@@ -138,4 +141,26 @@ test('failed status lookup keeps send-code visible and explains how to retry', a
   );
   expect(screen.getByRole('button', { name: 'Send verification code' }).disabled).toBe(true);
   expect(screen.getByRole('button', { name: 'Refresh verification status' })).toBeTruthy();
+});
+
+test('verified email and mobile unlock registration without an identity provider or another required step', async () => {
+  const onStatus = vi.fn();
+  vi.mocked(fetch).mockResolvedValue(
+    json({
+      emailVerified: true,
+      mobileEnabled: false,
+      mobileVerified: true,
+      identityEnabled: false,
+      identityVerified: false,
+      registrationEligible: true,
+    }),
+  );
+  render(<OwnerVerification user={{ ...user, emailVerified: true }} onStatus={onStatus} />);
+  await screen.findByText('Email and mobile verified. You can now add a boat.');
+  expect(onStatus).toHaveBeenCalledWith(true);
+  expect(screen.queryByRole('button', { name: 'Continue to identity verification' })).toBeNull();
+  expect(screen.getByText('Change verified mobile number (optional)').closest('details').open).toBe(
+    false,
+  );
+  expect(screen.getByText('Change verified mobile number (optional)')).toBeTruthy();
 });

@@ -130,7 +130,7 @@ gracefully and test failover/restore procedures before expanding capacity.
 
 - Complete [fleet registration and authority review](FLEET_REGISTRATION.md) for every real boat. Verify the India/Varanasi policy with competent local authorities, including applicability to manual boats. Deploy approval enforcement to all replicas, configure a private updated ClamAV service, and reconcile upcoming legacy/sample bookings before reopening sales. Document uploads do not grant legal permission.
 
-- Finish authorized Aadhaar/alternative identity provider onboarding and bridge integration described in OWNER_VERIFICATION.md. Verify consent/alternative and revocation handling, protect the shared OTP secret, and exercise real mobile delivery in staging. Existing boats require verified owners; link/re-review ownerless legacy boats and reconcile active bookings/checkouts before reopening sales. The prepared bridge alone is not Aadhaar verification.
+- Verify owner email and mobile using OWNER_VERIFICATION.md, protect the shared OTP secrets and exercise real delivery in staging. No external identity provider is required for registration. Contact proof is not government identity or boat ownership verification; keep independent document/authority review. Link/re-review ownerless legacy boats and reconcile active bookings/checkouts before reopening sales.
 
 - Publish the 24-hour full-refund policy and real support contacts. Test cancellation approval, inventory release, signed refund webhooks, uncertain/final-failed refunds, current boarding checks and document-renewal reminders in staging. Keep at least one worker running or schedule `npm run jobs:run`; see AFTERCARE.md.
 

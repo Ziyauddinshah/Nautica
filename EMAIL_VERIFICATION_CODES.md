@@ -10,7 +10,7 @@ and enter the code. No email link needs to open or become active.
 4. The page fetches the verified account status. On the owner page, tick SMS
    consent and choose **Send verification code** in the **Mobile verification**
    section. That second code goes by TextBee SMS and verifies the phone, not email.
-5. Continue the existing authorized identity-verification and boat-review workflow.
+5. Once email and mobile are verified, add the boat and submit its documents for admin review. External identity verification is optional.
 
 Email codes expire after ten minutes and allow at most five wrong guesses per
 challenge. Resends require sixty seconds and shared IP/account throttles still

@@ -14,7 +14,7 @@ export default function OwnerVerification({ user, onStatus }) {
     [error, setError] = useState(''),
     [sent, setSent] = useState(false),
     [notice, setNotice] = useState('');
-  const emailRequired = user.emailVerified === false;
+  const emailRequired = state ? state.emailVerified !== true : user.emailVerified === false;
   const mobileHelp = !state
     ? error
       ? 'Unable to load verification options. Refresh verification status and try again.'
@@ -30,8 +30,9 @@ export default function OwnerVerification({ user, onStatus }) {
     const data = await request('/api/owner/verification', {
       signal,
     });
+    if (signal?.aborted) return;
     setState(data);
-    onStatus(data.mobileVerified && data.identityVerified);
+    onStatus(data.registrationEligible === true);
   }
   useEffect(() => {
     const controller = new AbortController();
@@ -39,7 +40,7 @@ export default function OwnerVerification({ user, onStatus }) {
       if (e.name !== 'AbortError') setError(e.message);
     });
     return () => controller.abort();
-  }, [user.id]);
+  }, [user.id, user.emailVerified]);
   async function act(action, body) {
     setBusy(true);
     setError('');
@@ -76,19 +77,8 @@ export default function OwnerVerification({ user, onStatus }) {
       setBusy(false);
     }
   }
-  return (
-    <section aria-labelledby="owner-verification">
-      <h2 id="owner-verification">{t('Verify boat owner')}</h2>
-      <p>
-        {t(
-          'Verify your mobile number and legal identity before registering a boat. Your account name must match your verified legal name.',
-        )}
-      </p>
-      {error && <p role="alert">{t(error)}</p>}
-      {notice && <p role="status">{t(notice)}</p>}
-      <p>
-        {t('Mobile verification')}: {t(state?.mobileVerified ? 'Verified' : 'Not verified')}
-      </p>
+  const mobileControls = (
+    <>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -153,63 +143,87 @@ export default function OwnerVerification({ user, onStatus }) {
           </button>
         </form>
       )}
-      <p>
-        {t('Identity verification')}: {t(state?.identityVerified ? 'Verified' : 'Not verified')}
-      </p>
-      {state?.identity && (
-        <p>
-          {state.identity.name} ·{' '}
-          {t(state.identity.method === 'aadhaar' ? 'Aadhaar' : 'Alternative identity')}
-        </p>
-      )}
+    </>
+  );
+  return (
+    <section aria-labelledby="owner-verification">
+      <h2 id="owner-verification">{t('Verify boat owner')}</h2>
       <p>
         {t(
-          'Aadhaar verification is voluntary. You may use an alternative identity method. Enter Aadhaar details only on the authorized provider page; do not upload Aadhaar cards as boat documents.',
+          'Verify your email and mobile number before registering a boat. External identity verification is optional. Boat documents still require admin review.',
         )}
       </p>
-      {state && !state.identityEnabled && !state.identityVerified && (
-        <p>
-          {t(
-            'Identity verification is not configured. Contact support to arrange an authorized verification method.',
-          )}
-        </p>
+      {state?.registrationEligible && (
+        <p role="status">{t('Email and mobile verified. You can now add a boat.')}</p>
       )}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          act('identity/start', {
-            method,
-            consent: identityConsent,
-          });
-        }}
-      >
-        <label>
-          {t('Identity method')}
-          <select value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="aadhaar">{t('Aadhaar')}</option>
-            <option value="alternative">{t('Alternative identity')}</option>
-          </select>
-        </label>
-        <label className="fleet-check">
-          <input
-            type="checkbox"
-            checked={identityConsent}
-            onChange={(e) => setIdentityConsent(e.target.checked)}
-          />
-          {t(
-            'I consent to identity verification for boat owner registration and storage of the verification result, legal name and validity. Nautica does not request my full Aadhaar number.',
+      {error && <p role="alert">{t(error)}</p>}
+      {notice && <p role="status">{t(notice)}</p>}
+      <p>
+        {t('Mobile verification')}: {t(state?.mobileVerified ? 'Verified' : 'Not verified')}
+      </p>
+      {state?.registrationEligible ? (
+        <details>
+          <summary>{t('Change verified mobile number (optional)')}</summary>
+          {mobileControls}
+        </details>
+      ) : (
+        mobileControls
+      )}
+      {state?.identityEnabled && (
+        <details>
+          <summary>{t('Optional government identity verification')}</summary>
+          <p>
+            {t('Identity verification')}: {t(state?.identityVerified ? 'Verified' : 'Not verified')}
+          </p>
+          {state?.identity && (
+            <p>
+              {state.identity.name} ·{' '}
+              {t(state.identity.method === 'aadhaar' ? 'Aadhaar' : 'Alternative identity')}
+            </p>
           )}
-        </label>
-        <button disabled={busy || emailRequired || !identityConsent || !state?.identityEnabled}>
-          {t('Continue to identity verification')}
-        </button>
-      </form>
-      <button
-        disabled={busy || emailRequired || !state?.identityEnabled}
-        onClick={() => act('identity/check', {})}
-      >
-        {t('Check identity verification status')}
-      </button>
+          <p>
+            {t(
+              'Aadhaar verification is voluntary. You may use an alternative identity method. Enter Aadhaar details only on the authorized provider page; do not upload Aadhaar cards as boat documents.',
+            )}
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              act('identity/start', {
+                method,
+                consent: identityConsent,
+              });
+            }}
+          >
+            <label>
+              {t('Identity method')}
+              <select value={method} onChange={(e) => setMethod(e.target.value)}>
+                <option value="aadhaar">{t('Aadhaar')}</option>
+                <option value="alternative">{t('Alternative identity')}</option>
+              </select>
+            </label>
+            <label className="fleet-check">
+              <input
+                type="checkbox"
+                checked={identityConsent}
+                onChange={(e) => setIdentityConsent(e.target.checked)}
+              />
+              {t(
+                'I consent to identity verification for boat owner registration and storage of the verification result, legal name and validity. Nautica does not request my full Aadhaar number.',
+              )}
+            </label>
+            <button disabled={busy || emailRequired || !identityConsent || !state?.identityEnabled}>
+              {t('Continue to identity verification')}
+            </button>
+          </form>
+          <button
+            disabled={busy || emailRequired || !state?.identityEnabled}
+            onClick={() => act('identity/check', {})}
+          >
+            {t('Check identity verification status')}
+          </button>
+        </details>
+      )}
       <button
         disabled={busy}
         onClick={() => {

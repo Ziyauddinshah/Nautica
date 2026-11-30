@@ -1090,9 +1090,11 @@ test('mobile OTPs are private, bounded, single use and shared between replicas',
   assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
   assert.equal((await b.verification.status(user.id)).mobileVerified, true);
   assert.equal((await b.verification.status(user.id)).identityVerified, false);
-  await assert.rejects(a.fleet.create({ role: 'owner', id: user.id }, fleetDetails()), {
-    status: 409,
-  });
+  assert.equal((await a.verification.status(user.id)).registrationEligible, true);
+  assert.equal(
+    (await a.fleet.create({ role: 'owner', id: user.id }, fleetDetails())).status,
+    'draft',
+  );
   assert.ok(!JSON.stringify(await a.verification.status(user.id)).includes('hash'));
 });
 test('five wrong mobile codes lock a challenge; expired and delivery-unknown codes never verify', async () => {
@@ -1128,7 +1130,7 @@ test('five wrong mobile codes lock a challenge; expired and delivery-unknown cod
   });
   assert.equal((await a.c('mobile_challenges').findOne({ _id: user.id })).hash, undefined);
 });
-test('identity verification binds trusted results to the owner and gates registration without storing Aadhaar data', async () => {
+test('optional identity verification binds trusted results without replacing required contact proof', async () => {
   const { a, b } = await fixture(),
     user = (await a.registerUser(account())).user;
   let request, result;
@@ -1183,14 +1185,17 @@ test('identity verification binds trusted results to the owner and gates registr
   await a
     .c('owner_verifications')
     .updateOne({ _id: user.id }, { $set: { 'identity.expiresAt': new Date(0) } });
-  await assert.rejects(
-    a.fleet.update(
-      boat.id,
-      { role: 'owner', id: user.id },
-      { revision: boat.revision, details: boat.details },
-    ),
-    { status: 409 },
+  assert.equal(
+    (
+      await a.fleet.update(
+        boat.id,
+        { role: 'owner', id: user.id },
+        { revision: boat.revision, details: boat.details },
+      )
+    ).status,
+    'draft',
   );
+  assert.equal((await a.verification.status(user.id)).identityVerified, false);
 });
 test('verification HTTP endpoints require the customer session and reject client verification claims', async () => {
   const { a } = await fixture(),
@@ -2923,4 +2928,75 @@ test('email-code API sends through the private mailer, returns no code, and requ
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('contact-verified owners can register and publish reviewed boats without identity proof; contact expiry still blocks sales', async () => {
+  const { a, b } = await fixture(),
+    registered = await a.registerUser(account()),
+    user = registered.user,
+    actor = { role: 'owner', id: user.id },
+    other = (await a.registerUser(account())).user;
+  await assert.rejects(a.fleet.create(actor, fleetDetails()), { status: 409 });
+  await a.c('owner_verifications').insertOne({
+    _id: user.id,
+    mobile: { phone: user.phone, verifiedAt: new Date(), expiresAt: new Date('2099-01-01') },
+  });
+  const state = await b.verification.status(user.id);
+  assert.equal(state.emailVerified, true);
+  assert.equal(state.mobileVerified, true);
+  assert.equal(state.identityVerified, false);
+  assert.equal(state.identityRequired, false);
+  assert.equal(state.identityEnabled, false);
+  assert.equal(state.registrationEligible, true);
+  let boat = await a.fleet.create(actor, fleetDetails());
+  assert.equal(boat.status, 'draft');
+  await assert.rejects(
+    a.fleet.submit(boat.id, actor, { revision: boat.revision, declaration: true }),
+    { status: 400 },
+  );
+  for (const type of boatDocumentTypes)
+    boat = await a.fleet.upload(boat.id, actor, {
+      revision: boat.revision,
+      category: type.id,
+      number: 'PRIVATE-' + type.id,
+      issuer: 'Verified authority',
+      issuedOn: '2025-01-01',
+      expiresOn: '2099-12-31',
+      mime: 'application/pdf',
+      data: pdf.toString('base64'),
+    });
+  boat = await a.fleet.submit(boat.id, actor, { revision: boat.revision, declaration: true });
+  assert.ok(!(await b.fleet.catalog()).boats.some((row) => row.id === boat.id));
+  boat = await a.fleet.review(
+    boat.id,
+    { role: 'admin', id: 'independent-reviewer' },
+    { ...fleetReview, revision: boat.revision },
+  );
+  assert.ok((await b.fleet.catalog()).boats.some((row) => row.id === boat.id));
+  assert.equal((await b.verification.status(user.id)).identityVerified, false);
+  await assert.rejects(
+    a.fleet.create(
+      { role: 'owner', id: other.id },
+      { ...fleetDetails(), emailVerified: true, mobileVerified: true, identityVerified: true },
+    ),
+    { status: 409 },
+  );
+  await a
+    .c('users')
+    .updateOne({ _id: user.id }, { $unset: { verifiedEmail: '', emailVerifiedAt: '' } });
+  assert.equal((await b.verification.status(user.id)).registrationEligible, false);
+  await assert.rejects(a.fleet.create(actor, fleetDetails()), { status: 409 });
+  assert.ok(!(await b.fleet.catalog()).boats.some((row) => row.id === boat.id));
+  await assert.rejects(b.fleet.bookable(boat.id, localDate()), { status: 409 });
+  await a
+    .c('users')
+    .updateOne(
+      { _id: user.id },
+      { $set: { verifiedEmail: user.email, emailVerifiedAt: new Date().toISOString() } },
+    );
+  await a
+    .c('owner_verifications')
+    .updateOne({ _id: user.id }, { $set: { 'mobile.expiresAt': new Date(0) } });
+  assert.equal((await b.verification.status(user.id)).registrationEligible, false);
+  await assert.rejects(b.verification.require(user.id), { status: 409 });
 });
