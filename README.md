@@ -233,3 +233,6 @@ Journey shortcuts, refund previews, reviewed real-photo listings and accessibili
 Customer credential protection: [CREDENTIAL_SECURITY.md](CREDENTIAL_SECURITY.md)
 explains required email verification, production breached-password screening,
 non-blocking hashing and rollout for existing accounts.
+
+Email-code verification on the same page: [EMAIL_VERIFICATION_CODES.md](EMAIL_VERIFICATION_CODES.md)
+explains the email-then-owner-SMS flow and private shared-secret settings.

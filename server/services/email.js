@@ -126,8 +126,16 @@ export function createSharedEmailService(
           : 'To verify this account email, open the link and sign in to the same account. This link expires in 15 minutes. If you did not request it, ignore this message.') +
         '\n\n' +
         job.link;
+      const body = job.code
+        ? (hi ? 'आपका Nautica ईमेल सत्यापन कोड: ' : 'Your Nautica email verification code: ') +
+          job.code +
+          '\n' +
+          (hi
+            ? 'यह कोड 10 मिनट तक मान्य है। इसे किसी के साथ साझा न करें।'
+            : 'Valid for 10 minutes. Enter it on the signed-in Nautica page. Do not share it.')
+        : text;
       const pending = Promise.resolve()
-        .then(() => sendMail({ from: config.user, to: job.email, subject, text }))
+        .then(() => sendMail({ from: config.user, to: job.email, subject, text: body }))
         .then(() => true)
         .catch(() => false)
         .finally(() => resetSends.delete(pending));

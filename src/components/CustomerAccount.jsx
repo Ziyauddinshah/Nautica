@@ -243,7 +243,7 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
             {next?.owner === user.id && (
               <UpcomingJourney record={next.record} onPass={setSelected} />
             )}
-            <EmailVerificationNotice user={user} />
+            <EmailVerificationNotice user={user} onUser={onUser} />
             <div className="account-summary">
               {[
                 ['upcoming', 'Upcoming journeys', summary.upcoming],
@@ -606,6 +606,7 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
       </main>
       {selected && user && (
         <BookingDialog
+          onUserUpdated={onUser}
           flow={{
             kind: 'pass',
             booking: selected,

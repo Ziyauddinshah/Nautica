@@ -81,7 +81,7 @@ Set a private random 64-hex-character `ADMIN_MFA_ENCRYPTION_KEY` on every replic
 
 Customer bookings now require email verification even in manual local development.
 Configure the existing Gmail SMTP settings and local `PUBLIC_ORIGIN` to receive a
-verification link. Automated tests use explicitly verified synthetic fixtures and
+verification email code. Automated tests use explicitly verified synthetic fixtures and
 fake senders; there is no runtime “mark everyone verified” switch. See
 [CREDENTIAL_SECURITY.md](CREDENTIAL_SECURITY.md) for existing-account rollout and
 production password-screening egress requirements.

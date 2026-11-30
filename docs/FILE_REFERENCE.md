@@ -22,6 +22,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Working on Nautica. |
 | [CREDENTIAL_SECURITY.md](../CREDENTIAL_SECURITY.md) | Customer credential hardening. |
 | [Dockerfile](../Dockerfile) | Production application image build; no production secrets belong in image layers. |
+| [EMAIL_VERIFICATION_CODES.md](../EMAIL_VERIFICATION_CODES.md) | Verify email on the page, then verify the owner's mobile. |
 | [FLEET_REGISTRATION.md](../FLEET_REGISTRATION.md) | Boat registration — India / Varanasi. |
 | [JOURNEY_LISTING_ACCESSIBILITY.md](../JOURNEY_LISTING_ACCESSIBILITY.md) | Journey shortcuts, cancellation preview and accessible boat listings. |
 | [LOCAL_SETUP.md](../LOCAL_SETUP.md) | Local testing. |
@@ -115,6 +116,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/domain/refund-view.js](../server/domain/refund-view.js) | Pure validation and public data rules for refund view. |
 | [server/domain/signature.js](../server/domain/signature.js) | Pure validation and public data rules for signature. |
 | [server/domain/sms.js](../server/domain/sms.js) | Pure validation and public data rules for sms. |
+| [server/email-otp.test.js](../server/email-otp.test.js) | Email OTP messages contain the code and expiry, without link tokens or provider diagnostics. |
 | [server/email.js](../server/email.js) | Email settings, notice rendering and legacy notification test support. |
 | [server/email.test.js](../server/email.test.js) | Regression tests for email behavior using isolated fixtures. |
 | [server/errors.js](../server/errors.js) | Shared API errors and one-way token digests. |
@@ -151,6 +153,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/runtime.js](../server/runtime.js) | Opens the required MongoDB repository with no offline storage fallback. |
 | [server/security.test.js](../server/security.test.js) | Regression tests for security behavior using isolated fixtures. |
 | [server/security/admin-mfa.js](../server/security/admin-mfa.js) | Admin password challenges, encrypted TOTP enrollment, recovery codes and trusted reset. |
+| [server/security/email-otp.js](../server/security/email-otp.js) | Account-bound email codes with keyed storage, shared cooldown, attempt budget and single use. |
 | [server/security/email-proof.js](../server/security/email-proof.js) | Account-bound email proof with expiring hashed tokens and transactional single use. |
 | [server/security/passwords.js](../server/security/passwords.js) | Bounded asynchronous password derivation and privacy-preserving breached-password checks. |
 | [server/security/totp.js](../server/security/totp.js) | RFC-compatible TOTP verification and account-bound AES-GCM seed encryption. |

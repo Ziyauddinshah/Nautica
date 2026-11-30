@@ -184,7 +184,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
         </nav>
       </header>
       <main className="fleet-portal">
-        {!admin && <EmailVerificationNotice user={user} />}
+        {!admin && <EmailVerificationNotice user={user} onUser={onUser} />}
         <h1>{t(admin ? 'Fleet review' : 'Register a boat')}</h1>
         <p>
           {t(

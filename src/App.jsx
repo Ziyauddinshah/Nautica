@@ -277,7 +277,7 @@ export default function App({ resetToken = null, verificationToken = null }) {
         </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
-        <EmailVerificationNotice user={user} />
+        <EmailVerificationNotice user={user} onUser={setUser} />
         <section className="hero">
           <div className="hero-copy">
             <p className="eyebrow">
@@ -564,6 +564,7 @@ export default function App({ resetToken = null, verificationToken = null }) {
       )}
       {flow && user && previousUser.current === user.id && (
         <BookingDialog
+          onUserUpdated={setUser}
           flow={flow}
           user={user}
           passes={passes}

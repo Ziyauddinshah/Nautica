@@ -2756,6 +2756,8 @@ test('booking emails wait for the owning account email proof and resume once wit
 test('email verification HTTP requires the account session, same-origin confirmation and never returns a token', async () => {
   const { a } = await fixture();
   a.registerUser = a.unverifiedRegistration;
+  const { EmailOtp } = await import('../server/security/email-otp.js');
+  a.emailOtp = new EmailOtp(a, { secret: 'synthetic-email-code-secret-123456789' });
   const jobs = [],
     email = {
       status: () => ({
@@ -2788,7 +2790,9 @@ test('email verification HTTP requires the account session, same-origin confirma
     assert.equal(registered.user.emailVerified, false);
     assert.equal(registered.token, undefined);
     assert.equal(jobs.length, 1);
-    const token = new URLSearchParams(new URL(jobs[0].link).hash.slice(1)).get('token');
+    assert.match(jobs[0].code, /^\d{6}$/);
+    await call('/api/user/email/request', {}, cookie);
+    const token = new URLSearchParams(new URL(jobs[1].link).hash.slice(1)).get('token');
     assert.equal((await call('/api/user/email/verify', { token })).status, 401);
     assert.equal((await call('/api/user/email/verify', { token }, cookie, false)).status, 403);
     const verified = await call('/api/user/email/verify', { token }, cookie);
@@ -2835,4 +2839,88 @@ test('production-style password policy rejects unsafe new credentials without di
     { status: 503 },
   );
   assert.equal((await a.authenticateUser(registered.token)).id, user.id);
+});
+
+test('email OTP uses shared cooldown, bounded guesses and one-time proof to unlock owner SMS eligibility', async () => {
+  const { EmailOtp } = await import('../server/security/email-otp.js'),
+    { a, b } = await fixture(),
+    user = (await a.unverifiedRegistration(account())).user,
+    other = (await b.unverifiedRegistration(account())).user;
+  let now = Date.now();
+  const options = { secret: 'synthetic-private-email-otp-key-123456', now: () => now };
+  a.emailOtp = new EmailOtp(a, options);
+  b.emailOtp = new EmailOtp(b, options);
+  const job = await a.emailOtp.request(user.id, { enabled: true });
+  assert.match(job.code, /^\d{6}$/);
+  const stored = await a.c('email_codes').findOne({ _id: user.id });
+  assert.equal(stored.code, undefined);
+  assert.equal(stored.codeHash.length, 64);
+  await assert.rejects(b.emailProof.require(user.id), { status: 403 });
+  await assert.rejects(b.emailOtp.request(user.id, { enabled: true }), { status: 429 });
+  await assert.rejects(b.emailOtp.verify(other.id, job.code), { status: 400 });
+  const result = await Promise.allSettled([
+    a.emailOtp.verify(user.id, job.code),
+    b.emailOtp.verify(user.id, job.code),
+  ]);
+  assert.equal(result.filter((row) => row.status === 'fulfilled').length, 1);
+  assert.equal((await b.emailProof.require(user.id)).email, user.email);
+  const second = await a.emailOtp.request(other.id, { enabled: true }),
+    wrong = second.code === '000000' ? '999999' : '000000';
+  for (let i = 0; i < 5; i++)
+    await assert.rejects(b.emailOtp.verify(other.id, wrong), { status: 400 });
+  assert.equal((await a.c('email_codes').findOne({ _id: other.id })).attempts, 5);
+  await assert.rejects(a.emailOtp.verify(other.id, second.code), { status: 400 });
+  now += 61000;
+  const replacement = await b.emailOtp.request(other.id, { enabled: true });
+  now += 600001;
+  await assert.rejects(a.emailOtp.verify(other.id, replacement.code), { status: 400 });
+});
+test('email-code API sends through the private mailer, returns no code, and requires same-origin account proof', async () => {
+  const { EmailOtp } = await import('../server/security/email-otp.js'),
+    { a } = await fixture(),
+    registered = await a.unverifiedRegistration(account());
+  a.emailOtp = new EmailOtp(a, { secret: 'synthetic-private-email-otp-key-123456' });
+  const jobs = [],
+    server = createApp(null, {
+      repository: a,
+      emailService: {
+        status: () => ({ passwordResetEnabled: true, siteOrigin: 'https://example.test' }),
+        sendVerification: async (job) => jobs.push(job),
+        kick: () => {},
+      },
+    });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const call = (action, body, cookie = true, origin = true) =>
+    fetch(base + '/api/user/email/' + action, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Nautica-Request': '1',
+        ...(cookie ? { Cookie: 'nautica_user=' + registered.token } : {}),
+        ...(origin ? { Origin: base } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  try {
+    assert.equal((await call('request-code', {}, false)).status, 401);
+    const sent = await call('request-code', {}),
+      body = await sent.json();
+    assert.equal(sent.status, 200);
+    assert.equal(body.code, undefined);
+    assert.equal(body.email, undefined);
+    assert.equal(jobs.length, 1);
+    assert.match(jobs[0].code, /^\d{6}$/);
+    assert.equal(jobs[0].link, undefined);
+    const retry = await call('request-code', {});
+    assert.equal(retry.status, 429);
+    assert.ok((await retry.json()).retryAfter > 0);
+    assert.equal(jobs.length, 1);
+    assert.equal((await call('verify-code', { code: jobs[0].code }, true, false)).status, 403);
+    assert.equal((await call('verify-code', { code: jobs[0].code })).status, 200);
+    assert.equal((await a.authenticateUser(registered.token)).emailVerified, true);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

@@ -20,6 +20,7 @@ export default function BookingDialog({
   onBook,
   user,
   onAuthExpired,
+  onUserUpdated,
 }) {
   const { t, locale } = useI18n();
   const [paymentConfig, setPaymentConfig] = useState(null);
@@ -272,7 +273,7 @@ export default function BookingDialog({
         </button>
       </div>
       <div id="flow-body">
-        <EmailVerificationNotice user={user} />
+        <EmailVerificationNotice user={user} onUser={onUserUpdated} />
         {trip && !activePass && (
           <>
             <ol className="booking-progress" aria-label={t('Booking progress')}>

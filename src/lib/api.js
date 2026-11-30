@@ -51,6 +51,12 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
           : 'This request could not be completed. Please try again.',
       response.status,
       {
+        ...(response.status === 429 &&
+        Number.isInteger(data.retryAfter) &&
+        data.retryAfter > 0 &&
+        data.retryAfter <= 60
+          ? { retryAfter: data.retryAfter }
+          : {}),
         ...(Array.isArray(data.bookedSeats)
           ? {
               bookedSeats: data.bookedSeats.filter(

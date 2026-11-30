@@ -101,3 +101,8 @@ active-booking restrictions apply. `GET` on that authenticated path is a private
 review preview. `GET /api/boats/:id/photo` serves a sanitized JPEG only for currently
 approved/bookable listings. Legal-document files are never reclassified as photos.
 See [the feature guide](../JOURNEY_LISTING_ACCESSIBILITY.md).
+
+Default email proof now uses authenticated same-origin POST endpoints
+`/api/user/email/request-code` (no recipient supplied) and
+`/api/user/email/verify-code` (`code` only). Responses never return codes. Existing
+link endpoints remain compatible. See [email codes](../EMAIL_VERIFICATION_CODES.md).

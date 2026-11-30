@@ -39,6 +39,7 @@ export class EmailProof {
       },
       { upsert: true },
     );
+    await this.repo.c('email_codes').deleteMany({ _id: id });
     const link = new URL('/verify-email', siteOrigin);
     link.hash = 'token=' + token;
     return { email: user.email, link: link.href };
@@ -68,6 +69,7 @@ export class EmailProof {
           { session },
         );
       await this.repo.c('email_verifications').deleteMany({ userId: id }, { session });
+      await this.repo.c('email_codes').deleteMany({ _id: id }, { session });
       await this.repo
         .c('outbox')
         .updateMany(

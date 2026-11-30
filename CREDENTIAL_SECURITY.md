@@ -1,5 +1,14 @@
 # Customer credential hardening
 
+## Current default: email verification codes
+
+The default UI now verifies email with a six-digit code on the signed-in page,
+without opening a link. Codes last ten minutes, allow five guesses and have a
+shared sixty-second resend cooldown. See [EMAIL_VERIFICATION_CODES.md](EMAIL_VERIFICATION_CODES.md)
+for setup, HMAC key derivation, ownership checks and owner-SMS unlocking.
+The link-specific details below describe compatibility for already-issued links,
+not a requirement to use a link for new verification.
+
 ## Email proof and existing accounts
 
 New and existing customer accounts are unverified until the current mailbox is
@@ -11,7 +20,7 @@ captured-payment settlement can finish safely; its customer emails remain gated.
 All running replicas must be upgraded together; older versions do not enforce the
 new rules. No database reset or repeat SQLite migration is needed.
 
-Registration requests a verification email when Gmail SMTP and the trusted public
+Registration requests a verification code when its shared code secret, Gmail SMTP and the trusted public
 origin are configured. Account, public booking and owner screens also provide a
 rate-limited resend action. A mail request is not proof of delivery. No booking or
 payment details are included in the verification message. The current email is

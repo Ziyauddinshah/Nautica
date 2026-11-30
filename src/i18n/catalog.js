@@ -1,5 +1,21 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Verify your email here with a six-digit code. No verification link is needed.':
+    'इसी पेज पर छह अंकों के कोड से ईमेल सत्यापित करें। किसी लिंक की जरूरत नहीं है।',
+  'Email code requested. Check your inbox and spam folder. It expires in 10 minutes.':
+    'ईमेल कोड का अनुरोध भेजा गया है। इनबॉक्स और स्पैम फ़ोल्डर देखें। कोड 10 मिनट तक मान्य है।',
+  'Send email code': 'ईमेल कोड भेजें',
+  'Resend email code': 'ईमेल कोड फिर भेजें',
+  'Six-digit email code': 'छह अंकों का ईमेल कोड',
+  'Verify email code': 'ईमेल कोड सत्यापित करें',
+  'You can resend after {{seconds}} seconds.': '{{seconds}} सेकंड बाद कोड फिर भेज सकते हैं।',
+  'A code was recently sent. Check the newest email before requesting another.':
+    'अभी एक कोड भेजा गया है। नया कोड माँगने से पहले सबसे नया ईमेल देखें।',
+  'Wait 60 seconds before requesting another email code.':
+    'दूसरा ईमेल कोड माँगने से पहले 60 सेकंड रुकें।',
+  'The email code is incorrect, expired or already used. Request a new code if needed.':
+    'ईमेल कोड गलत है, समाप्त हो गया है या उपयोग हो चुका है। जरूरत हो तो नया कोड माँगें।',
+
   'Unable to load verification options. Refresh verification status and try again.':
     'सत्यापन विकल्प लोड नहीं हुए। सत्यापन की स्थिति फिर जाँचें और प्रयास करें।',
   'Loading verification options…': 'सत्यापन विकल्प लोड हो रहे हैं…',

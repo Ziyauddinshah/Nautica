@@ -54,6 +54,7 @@ export async function connectMongo(env = process.env, { initialize = false } = {
 }
 export async function createMongoIndexes(db) {
   const specs = {
+    email_codes: [[{ expiresAt: 1 }, { expireAfterSeconds: 0 }]],
     email_verifications: [
       [{ expiresAt: 1 }, { expireAfterSeconds: 0 }],
       [{ userId: 1 }, { unique: true }],

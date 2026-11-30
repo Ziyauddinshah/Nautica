@@ -104,3 +104,10 @@ Node backend after editing its `.env`. Never expose these values in `VITE_*` or
 support screenshots. The customer must verify their email and tick SMS consent.
 The registered TextBee Android phone must be ready to send SMS for actual delivery;
 a visible/enabled button alone does not prove provider or handset delivery.
+
+## Email link prevents reaching mobile verification
+
+Use **Send email code** in the email panel on the owner page, then enter that code
+without opening a link. After email proof, the account refreshes and mobile SMS
+verification can proceed. These are separate codes. See
+[EMAIL_VERIFICATION_CODES.md](EMAIL_VERIFICATION_CODES.md).

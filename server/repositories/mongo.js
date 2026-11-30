@@ -1,3 +1,4 @@
+import { EmailOtp } from '../security/email-otp.js';
 import { EmailProof } from '../security/email-proof.js';
 import {
   derivePassword,
@@ -36,6 +37,7 @@ export class MongoRepository {
     Object.assign(this, connection);
     this.kind = 'mongodb';
     this.emailProof = new EmailProof(this);
+    this.emailOtp = new EmailOtp(this);
     this.passwordPolicy = new PasswordPolicy({ required: Boolean(this.config?.production) });
     this.ops = new Operations(this);
     this.mfa = new AdminMfa(this);
@@ -324,6 +326,7 @@ export class MongoRepository {
     await this.c('sessions').deleteMany({ userId: id, role: 'user' }, { session });
     await this.c('resets').deleteMany({ userId: id }, { session });
     await this.c('email_verifications').deleteMany({ userId: id }, { session });
+    await this.c('email_codes').deleteMany({ _id: id }, { session });
   }
   async requestPasswordReset(input, { enabled = false, siteOrigin = '' } = {}) {
     const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase() : '';
