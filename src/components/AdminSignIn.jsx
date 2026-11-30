@@ -9,6 +9,7 @@ export default function AdminSignIn({ onSuccess }) {
     [password, setPassword] = useState(''),
     [phase, setPhase] = useState('password'),
     [setup, setSetup] = useState(null),
+    [challengeInfo, setChallengeInfo] = useState(null),
     [code, setCode] = useState(''),
     [recovery, setRecovery] = useState(null),
     [session, setSession] = useState(null),
@@ -32,6 +33,7 @@ export default function AdminSignIn({ onSuccess }) {
           onSuccess(result);
           return;
         }
+        setChallengeInfo(result);
         if (result.enrollmentRequired) {
           setSetup(
             await request('/api/admin/mfa/setup', {
@@ -46,6 +48,7 @@ export default function AdminSignIn({ onSuccess }) {
           method: 'POST',
           body: {
             code,
+            viewId: setup?.viewId || challengeInfo?.viewId,
           },
         });
         setCode('');
@@ -59,6 +62,12 @@ export default function AdminSignIn({ onSuccess }) {
         } else onSuccess(result);
       }
     } catch (e) {
+      if (e.data?.restartSignIn) {
+        setSetup(null);
+        setChallengeInfo(null);
+        setCode('');
+        setPhase('password');
+      }
       setError(e.message);
     } finally {
       setBusy(false);
@@ -123,6 +132,20 @@ export default function AdminSignIn({ onSuccess }) {
             </>
           ) : (
             <>
+              <p>
+                {t(
+                  setup
+                    ? 'Scan the setup QR once. Codes change automatically every 30 seconds; use the matching Nautica entry in your authenticator.'
+                    : 'Use your existing Nautica authenticator entry. Wait for a fresh six digit code; do not scan a different setup QR.',
+                )}
+              </p>
+              {challengeInfo?.serverTime && (
+                <p>
+                  {t('Server time at sign-in')}:{' '}
+                  {new Date(challengeInfo.serverTime).toLocaleString()}.{' '}
+                  {t('Compare this with your phone clock. Both devices must use automatic time.')}
+                </p>
+              )}
               {setup && (
                 <>
                   <p>
@@ -164,6 +187,7 @@ export default function AdminSignIn({ onSuccess }) {
               disabled={busy}
               onClick={() => {
                 setSetup(null);
+                setChallengeInfo(null);
                 setCode('');
                 setPhase('password');
               }}

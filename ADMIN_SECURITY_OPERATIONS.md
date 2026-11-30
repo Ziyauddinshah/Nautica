@@ -97,3 +97,22 @@ The browser shows only a safe availability message. If this check passes but
 login still fails, record the failed request path/status (`/api/admin/login`,
 `/api/admin/mfa/setup` or `/api/admin/mfa/verify`) and investigate private server
 logs. Never share passwords, setup QR codes, recovery codes or `.env` contents.
+
+## Authenticator codes repeatedly rejected
+
+Scan the QR once per enrollment. The authenticator generates changing codes on
+its own; rescanning is unnecessary and can create several entries with the same
+name. Use the entry matching the current setup. Do not share the QR/secret/code.
+The screen shows server time at sign-in: compare it with your phone. Enable OS
+automatic time on both phone and server. `admin:check` also prints the server UTC
+time; it does not contact a time authority or prove the clock is correct.
+
+Only one browser tab should perform admin sign-in at a time. Tabs share the
+HttpOnly challenge cookie; starting another sign-in can replace it while an old
+QR remains on screen. The new client binds its view identifier to the cookie
+challenge and asks for a restart instead of checking an old screen against a new
+challenge. The identifier is not a credential and never grants admin access.
+The five-minute expiry and five-guess limit also require a fresh sign-in. Spaces
+between six ASCII digits are accepted; the TOTP time window and replay protection
+are unchanged. If an existing enrolled entry is lost, follow trusted console
+recovery; do not replace the server encryption key.

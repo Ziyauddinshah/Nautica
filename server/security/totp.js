@@ -46,7 +46,13 @@ export function totp(secret, step, digits = 6) {
     offset = hash.at(-1) & 15;
   return String((hash.readUInt32BE(offset) & 0x7fffffff) % 10 ** digits).padStart(digits, '0');
 }
+export function normalizeAuthenticatorCode(code) {
+  if (typeof code !== 'string') return '';
+  const compact = code.replace(/\s/g, '');
+  return /^\d{6}$/.test(compact) ? compact : code.trim();
+}
 export function matchingStep(secret, code, now = Date.now(), last = -1) {
+  code = normalizeAuthenticatorCode(code);
   if (typeof code !== 'string' || !/^\d{6}$/.test(code)) return null;
   const current = Math.floor(now / 30000);
   for (const step of [current, current - 1, current + 1])

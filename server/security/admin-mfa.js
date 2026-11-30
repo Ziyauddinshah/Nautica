@@ -2,7 +2,12 @@ import { passwordMatchesAsync } from './passwords.js';
 /** @file Admin password challenges, encrypted TOTP enrollment, recovery codes and trusted reset. */
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { ApiError, digest } from '../errors.js';
-import { base32, matchingStep, secretBox } from './totp.js';
+import { base32, matchingStep, secretBox, normalizeAuthenticatorCode } from './totp.js';
+const restart = () =>
+  new ApiError(401, 'This admin sign-in is no longer active. Start sign in again.', {
+    publicCode: 'ADMIN_MFA_RESTART',
+  });
+const viewId = (token) => digest('admin-view:' + token);
 const bad = () => new ApiError(401, 'The verification code is incorrect, expired or already used.');
 export class AdminMfa {
   constructor(repo, { key = process.env.ADMIN_MFA_ENCRYPTION_KEY, now = () => Date.now() } = {}) {
@@ -63,27 +68,32 @@ export class AdminMfa {
     });
     return {
       challengeToken: token,
+      viewId: viewId(token),
+      serverTime: new Date(this.now()).toISOString(),
+      expiresAt: new Date(this.now() + 300000).toISOString(),
       mfaRequired: true,
       enrollmentRequired: !user.mfa?.secret,
     };
   }
   async challenge(token, session) {
-    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) throw bad();
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) throw restart();
     const row = await this.c('admin_challenges').findOne(
       {
         _id: digest(token),
-        expiresAt: {
-          $gt: new Date(this.now()),
-        },
-        attempts: {
-          $lt: 5,
-        },
       },
       {
         session,
       },
     );
-    if (!row) throw bad();
+    if (
+      !row ||
+      !(row.expiresAt instanceof Date) ||
+      !(row.expiresAt.getTime() > this.now()) ||
+      !Number.isInteger(row.attempts) ||
+      row.attempts < 0 ||
+      row.attempts >= 5
+    )
+      throw restart();
     const user = await this.c('admins').findOne(
       {
         _id: row.userId,
@@ -97,7 +107,7 @@ export class AdminMfa {
       (user.authVersion || 0) !== row.authVersion ||
       (user.mfaVersion || 0) !== row.mfaVersion
     )
-      throw bad();
+      throw restart();
     return {
       row,
       user,
@@ -127,6 +137,8 @@ export class AdminMfa {
         );
       return {
         secret,
+        viewId: viewId(token),
+        serverTime: new Date(this.now()).toISOString(),
         uri:
           'otpauth://totp/' +
           encodeURIComponent('Nautica:' + user.id) +
@@ -171,12 +183,13 @@ export class AdminMfa {
   }
   async verify(token, input) {
     this.ready();
+    if (input?.viewId !== undefined && input.viewId !== viewId(token)) throw restart();
     const result = await this.repo.transaction(async (session) => {
       const { row, user } = await this.challenge(token, session);
       const secret = row.enrollment
         ? row.candidate && this.box.open(row.candidate, user.id)
         : user.mfa?.secret && this.box.open(user.mfa.secret, user.id);
-      const code = typeof input?.code === 'string' ? input.code.trim() : '';
+      const code = normalizeAuthenticatorCode(input?.code);
       const factor =
         secret &&
         (row.enrollment

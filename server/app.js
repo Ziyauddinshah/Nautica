@@ -490,7 +490,13 @@ export function createApp(
               if (token(req)) await repo.logoutAdmin(token(req));
               return send(
                 200,
-                { mfaRequired: true, enrollmentRequired: result.enrollmentRequired },
+                {
+                  mfaRequired: true,
+                  enrollmentRequired: result.enrollmentRequired,
+                  viewId: result.viewId,
+                  serverTime: result.serverTime,
+                  expiresAt: result.expiresAt,
+                },
                 { 'Set-Cookie': [mfaCookie(result.challengeToken), cookie('', 0)] },
               );
             }
@@ -767,10 +773,13 @@ export function createApp(
                   ? 'This request could not be completed. Refresh the page and try again.'
                   : error.message,
             ...(error instanceof ApiError &&
-            error.status === 503 &&
-            ['FILE_SCAN_UNAVAILABLE', 'FILE_SCAN_TIMEOUT', 'ADMIN_AUTH_UNAVAILABLE'].includes(
-              error.details.publicCode,
-            )
+            [401, 503].includes(error.status) &&
+            [
+              'FILE_SCAN_UNAVAILABLE',
+              'FILE_SCAN_TIMEOUT',
+              'ADMIN_AUTH_UNAVAILABLE',
+              'ADMIN_MFA_RESTART',
+            ].includes(error.details.publicCode)
               ? { code: error.details.publicCode }
               : {}),
             ...(error instanceof ApiError &&

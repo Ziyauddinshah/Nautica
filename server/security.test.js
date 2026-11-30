@@ -206,3 +206,22 @@ test('database-outage email attempts are deduplicated across process-local sende
     });
   }
 });
+
+test('TOTP matches all SHA1 RFC timestamps and accepts digit grouping without widening the window', () => {
+  const secret = base32(Buffer.from('12345678901234567890'));
+  for (const [seconds, expected] of [
+    [59, '94287082'],
+    [1111111109, '07081804'],
+    [1111111111, '14050471'],
+    [1234567890, '89005924'],
+    [2000000000, '69279037'],
+    [20000000000, '65353130'],
+  ])
+    assert.equal(totp(secret, Math.floor(seconds / 30), 8), expected);
+  assert.equal(matchingStep(secret, '287 082', 59000), 1);
+  assert.equal(matchingStep(secret, ' 287\u00a0082 ', 59000), 1);
+  assert.equal(matchingStep(secret, '287 082', 59000, 1), null);
+  assert.equal(matchingStep(secret, '287082', 59000 + 90000), null);
+  assert.equal(matchingStep(secret, '287-082', 59000), null);
+  assert.equal(matchingStep(secret, '２８７０８２', 59000), null);
+});

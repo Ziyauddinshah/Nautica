@@ -1,5 +1,15 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'This admin sign-in expired, reached its attempt limit or changed in another tab. Start sign in again.':
+    'एडमिन साइन इन की अवधि या प्रयास सीमा पूरी हुई, या दूसरे टैब में बदल गया। फिर से साइन इन करें।',
+  'Scan the setup QR once. Codes change automatically every 30 seconds; use the matching Nautica entry in your authenticator.':
+    'सेटअप QR केवल एक बार स्कैन करें। कोड हर 30 सेकंड में अपने आप बदलते हैं; ऑथेंटिकेटर में इसी Nautica खाते का कोड डालें।',
+  'Use your existing Nautica authenticator entry. Wait for a fresh six digit code; do not scan a different setup QR.':
+    'ऑथेंटिकेटर में अपने मौजूदा Nautica खाते का उपयोग करें। नया छह अंकों का कोड आने दें; दूसरा सेटअप QR स्कैन न करें।',
+  'Server time at sign-in': 'साइन इन के समय सर्वर का समय',
+  'Compare this with your phone clock. Both devices must use automatic time.':
+    'इसे अपने फ़ोन की घड़ी से मिलाएँ। दोनों उपकरणों में स्वचालित समय चालू होना चाहिए।',
+
   'Admin sign-in is temporarily unavailable. Contact the system administrator.':
     'एडमिन साइन इन अभी उपलब्ध नहीं है। सिस्टम एडमिन से संपर्क करें।',
   'File safety checks': 'फ़ाइल सुरक्षा जाँच',

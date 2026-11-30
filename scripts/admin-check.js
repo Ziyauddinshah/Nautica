@@ -1,6 +1,11 @@
 /** @file Read-only admin MFA setup diagnostics; never prints keys, seeds or account identifiers. */
 import { connectMongo } from '../server/repositories/mongo-connection.js';
 import { secretBox } from '../server/security/totp.js';
+console.log(
+  'Server UTC time: ' +
+    new Date().toISOString() +
+    '. Compare with a trusted clock; this is not a time synchronization test.',
+);
 let connection;
 try {
   const box = secretBox(process.env.ADMIN_MFA_ENCRYPTION_KEY);

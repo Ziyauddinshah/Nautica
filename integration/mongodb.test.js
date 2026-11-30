@@ -3116,3 +3116,38 @@ test('private quarantine persists across replicas and only current admin scan re
       .findOne({ boatId: boat.id, action: 'file_scanned', scanStatus: 'clean' }),
   );
 });
+
+test('authenticator setup stays stable for a challenge and rejects a replaced browser view without consuming guesses', async () => {
+  const { a, b } = await fixture();
+  await a.setAdmin('view-admin', 'synthetic-secure-password');
+  const first = await a.loginAdmin('view-admin', 'synthetic-secure-password');
+  const setup = await a.mfa.setup(first.challengeToken),
+    again = await b.mfa.setup(first.challengeToken);
+  assert.equal(setup.secret, again.secret);
+  assert.equal(setup.uri, again.uri);
+  assert.equal(setup.viewId, first.viewId);
+  const uri = new URL(setup.uri);
+  assert.equal(uri.searchParams.get('secret'), setup.secret);
+  assert.equal(uri.searchParams.get('period'), '30');
+  assert.equal(uri.searchParams.get('algorithm'), 'SHA1');
+  const second = await b.loginAdmin('view-admin', 'synthetic-secure-password');
+  await b.mfa.setup(second.challengeToken);
+  await assert.rejects(
+    b.mfa.verify(second.challengeToken, { viewId: first.viewId, code: '123456' }),
+    (error) => error.status === 401 && error.details.publicCode === 'ADMIN_MFA_RESTART',
+  );
+  assert.equal(
+    (await a.c('admin_challenges').findOne({ _id: digest(second.challengeToken) })).attempts,
+    0,
+  );
+  const code = totp(setup.secret, Math.floor(Date.now() / 30000));
+  const verified = await b.mfa.verify(first.challengeToken, {
+    viewId: first.viewId,
+    code: code.slice(0, 3) + ' ' + code.slice(3),
+  });
+  assert.equal(await a.authenticateAdmin(verified.token), 'view-admin');
+  await assert.rejects(
+    a.mfa.verify(first.challengeToken, { code }),
+    (error) => error.status === 401 && error.details.publicCode === 'ADMIN_MFA_RESTART',
+  );
+});

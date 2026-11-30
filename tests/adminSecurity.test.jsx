@@ -210,3 +210,48 @@ test('admin availability errors show safe guidance without exposing server diagn
     'Something went wrong. Please try again later.',
   );
 });
+
+test('stale admin challenge clears setup and asks for a new sign-in without granting access', async () => {
+  const success = vi.fn();
+  let submitted;
+  vi.mocked(fetch).mockImplementation(async (path, options = {}) => {
+    if (path.endsWith('/login'))
+      return json({
+        mfaRequired: true,
+        enrollmentRequired: true,
+        viewId: 'synthetic-view',
+        serverTime: '2026-11-30T10:00:00.000Z',
+      });
+    if (path.endsWith('/setup'))
+      return json({
+        secret: 'PRIVATE_SETUP_KEY',
+        uri: 'otpauth://totp/Nautica:admin?secret=PRIVATE_SETUP_KEY',
+        viewId: 'synthetic-view',
+      });
+    submitted = JSON.parse(options.body);
+    return Response.json(
+      { code: 'ADMIN_MFA_RESTART', error: 'PRIVATE_INTERNAL_DIAGNOSTIC' },
+      { status: 401 },
+    );
+  });
+  render(<AdminSignIn onSuccess={success} />);
+  fireEvent.change(screen.getByLabelText('Admin username'), { target: { value: 'admin' } });
+  fireEvent.change(screen.getByLabelText('Admin password'), {
+    target: { value: 'synthetic-password' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in as admin' }));
+  const input = await screen.findByLabelText('Authenticator code');
+  expect(screen.getByText(/Server time at sign-in/)).toBeTruthy();
+  fireEvent.change(input, { target: { value: '123 456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Verify admin sign in' }));
+  await screen.findByText(
+    'This admin sign-in expired, reached its attempt limit or changed in another tab. Start sign in again.',
+  );
+  expect(submitted).toEqual({ code: '123 456', viewId: 'synthetic-view' });
+  expect(screen.getByLabelText('Admin password').value).toBe('');
+  expect(screen.queryByRole('img', { name: 'Authenticator setup QR code' })).toBeNull();
+  expect(screen.queryByText('PRIVATE_SETUP_KEY')).toBeNull();
+  expect(screen.queryByText('PRIVATE_INTERNAL_DIAGNOSTIC')).toBeNull();
+  expect(success).not.toHaveBeenCalled();
+  expect(localStorage.length).toBe(0);
+});
