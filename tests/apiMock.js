@@ -14,6 +14,8 @@ export function installApiMock() {
     new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
   const mock = vi.fn(async (path, options = {}) => {
     const url = new URL(path, 'http://localhost:3000');
+    if (url.pathname === '/api/owner/application')
+      return respond({ status: 'none', canRegister: false, canViewBookings: false });
     if (url.pathname === '/api/boats') return respond({ boats: N.boats });
     if (url.pathname === '/api/payments/config') return respond({ mode: 'demo', enabled: true });
     if (url.pathname === '/api/user/session') return respond({ user });

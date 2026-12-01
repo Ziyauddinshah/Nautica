@@ -191,8 +191,30 @@ export function createHttpApp({
                   boats: [],
                 },
           );
+        if (url.pathname === '/api/owner/application') {
+          const user = await services.authenticateUser(userToken(req));
+          if (!services.ownerAccess)
+            throw new ApiError(503, 'Boat owner access requires the online database.');
+          if (req.method === 'GET') return send(200, await services.ownerAccess.status(user.id));
+          if (req.method === 'POST') {
+            await throttle(req, 'owner-application', user.id);
+            return send(200, await services.ownerAccess.apply(user.id, await body()));
+          }
+        }
+        if (req.method === 'GET' && url.pathname === '/api/owner/bookings') {
+          const user = await services.authenticateUser(userToken(req));
+          if (!services.ownerAccess)
+            throw new ApiError(503, 'Boat owner access requires the online database.');
+          return send(
+            200,
+            await services.ownerAccess.bookings(user.id, Object.fromEntries(url.searchParams)),
+          );
+        }
         if (url.pathname.startsWith('/api/owner/verification')) {
           const user = await services.authenticateUser(userToken(req));
+          if (!services.ownerAccess)
+            throw new ApiError(503, 'Boat owner access requires the online database.');
+          await services.ownerAccess.requireApplicant(user.id);
           if (req.method === 'POST' && services.emailProof)
             await services.emailProof.require(user.id);
           return await verificationRequest({
@@ -208,6 +230,9 @@ export function createHttpApp({
         }
         if (url.pathname.startsWith('/api/owner/boats')) {
           const user = await services.authenticateUser(userToken(req));
+          if (!services.ownerAccess)
+            throw new ApiError(503, 'Boat owner access requires the online database.');
+          await services.ownerAccess.requireApplicant(user.id);
           if (
             await fleetRequest({
               req,

@@ -167,6 +167,8 @@ test('legacy local pass caches are never used as account ownership or exposed to
 test('failed history loads offer retry without presenting an empty account', async () => {
   let failed = true;
   vi.mocked(fetch).mockImplementation(async (path) => {
+    if (path === '/api/owner/application')
+      return json({ status: 'none', canRegister: false, canViewBookings: false });
     if (String(path).startsWith('/api/user/bookings'))
       return failed
         ? json({ error: 'History unavailable' }, 503)
@@ -182,5 +184,7 @@ test('failed history loads offer retry without presenting an empty account', asy
   expect(screen.queryByRole('alert')).toBeNull();
   const tab = screen.getByRole('tab', { name: 'Booking history' });
   expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tab.id);
-  expect(screen.getByRole('link', { name: 'Manage my boats' }).getAttribute('href')).toBe('/owner');
+  expect(screen.getByRole('link', { name: 'Become a boat owner' }).getAttribute('href')).toBe(
+    '/owner',
+  );
 });

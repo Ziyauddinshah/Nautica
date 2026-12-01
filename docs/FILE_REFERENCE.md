@@ -31,6 +31,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [FLEET_REGISTRATION.md](../FLEET_REGISTRATION.md) | Boat registration — India / Varanasi. |
 | [JOURNEY_LISTING_ACCESSIBILITY.md](../JOURNEY_LISTING_ACCESSIBILITY.md) | Journey shortcuts, cancellation preview and accessible boat listings. |
 | [LOCAL_SETUP.md](../LOCAL_SETUP.md) | Local testing. |
+| [OWNER_ACCESS.md](../OWNER_ACCESS.md) | Customer and boat-owner access. |
 | [OWNER_VERIFICATION.md](../OWNER_VERIFICATION.md) | Boat-owner email, mobile and optional identity verification. |
 | [README.md](../README.md) | Nautica — React, Node and shared MongoDB. |
 | [REFUND_POLICY.md](../REFUND_POLICY.md) | Cancellation policy and booking acceptance. |
@@ -180,6 +181,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/repositories/queries/journey-end-expression.js](../server/repositories/queries/journey-end-expression.js) | MongoDB expression for the same journey end instant as the pure domain model. |
 | [server/repositories/queries/notices.js](../server/repositories/queries/notices.js) | notices persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/operations.js](../server/repositories/queries/operations.js) | operations persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/owner-access.js](../server/repositories/queries/owner-access.js) | Owner application, ownership and approved-vessel booking queries. |
 | [server/repositories/queries/payment-attempts.js](../server/repositories/queries/payment-attempts.js) | paymentAttempts persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/payment-records.js](../server/repositories/queries/payment-records.js) | paymentRecords persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/refunds.js](../server/repositories/queries/refunds.js) | refunds persistence operations; only this tier constructs and executes MongoDB queries. |
@@ -205,6 +207,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/services/fleet.js](../server/services/fleet.js) | Boat ownership, document safety and approval workflows; repositories own database operations. |
 | [server/services/notices.js](../server/services/notices.js) | Sanitized customer/admin notifications for aftercare events. |
 | [server/services/operations.js](../server/services/operations.js) | Operational incident policies and delivery workflows; repositories own database operations. |
+| [server/services/owner-access.js](../server/services/owner-access.js) | Server-controlled owner capabilities derived from applications and independently approved boats. |
 | [server/services/owner-verification.js](../server/services/owner-verification.js) | Persistence, authorization and transactional state changes for owner identity and mobile verification workflows. |
 | [server/services/payment-attempts.js](../server/services/payment-attempts.js) | Checkout validation, held-seat and provider-confirmation workflows using persistence repositories. |
 | [server/services/payment-records.js](../server/services/payment-records.js) | Stores linked booking payment records and supports historical backfill. |
@@ -253,6 +256,8 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/HoldCountdown.jsx](../src/components/HoldCountdown.jsx) | Accessible countdown based on server hold duration; expiry never proves payment failure. |
 | [src/components/ListingPhotoUpload.jsx](../src/components/ListingPhotoUpload.jsx) | Owner photo upload with explicit public-sharing consent, separate from legal documents. |
 | [src/components/OperationsDashboard.jsx](../src/components/OperationsDashboard.jsx) | React operations dashboard view; authorization and authoritative state remain on the server. |
+| [src/components/OwnerBookings.jsx](../src/components/OwnerBookings.jsx) | Approved owners see only the minimum booking information needed for their own vessels. |
+| [src/components/OwnerPortal.jsx](../src/components/OwnerPortal.jsx) | One-account owner application gate; server capability checks remain authoritative. |
 | [src/components/OwnerVerification.jsx](../src/components/OwnerVerification.jsx) | React owner verification view; authorization and authoritative state remain on the server. |
 | [src/components/PaymentForm.jsx](../src/components/PaymentForm.jsx) | React payment form view; authorization and authoritative state remain on the server. |
 | [src/components/PaymentRecovery.jsx](../src/components/PaymentRecovery.jsx) | Read-only payment recovery: checks the owned attempt without creating another charge. |
@@ -312,6 +317,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/i18n.test.jsx](../tests/i18n.test.jsx) | Regression tests for i18n behavior using isolated fixtures. |
 | [tests/journeyHistory.test.jsx](../tests/journeyHistory.test.jsx) | Regression tests for journey history behavior using isolated fixtures. |
 | [tests/onboarding.test.jsx](../tests/onboarding.test.jsx) | Low-friction private drafts, selectable amenities and assisted registration UX. |
+| [tests/ownerAccess.test.jsx](../tests/ownerAccess.test.jsx) | Customer-to-owner application gates and role-aware navigation, without caching personal roles. |
 | [tests/ownerVerification.test.jsx](../tests/ownerVerification.test.jsx) | Regression tests for owner verification behavior using isolated fixtures. |
 | [tests/passwordReset.test.jsx](../tests/passwordReset.test.jsx) | Regression tests for password reset behavior using isolated fixtures. |
 | [tests/privacy.test.jsx](../tests/privacy.test.jsx) | Regression tests for privacy behavior using isolated fixtures. |

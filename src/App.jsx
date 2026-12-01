@@ -1,3 +1,4 @@
+import OwnerPortal, { OwnerAccessLink } from './components/OwnerPortal.jsx';
 import RefundPolicyPage, {
   PublicRefundPolicy,
   CompanyInformation,
@@ -191,13 +192,15 @@ export default function App({ resetToken = null, verificationToken = null }) {
   }
   if (window.location.pathname.replace(/\/$/, '') === '/refund-policy') return <RefundPolicyPage />;
   if (['/owner', '/admin/fleet'].includes(window.location.pathname.replace(/\/$/, '')))
-    return (
+    return window.location.pathname.startsWith('/admin') ? (
       <FleetPortal
         key={window.location.pathname.startsWith('/admin') ? 'admin' : user?.id || 'guest'}
         admin={window.location.pathname.startsWith('/admin')}
         user={user}
         onUser={setUser}
       />
+    ) : (
+      <OwnerPortal key={user?.id || 'guest'} user={user} onUser={setUser} />
     );
   if (window.location.pathname.replace(/\/$/, '') === '/admin/operations')
     return <OperationsDashboard />;
@@ -226,9 +229,7 @@ export default function App({ resetToken = null, verificationToken = null }) {
         <Brand />
         <span className="header-note">{t('LESS ORDINARY. MORE OPEN WATER.')}</span>
         <nav aria-label={t('Main navigation')}>
-          <a className="quiet" href="/owner">
-            {t('Register a boat')}
-          </a>
+          <OwnerAccessLink user={user} />
           {user ? (
             <a className="quiet account-link" href="/account">
               {t('My account')}
@@ -559,9 +560,7 @@ export default function App({ resetToken = null, verificationToken = null }) {
                       {t('Reset boat filters')}
                     </button>
                   ) : (
-                    <a className="outline" href="/owner">
-                      {t('Register or manage a boat')}
-                    </a>
+                    <OwnerAccessLink user={user} className="outline" />
                   )}
                 </div>
               </div>

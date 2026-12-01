@@ -1,3 +1,4 @@
+import { OwnerAccessLink } from './OwnerPortal.jsx';
 import DisplayPreferences from './DisplayPreferences.jsx';
 import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file React customer account view; authorization and authoritative state remain on the server. */
@@ -229,9 +230,7 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
               <a className="primary" href="/">
                 {t('Explore boats')}
               </a>
-              <a className="outline" href="/owner">
-                {t('Manage my boats')}
-              </a>
+              <OwnerAccessLink user={user} className="outline" />
             </div>
             <section className="account-profile" aria-label={t('Your profile')}>
               <div>

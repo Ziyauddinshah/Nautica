@@ -95,7 +95,7 @@ test('new history sections and empty states are available in Hindi', async () =>
   expect(screen.getByRole('tab', { name: 'पिछली बुकिंग' })).toBeTruthy();
 });
 test('account counts remain visible on security while history from another owner is never rendered', async () => {
-  vi.mocked(fetch).mockResolvedValue(
+  vi.mocked(fetch).mockImplementation(async () =>
     json({
       bookings: [record('PRIVATE_BOOKING', '2030-01-01')],
       counts,

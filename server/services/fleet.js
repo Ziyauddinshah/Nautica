@@ -53,6 +53,7 @@ export class BoatRegistry {
     });
     if (!boat || (actor.role !== 'admin' && boat.ownerId !== actor.id))
       throw new ApiError(404, 'Boat not found.');
+    if (actor.role !== 'admin') await this.repo.ownerAccess.requireApplicant(actor.id, session);
     return boat;
   }
   checkRevision(boat, revision) {
@@ -145,6 +146,7 @@ export class BoatRegistry {
       );
   }
   async create(actor, input) {
+    if (actor.role !== 'admin') await this.repo.ownerAccess.requireApplicant(actor.id);
     const quick = input.quick === true;
     if (quick && actor.role !== 'owner')
       throw new ApiError(400, 'Quick registration is for the signed-in owner.');
@@ -165,6 +167,7 @@ export class BoatRegistry {
       };
     try {
       return await this.repo.transaction(async (session) => {
+        if (actor.role !== 'admin') await this.repo.ownerAccess.requireApplicant(actor.id, session);
         if (actor.role === 'admin') {
           const owner =
             typeof input.ownerEmail === 'string'
@@ -216,6 +219,7 @@ export class BoatRegistry {
     }
   }
   async list(actor, query = {}) {
+    if (actor.role !== 'admin') await this.repo.ownerAccess.requireApplicant(actor.id);
     const offset = Number(query.offset || 0),
       limit = 50;
     if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000)

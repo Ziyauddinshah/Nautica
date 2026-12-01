@@ -1,3 +1,4 @@
+import { OwnerAccess } from './owner-access.js';
 import { overlappingSlots } from '../../src/domain/schedule.js';
 import { assertBookableDeparture } from '../domain/booking.js';
 import { policyConsent } from '../domain/policy-consent.js';
@@ -51,6 +52,7 @@ export class ApplicationService {
     this.cancellations = new Cancellations(this);
     this.reminders = new DocumentReminders(this);
     this.verification = new OwnerVerification(this);
+    this.ownerAccess = new OwnerAccess(this);
     this.fleet = new BoatRegistry(this);
   }
   async paymentStatus(key, user, now = Date.now()) {

@@ -29,7 +29,7 @@ const record = {
   ],
 };
 test('customer SMS acceptance is not described as delivered or confused with email status', async () => {
-  vi.mocked(fetch).mockResolvedValue(json({ bookings: [record], total: 1 }));
+  vi.mocked(fetch).mockImplementation(async () => json({ bookings: [record], total: 1 }));
   render(<CustomerAccount user={user} onUser={() => {}} currency="INR" onCurrency={() => {}} />);
   await screen.findByText(/Confirmation SMS:/);
   expect(screen.getByText(/Confirmation SMS:/).textContent).toContain('Accepted by gateway');

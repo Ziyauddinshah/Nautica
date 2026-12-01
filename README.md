@@ -1,5 +1,11 @@
 # Nautica — React, Node and shared MongoDB
 
+## Customer and boat-owner access
+
+One account can book trips and apply to become a boat owner. Applicants manage
+their own drafts; independent boat approval unlocks the owner dashboard and
+bookings for owned, approved boats. See [OWNER_ACCESS.md](OWNER_ACCESS.md).
+
 ## Three daily boat trips
 
 Each boat has trips at **11 AM–2 PM, 2 PM–5 PM and 5 PM–8 PM**, with separate

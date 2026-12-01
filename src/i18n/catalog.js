@@ -1,5 +1,36 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Become a boat owner': 'नाव मालिक बनने के लिए आवेदन करें',
+  'Owner dashboard': 'नाव मालिक डैशबोर्ड',
+  'My owner application': 'मेरा नाव मालिक आवेदन',
+  'Boat owner access': 'नाव मालिक प्रवेश',
+  'Checking owner access…': 'नाव मालिक की अनुमति जाँची जा रही है…',
+  'Owner access is unavailable. Try again.': 'नाव मालिक प्रवेश उपलब्ध नहीं है। फिर प्रयास करें।',
+  'Keep your customer account. Apply here to register your own boat; you can continue booking trips as a customer.':
+    'अपना ग्राहक खाता बनाए रखें। अपनी नाव पंजीकृत करने के लिए यहाँ आवेदन करें; ग्राहक के रूप में यात्राएँ बुक करना जारी रख सकते हैं।',
+  'Start an owner application and save your boat details.':
+    'नाव मालिक आवेदन शुरू करें और नाव का विवरण सहेजें।',
+  'Verify email and mobile, and provide documents for review.':
+    'ईमेल और मोबाइल सत्यापित करें और समीक्षा के लिए दस्तावेज़ दें।',
+  'Admin approval of a boat unlocks the owner dashboard and bookings for your approved boats.':
+    'एडमिन द्वारा नाव की स्वीकृति के बाद मालिक डैशबोर्ड और आपकी स्वीकृत नावों की बुकिंग उपलब्ध होंगी।',
+  'I am authorized to register this boat and understand that operating requires document checks and admin approval.':
+    'मैं इस नाव का पंजीकरण करने के लिए अधिकृत हूँ और समझता/समझती हूँ कि संचालन के लिए दस्तावेज़ जाँच और एडमिन स्वीकृति आवश्यक है।',
+  'Start owner application': 'नाव मालिक आवेदन शुरू करें',
+  'Submitting…': 'जमा किया जा रहा है…',
+  'Owner application in progress. You can save drafts; admin approval is required before your boats can accept bookings.':
+    'नाव मालिक आवेदन प्रक्रिया में है। आप ड्राफ्ट सहेज सकते हैं; बुकिंग स्वीकार करने से पहले एडमिन की स्वीकृति आवश्यक है।',
+  'Bookings for my approved boats': 'मेरी स्वीकृत नावों की बुकिंग',
+  'Passenger contact information is provided only to operate the booked journey. Do not use it for marketing.':
+    'यात्री संपर्क जानकारी केवल बुक की गई यात्रा के संचालन के लिए दी गई है। इसका प्रचार के लिए उपयोग न करें।',
+  'No bookings for your approved boats yet.': 'आपकी स्वीकृत नावों की अभी कोई बुकिंग नहीं है।',
+  'Apply to become a boat owner before registering a boat.':
+    'नाव पंजीकृत करने से पहले नाव मालिक बनने के लिए आवेदन करें।',
+  'Accept the boat-owner responsibilities to apply.':
+    'आवेदन के लिए नाव मालिक की जिम्मेदारियाँ स्वीकार करें।',
+  'An approved boat is required to view owner bookings.':
+    'मालिक की बुकिंग देखने के लिए स्वीकृत नाव आवश्यक है।',
+
   'Seat reservations · 3 hours · Captain included': 'सीट आरक्षण · 3 घंटे · कप्तान शामिल',
   'per group trip · 3 hours': 'प्रति समूह यात्रा · 3 घंटे',
   'Trip 1 · 11:00 AM–2:00 PM': 'यात्रा 1 · सुबह 11:00–दोपहर 2:00',

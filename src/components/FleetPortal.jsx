@@ -1,3 +1,4 @@
+import OwnerBookings from './OwnerBookings.jsx';
 import AmenityPicker from './AmenityPicker.jsx';
 import QuickBoatForm from './QuickBoatForm.jsx';
 import RegistrationAssistance from './RegistrationAssistance.jsx';
@@ -40,7 +41,7 @@ const blank = {
   captainIncluded: true,
   amenities: [],
 };
-export default function FleetPortal({ admin = false, user, onUser }) {
+export default function FleetPortal({ admin = false, user, onUser, ownerAccess }) {
   const workLock = useRef(false);
   const linkedBoat = useRef(admin ? new URLSearchParams(window.location.search).get('boat') : null);
   const errorRef = useRef(null);
@@ -243,7 +244,23 @@ export default function FleetPortal({ admin = false, user, onUser }) {
       </header>
       <main className="fleet-portal">
         {!admin && <EmailVerificationNotice user={user} onUser={onUser} />}
-        <h1>{t(admin ? 'Fleet review' : 'Register a boat')}</h1>
+        <h1>
+          {t(
+            admin
+              ? 'Fleet review'
+              : ownerAccess?.status === 'approved'
+                ? 'Owner dashboard'
+                : 'My owner application',
+          )}
+        </h1>
+        {!admin && ownerAccess?.status === 'applicant' && (
+          <p className="demo-note">
+            {t(
+              'Owner application in progress. You can save drafts; admin approval is required before your boats can accept bookings.',
+            )}
+          </p>
+        )}
+        {!admin && ownerAccess?.canViewBookings && <OwnerBookings />}
         <p>
           {t(
             'India / Varanasi. Only approved vessels with valid documents can accept new bookings.',
