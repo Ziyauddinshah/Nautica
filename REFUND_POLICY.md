@@ -71,3 +71,34 @@ Run `npm test` and `npm run test:mongodb` when modifying consent, reservation,
 payment confirmation or policy rules. Tests cover missing/stale/forged consent,
 policy changes, bilingual rendering, retries and evidence consistency across
 replicas and hosted-payment callbacks.
+
+## Cancellation and refund emails
+
+The existing Gmail SMTP outbox now sends distinct messages for each event:
+
+1. On a valid cancellation request, the customer gets **Cancellation request
+   received**. The admin at the server-configured `SMTP_ADMIN_TO` address gets
+   **Cancellation request requires review**, including the supplied reason.
+2. On admin approval, the customer and admin get **Cancellation confirmed**.
+   The message explicitly separates ticket cancellation from money returned.
+3. Refund progress or attention notices do not claim completion. Only a
+   provider-confirmed processed refund triggers **Refund confirmed**, with amount,
+   refund reference and bank reference when supplied by the provider. Bank credit
+   time can still vary. The admin also receives the refund update.
+
+Rejected and withdrawn requests have their own messages. Demo cancellations get
+an additional **Demo refund recorded** email, explicitly stating no real money
+was returned. The customer’s saved English/Hindi booking language is used.
+Messages include booking reference, boat, trip date, time and seats, without
+card numbers, credentials or private provider errors. HTML fields are escaped.
+
+Notice jobs are inserted transactionally with each state change and have stable
+booking/event/audience keys. Replayed requests, approval retries and provider
+callbacks do not create fresh copies of the same event. The existing shared SMTP
+worker, fenced leases and bounded retry rules still apply; SMTP acceptance is not
+a guarantee of inbox delivery. Existing pending notices retain their stored text.
+
+Sending requires the existing server-only SMTP configuration, an active worker
+and the customer's verified email. No new email provider or client-side SMTP
+credentials are needed. Admin cancellation/refund decisions and provider evidence
+remain authoritative; an email cannot itself change a booking or refund status.

@@ -1,5 +1,31 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Cancellation request requires review': 'रद्दीकरण अनुरोध की समीक्षा आवश्यक है',
+  'Cancellation request received': 'रद्दीकरण अनुरोध प्राप्त हुआ',
+  'Cancellation confirmed': 'रद्दीकरण की पुष्टि हुई',
+  'Cancellation request declined': 'रद्दीकरण अनुरोध अस्वीकृत हुआ',
+  'Refund confirmed': 'धनवापसी की पुष्टि हुई',
+  'Review decision': 'समीक्षा का निर्णय',
+  'Bank reference': 'बैंक संदर्भ',
+  'A customer has requested cancellation. Review the request in the admin refund queue. The booking is not cancelled and no refund has been completed by this request.':
+    'एक ग्राहक ने रद्दीकरण का अनुरोध किया है। एडमिन धनवापसी सूची में अनुरोध की समीक्षा करें। इस अनुरोध से बुकिंग रद्द नहीं हुई है और धनवापसी पूरी नहीं हुई है।',
+  'We received your cancellation request. This is an acknowledgement, not a cancellation confirmation. Boarding is paused while the request awaits review. We will email you the decision. Check My account for the latest status.':
+    'आपका रद्दीकरण अनुरोध प्राप्त हुआ है। यह अनुरोध की पावती है, रद्दीकरण की पुष्टि नहीं। समीक्षा लंबित रहने तक बोर्डिंग रुकी है। निर्णय की सूचना ईमेल से भेजी जाएगी। नवीनतम स्थिति के लिए मेरा खाता देखें।',
+  'The booking is cancelled and the ticket cannot be used for boarding. This was a demo payment; no real money was charged or refunded.':
+    'बुकिंग रद्द हो गई है और टिकट से बोर्डिंग नहीं की जा सकती। यह डेमो भुगतान था; वास्तविक राशि न तो काटी गई और न वापस की गई।',
+  'The booking is cancelled and the ticket cannot be used for boarding. The refund is awaiting review or processing; cancellation confirmation does not mean money has been returned. A separate email will confirm the refund after provider confirmation.':
+    'बुकिंग रद्द हो गई है और टिकट से बोर्डिंग नहीं की जा सकती। धनवापसी की समीक्षा या प्रक्रिया बाकी है; रद्दीकरण की पुष्टि का अर्थ राशि वापस मिलना नहीं है। प्रदाता की पुष्टि के बाद धनवापसी की सूचना अलग ईमेल से भेजी जाएगी।',
+  'The cancellation request was declined. The booking remains confirmed and no refund was approved for this request. Check My account for the review decision and current journey details.':
+    'रद्दीकरण अनुरोध अस्वीकार कर दिया गया है। बुकिंग की पुष्टि बनी हुई है और इस अनुरोध की धनवापसी स्वीकृत नहीं हुई है। समीक्षा का निर्णय और वर्तमान यात्रा विवरण मेरा खाता में देखें।',
+  'The cancellation request was withdrawn. The booking remains confirmed. Check My account for the latest journey details.':
+    'रद्दीकरण अनुरोध वापस ले लिया गया है। बुकिंग की पुष्टि बनी हुई है। नवीनतम यात्रा विवरण मेरा खाता में देखें।',
+  'The payment provider has confirmed the refund to the original payment method. Bank credit times may vary. Keep the refund reference and check My account for the latest payment status.':
+    'भुगतान प्रदाता ने मूल भुगतान विधि में धनवापसी की पुष्टि कर दी है। बैंक में राशि आने का समय अलग हो सकता है। धनवापसी संदर्भ सुरक्षित रखें और नवीनतम भुगतान स्थिति मेरा खाता में देखें।',
+  'A demo refund has been recorded. This was a simulated payment; no real money was charged or returned.':
+    'डेमो धनवापसी दर्ज कर दी गई है। यह सिमुलेटेड भुगतान था; कोई वास्तविक राशि काटी या वापस नहीं की गई।',
+  'The refund has not been confirmed as completed. Check My account for the latest refund status. No further payment is needed to receive a refund.':
+    'धनवापसी पूरी होने की पुष्टि अभी नहीं हुई है। नवीनतम धनवापसी स्थिति मेरा खाता में देखें। धनवापसी प्राप्त करने के लिए कोई अतिरिक्त भुगतान आवश्यक नहीं है।',
+
   'Admin work queues': 'एडमिन कार्य सूचियाँ',
   'New bookings': 'नई बुकिंग',
   'Created in the last 24 hours': 'पिछले 24 घंटों में बनाई गई बुकिंग',

@@ -1599,6 +1599,17 @@ test('demo cancellation records a simulated refund and never makes a provider re
   assert.deepEqual((await a.availability(input)).bookedSeats, []);
   assert.equal((await a.userBooking(user.id, pass.id)).payment.status, 'demo_refunded');
   assert.equal((await a.c('refunds').findOne({})).status, 'simulated');
+  const notices = await a
+    .c('outbox')
+    .find({ bookingId: pass.id, event: 'refund-1-simulated' })
+    .toArray();
+  assert.equal(notices.length, 2);
+  assert.ok(
+    notices.every(
+      (job) =>
+        job.notice.heading === 'Demo refund recorded' && job.notice.body.includes('no real money'),
+    ),
+  );
 });
 test('unbooked captured payments can be refunded without creating a journey or accepting late callbacks', async () => {
   const { a, b } = await fixture(),
@@ -3706,4 +3717,96 @@ test('admin queues use whole-database counts, isolate real receipts and paginate
     .c('bookings')
     .updateOne({ _id: pass.id }, { $set: { createdAt: '2020-01-01T00:00:00Z' } });
   assert.equal((await b.adminBookings({ view: 'new' })).total, 0);
+});
+
+test('cancellation request, approval and provider-confirmed refund deliver distinct durable emails to customer and admin', async () => {
+  const { a, b, user, pass } = await paidAftercare();
+  const sent = [],
+    config = {
+      enabled: true,
+      configured: true,
+      user: 'sender@example.test',
+      adminTo: 'admin@example.test',
+      siteOrigin: 'https://example.test',
+    };
+  const transport = {
+    async sendMail(message) {
+      sent.push(message);
+      return { accepted: [message.to.address] };
+    },
+  };
+  const emailA = createSharedEmailService(new MongoOutboxStore(a), { config, transport });
+  const emailB = createSharedEmailService(new MongoOutboxStore(b), { config, transport });
+  const drain = () => Promise.all([emailA.drain(), emailB.drain()]);
+  await drain();
+  sent.length = 0;
+  const input = { reason: 'Travel plans changed; please cancel.', acceptPolicy: true };
+  const [request] = await Promise.all([
+    a.cancellations.request(pass.id, user, input),
+    b.cancellations.request(pass.id, user, input),
+  ]);
+  await drain();
+  assert.equal(sent.length, 2);
+  assert.ok(
+    sent.some(
+      (message) =>
+        message.to.address === user.email &&
+        message.subject.startsWith('Cancellation request received'),
+    ),
+  );
+  assert.ok(
+    sent.some(
+      (message) =>
+        message.to.address === config.adminTo &&
+        message.subject.startsWith('Cancellation request requires review') &&
+        message.text.includes(input.reason),
+    ),
+  );
+  const action = {
+    action: 'approve',
+    revision: request.revision,
+    reason: 'Cancellation and full refund approved.',
+  };
+  await Promise.all([
+    a.cancellations.decide(pass.id, 'reviewer', action),
+    b.cancellations.decide(pass.id, 'reviewer', action),
+  ]);
+  await drain();
+  assert.equal(
+    sent.filter((message) => message.subject.startsWith('Cancellation confirmed')).length,
+    2,
+  );
+  assert.ok(
+    sent.some(
+      (message) =>
+        message.to.address === user.email &&
+        message.subject.startsWith('Cancellation confirmed') &&
+        message.text.includes('does not mean money has been returned'),
+    ),
+  );
+  assert.equal(sent.filter((message) => message.subject.startsWith('Refund confirmed')).length, 0);
+  const fake = refundGateway(),
+    worker = new Refunds(a, fake.gateway);
+  await worker.drain();
+  await drain();
+  assert.equal(sent.filter((message) => message.subject.startsWith('Refund confirmed')).length, 0);
+  fake.rows[0].status = 'processed';
+  fake.rows[0].acquirer_data = { arn: 'BANK_REFERENCE_TEST' };
+  const refund = await a.c('refunds').findOne({ bookingId: pass.id });
+  await worker.reconcile(refund._id, 'reviewer');
+  await drain();
+  const confirmed = sent.filter((message) => message.subject.startsWith('Refund confirmed'));
+  assert.equal(confirmed.length, 2);
+  assert.ok(
+    confirmed.some(
+      (message) =>
+        message.to.address === user.email &&
+        message.text.includes('BANK_REFERENCE_TEST') &&
+        message.text.includes(fake.rows[0].id),
+    ),
+  );
+  await worker.reconcile(refund._id, 'reviewer');
+  await drain();
+  assert.equal(sent.filter((message) => message.subject.startsWith('Refund confirmed')).length, 2);
+  assert.equal(new Set(sent.map((message) => message.messageId)).size, sent.length);
 });

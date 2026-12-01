@@ -170,3 +170,33 @@ test('aftercare worker shares an in-flight run and stops before starting more wo
     ok: true,
   });
 });
+
+test('cancellation and refund emails have stage-specific English and Hindi wording', async () => {
+  const { bookingNoticeDetails } = await import('./services/notices.js');
+  const record = { refund: { status: 'queued' } };
+  const customer = bookingNoticeDetails(record, 'cancel-request-1', 'customer');
+  const admin = bookingNoticeDetails(record, 'cancel-request-1', 'admin');
+  assert.equal(customer.heading, 'Cancellation request received');
+  assert.equal(admin.heading, 'Cancellation request requires review');
+  assert.match(customer.body, /not a cancellation confirmation/);
+  const cancellation = bookingNoticeDetails(record, 'cancel-approved', 'customer');
+  assert.match(cancellation.body, /does not mean money has been returned/);
+  const pending = bookingNoticeDetails(record, 'refund-1-pending', 'customer', 'Refund processing');
+  assert.notEqual(pending.heading, 'Refund confirmed');
+  record.refund.status = 'processed';
+  const confirmed = bookingNoticeDetails(record, 'refund-1-processed', 'customer');
+  assert.equal(confirmed.heading, 'Refund confirmed');
+  const message = noticeMessage(
+    { ...confirmed, reference: 'NTC-TEST', language: 'hi' },
+    { user: 'sender@example.test' },
+    'customer@example.test',
+    '<test@example.test>',
+  );
+  assert.match(message.subject, /धनवापसी की पुष्टि हुई/);
+  assert.ok(!message.text.includes('The payment provider'));
+  record.refund.status = 'simulated';
+  assert.match(
+    bookingNoticeDetails(record, 'refund-1-simulated', 'customer').body,
+    /no real money/,
+  );
+});

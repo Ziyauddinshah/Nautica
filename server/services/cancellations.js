@@ -255,6 +255,15 @@ export class Cancellations {
         reason: text,
       });
       await bookingNotice(this.repo, record, 'cancel-approved', 'Booking cancelled', session);
+      if (refund.status === 'simulated')
+        await bookingNotice(
+          this.repo,
+          record,
+          'refund-' + refund.generation + '-simulated',
+          'Demo refund recorded',
+          session,
+          { channels: ['email'] },
+        );
       return cancellationInfo(record);
     });
   }
