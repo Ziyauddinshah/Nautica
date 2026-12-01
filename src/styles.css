@@ -2885,3 +2885,51 @@ body {
 .dialog-top .display-preferences {
   max-width: 100%;
 }
+
+.scan-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.scan-status-clean {
+  color: #17613a;
+  background: var(--success-bg);
+}
+:root[data-theme='dark'] .scan-status-clean {
+  color: #93e8b8;
+}
+.scan-status-rejected {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+.scan-status-pending {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+.document-review-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.5rem;
+}
+.approval-notice {
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 1rem;
+  color: #17613a;
+  background: var(--success-bg);
+}
+:root[data-theme='dark'] .approval-notice {
+  color: #93e8b8;
+}
+@media print {
+  :root[data-theme] .scan-status-clean,
+  :root[data-theme] .approval-notice {
+    color: #17613a;
+  }
+}

@@ -660,8 +660,10 @@ export function createHttpApp({
               throttle,
               language,
             }))
-          )
+          ) {
+            if (req.method === 'POST') emailService?.kick();
             return;
+          }
           const cancel = url.pathname.match(
             /^\/api\/admin\/bookings\/(NTC-[A-F0-9]{12})\/cancellation$/,
           );

@@ -3244,3 +3244,109 @@ test('backend entry point signals readiness only after binding and serves API ro
     }
   }
 });
+
+test('concurrent boat approvals enqueue exactly one email per owner/admin and email workers deliver them once', async () => {
+  const { a, b } = await fixture(),
+    user = (await a.registerUser(account())).user,
+    actor = { role: 'owner', id: user.id },
+    reviewer = { role: 'admin', id: 'approval-reviewer' };
+  a.smsEnabled = true;
+  a.smsAdminEnabled = true;
+  let boat = await documented(a, actor);
+  boat = await a.fleet.submit(boat.id, actor, { revision: boat.revision, declaration: true });
+  await assert.rejects(
+    a.fleet.review(boat.id, reviewer, { ...fleetReview, checks: {}, revision: boat.revision }),
+    { status: 400 },
+  );
+  assert.equal(await a.c('outbox').countDocuments({ event: 'boat_approved' }), 0);
+  const attempts = await Promise.allSettled([
+    a.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision }),
+    b.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision }),
+  ]);
+  assert.equal(attempts.filter((result) => result.status === 'fulfilled').length, 1);
+  const jobs = await b.c('outbox').find({ event: 'boat_approved', boatId: boat.id }).toArray();
+  assert.equal(jobs.length, 2);
+  assert.equal(jobs.find((job) => job.audience === 'owner').recipientUserId, user.id);
+  assert.equal(await a.c('sms_outbox').countDocuments({ event: 'boat_approved' }), 0);
+  assert.ok(
+    jobs.every((job) => !JSON.stringify(job.notice).includes(boat.documents.registration.number)),
+  );
+  const delivered = [],
+    config = { configured: true, user: 'sender@example.test', adminTo: 'admin@example.test' },
+    transport = {
+      async sendMail(message) {
+        delivered.push(message);
+        return { accepted: [message.to.address] };
+      },
+    };
+  const first = createSharedEmailService(new MongoOutboxStore(a), { config, transport }),
+    second = createSharedEmailService(new MongoOutboxStore(b), { config, transport });
+  try {
+    await Promise.all([first.drain(), second.drain()]);
+    await first.drain();
+    assert.equal(delivered.length, 2);
+    assert.deepEqual(
+      delivered.map((message) => message.to.address).sort(),
+      [user.email, 'admin@example.test'].sort(),
+    );
+    assert.ok(delivered.every((message) => message.subject.includes('Boat registration approved')));
+    assert.ok(
+      delivered.every((message) => !message.text.includes(boat.documents.registration.number)),
+    );
+    assert.equal(await b.c('outbox').countDocuments({ event: 'boat_approved', status: 'sent' }), 2);
+  } finally {
+    await first.stop();
+    await second.stop();
+  }
+});
+
+test('approval and its email jobs roll back together; suspended approvals are suppressed before sending', async () => {
+  const { a } = await fixture(),
+    user = (await a.registerUser(account())).user,
+    actor = { role: 'owner', id: user.id },
+    reviewer = { role: 'admin', id: 'approval-reviewer' };
+  let boat = await documented(a, actor);
+  boat = await a.fleet.submit(boat.id, actor, { revision: boat.revision, declaration: true });
+  const { NoticeRepository } = await import('../server/repositories/queries/notices.js');
+  const real = new NoticeRepository(a.database);
+  a.repositories.notices = {
+    async enqueueNoticeOutboxUpdateOne(input) {
+      if (input.target.audience === 'admin') throw new Error('Synthetic outbox failure');
+      return real.enqueueNoticeOutboxUpdateOne(input);
+    },
+  };
+  await assert.rejects(
+    a.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision }),
+    /Synthetic outbox failure/,
+  );
+  assert.equal((await a.fleet.detail(boat.id, actor)).status, 'pending');
+  assert.equal(await a.c('outbox').countDocuments({ event: 'boat_approved' }), 0);
+  assert.equal(await a.c('boat_audit').countDocuments({ boatId: boat.id, action: 'approve' }), 0);
+  delete a.repositories.notices;
+  boat = await a.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision });
+  boat = await a.fleet.review(boat.id, reviewer, {
+    action: 'suspend',
+    notes: 'Suspended pending additional safety inspection.',
+    revision: boat.revision,
+  });
+  const messages = [],
+    worker = createSharedEmailService(new MongoOutboxStore(a), {
+      config: { configured: true, user: 'sender@example.test', adminTo: 'admin@example.test' },
+      transport: {
+        async sendMail(message) {
+          messages.push(message);
+          return { accepted: [message.to.address] };
+        },
+      },
+    });
+  try {
+    await worker.drain();
+    assert.equal(messages.length, 0);
+    assert.equal(
+      await a.c('outbox').countDocuments({ event: 'boat_approved', status: 'suppressed' }),
+      2,
+    );
+  } finally {
+    await worker.stop();
+  }
+});

@@ -1,3 +1,4 @@
+import ScanStatus from './ScanStatus.jsx';
 import BoatPublicationStatus from './BoatPublicationStatus.jsx';
 import DisplayPreferences from './DisplayPreferences.jsx';
 import { readUpload, uploadRequest } from '../lib/upload.js';
@@ -58,6 +59,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
     [creating, setCreating] = useState(false),
     [error, setError] = useState(''),
     [uploadNotice, setUploadNotice] = useState(''),
+    [reviewNotice, setReviewNotice] = useState(''),
     [busy, setBusy] = useState(false),
     [notes, setNotes] = useState(''),
     [checks, setChecks] = useState({}),
@@ -119,6 +121,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
     setBusy(true);
     setError('');
     setUploadNotice('');
+    setReviewNotice('');
     try {
       await work();
     } catch (e) {
@@ -150,6 +153,8 @@ export default function FleetPortal({ admin = false, user, onUser }) {
       ? await uploadRequest(path, payload)
       : await request(path, { method: 'POST', body: payload });
     setBoat(result.boat);
+    if (action === 'review' && body.action === 'approve')
+      setReviewNotice('Boat approved. Confirmation emails queued for the owner and admin.');
     setDetails(result.boat.details);
     setBoats((previous) =>
       previous.map((item) => (item.id === result.boat.id ? result.boat : item)),
@@ -204,6 +209,11 @@ export default function FleetPortal({ admin = false, user, onUser }) {
             'This platform checklist requires authority verification. Uploading documents does not grant legal permission to operate.',
           )}
         </p>
+        {reviewNotice && (
+          <p className="approval-notice" role="status">
+            {t(reviewNotice)}
+          </p>
+        )}
         {error && (
           <p role="alert" ref={errorRef} tabIndex={-1}>
             {t(error)}
@@ -644,7 +654,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                           </p>
                           {boat.photoScanStatus && (
                             <p>
-                              {t('Boat photo')}: {t(boat.photoScanStatus)}{' '}
+                              {t('Boat photo')}: <ScanStatus status={boat.photoScanStatus} />{' '}
                               {admin && (
                                 <button
                                   type="button"
@@ -666,7 +676,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                                   boatDocumentTypes.find((type) => type.id === doc.category)
                                     ?.label || doc.category,
                                 )}
-                                : {t(doc.scanStatus || 'quarantined')}{' '}
+                                : <ScanStatus status={doc.scanStatus} />{' '}
                                 <button
                                   type="button"
                                   disabled={busy}
@@ -680,6 +690,35 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                                 </button>
                               </p>
                             ))}
+                          {admin && (
+                            <>
+                              <button
+                                type="button"
+                                className="primary"
+                                disabled={
+                                  busy ||
+                                  ![
+                                    ...Object.values(boat.documents || {}),
+                                    ...Object.values(boat.pendingDocuments || {}),
+                                  ].some((doc) => doc.scanStatus === 'clean')
+                                }
+                                onClick={() => {
+                                  const panel = document.getElementById(
+                                    'admin-documents-' + boat.id,
+                                  );
+                                  panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                  panel?.focus({ preventScroll: true });
+                                }}
+                              >
+                                {t('Review documents manually')}
+                              </button>
+                              <p>
+                                {t(
+                                  'Clean files are ready for manual review. Confirm the document details and complete the authority checklist before approval.',
+                                )}
+                              </p>
+                            </>
+                          )}
                           {busy && <p role="status">{t('Processing file or boat changes…')}</p>}
                         </section>
                         {admin && <AdminBoatDocuments boat={boat} />}
@@ -954,6 +993,11 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                               }}
                             >
                               <h3>{t('Authority verification')}</h3>
+                              <p>
+                                {t(
+                                  'Complete every review check and enter review notes before approving. Approval emails will be queued for the owner and admin.',
+                                )}
+                              </p>
                               {boat.status === 'pending' &&
                                 fleetChecks.map(([key, label]) => (
                                   <label className="fleet-check" key={key}>
@@ -984,10 +1028,12 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                                 disabled={
                                   busy ||
                                   (boat.status === 'pending' &&
-                                    (registrationDocumentIssues({
-                                      ...boat,
-                                      requiresCleanScan: true,
-                                    }).length > 0 ||
+                                    (notes.trim().length < 10 ||
+                                      fleetChecks.some(([key]) => !checks[key]) ||
+                                      registrationDocumentIssues({
+                                        ...boat,
+                                        requiresCleanScan: true,
+                                      }).length > 0 ||
                                       (boat.photoScanStatus && boat.photoScanStatus !== 'clean')))
                                 }
                                 className="primary"

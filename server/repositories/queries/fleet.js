@@ -2,6 +2,13 @@ import { randomUUID } from 'node:crypto';
 /** @file fleet persistence operations; only this tier constructs and executes MongoDB queries. */
 import { MongoQueryRepository } from './base.js';
 export class FleetRepository extends MongoQueryRepository {
+  approvalOwner({ ownerId, session }) {
+    return this.collection('users').findOne(
+      { _id: ownerId },
+      { session, projection: { _id: 1, email: 1 } },
+    );
+  }
+
   auditBoatAuditInsertOne({ boat, actor, action, extra, session, actorReference }) {
     return this.collection('boat_audit').insertOne(
       {

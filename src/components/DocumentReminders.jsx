@@ -76,6 +76,9 @@ export default function DocumentReminders({ boatId, revision, admin = false }) {
       <ul>
         {data.notifications.map((notice, index) => (
           <li key={index}>
+            {notice.event === 'boat_approved' && (
+              <strong>{t('Boat registration approved')} · </strong>
+            )}
             {t(notice.audience)} · {t(notice.channel)} ·{' '}
             {t(
               notice.status === 'suppressed'

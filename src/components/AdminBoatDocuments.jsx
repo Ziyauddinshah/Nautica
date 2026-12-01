@@ -1,3 +1,4 @@
+import ScanStatus from './ScanStatus.jsx';
 /** @file Admin document inventory for manual review; file access remains enforced by the server. */
 import { boatDocumentTypes } from '../domain/fleet.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -26,7 +27,7 @@ export default function AdminBoatDocuments({ boat }) {
                   }).format(document.size / 1024) + ' KB'
                 : null,
             ],
-            ['Safety scan status', t(document.scanStatus || 'quarantined')],
+            ['Safety scan status', <ScanStatus status={document.scanStatus} />],
             ['Last safety scan', document.scannedAt],
           ].map(([label, text]) => (
             <div key={label}>
@@ -36,8 +37,11 @@ export default function AdminBoatDocuments({ boat }) {
           ))}
         </dl>
         {document.scanStatus === 'clean' ? (
-          <a href={`/api/admin/fleet/${boat.id}/documents/${document.id}`}>
-            {t('Download for manual review')}
+          <a
+            className="outline document-review-link"
+            href={`/api/admin/fleet/${boat.id}/documents/${document.id}`}
+          >
+            {t('Review document manually')}
           </a>
         ) : (
           <p>
@@ -48,7 +52,12 @@ export default function AdminBoatDocuments({ boat }) {
     );
   }
   return (
-    <section className="aftercare-panel" aria-label={t('All boat documents')}>
+    <section
+      className="aftercare-panel"
+      id={'admin-documents-' + boat.id}
+      tabIndex={-1}
+      aria-label={t('All boat documents')}
+    >
       <h3>{t('All boat documents')}</h3>
       <p>
         {t(

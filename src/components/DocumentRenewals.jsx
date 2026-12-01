@@ -1,3 +1,4 @@
+import ScanStatus from './ScanStatus.jsx';
 /** @file React document renewals view; authorization and authoritative state remain on the server. */
 import { useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -53,7 +54,7 @@ export default function DocumentRenewals({ boat, admin, onChanged }) {
                 {doc.scanStatus === 'clean' ? (
                   <a href={base + '/documents/' + doc.id}>{t('Download')}</a>
                 ) : (
-                  t(doc.scanStatus || 'quarantined')
+                  <ScanStatus status={doc.scanStatus} />
                 )}
               </li>
             ))}

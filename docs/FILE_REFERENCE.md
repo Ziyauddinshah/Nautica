@@ -250,6 +250,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/QrCode.jsx](../src/components/QrCode.jsx) | React qr code view; authorization and authoritative state remain on the server. |
 | [src/components/RefundAdministration.jsx](../src/components/RefundAdministration.jsx) | React refund administration view; authorization and authoritative state remain on the server. |
 | [src/components/ResetPassword.jsx](../src/components/ResetPassword.jsx) | React reset password view; authorization and authoritative state remain on the server. |
+| [src/components/ScanStatus.jsx](../src/components/ScanStatus.jsx) | Safety scan state uses text and symbols as well as theme-aware colors. |
 | [src/components/SeatMap.jsx](../src/components/SeatMap.jsx) | React seat map view; authorization and authoritative state remain on the server. |
 | [src/components/TripSummary.jsx](../src/components/TripSummary.jsx) | React trip summary view; authorization and authoritative state remain on the server. |
 | [src/components/UpcomingJourney.jsx](../src/components/UpcomingJourney.jsx) | Nearest owned journey shortcut with pier directions and current boarding-pass access. |

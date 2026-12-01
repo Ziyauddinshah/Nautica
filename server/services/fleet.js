@@ -583,6 +583,37 @@ export class BoatRegistry {
       await this.audit(boat, actor, input.action, session, {
         notes: input.notes.trim(),
       });
+      if (input.action === 'approve') {
+        const owner = await this.persistence.approvalOwner({ ownerId: boat.ownerId, session });
+        if (!owner?.email)
+          throw new ApiError(409, 'The boat owner account is unavailable. Reload boat details.');
+        await enqueueNotice(
+          this.repo,
+          {
+            id: 'boat-approval:' + id + ':' + boat.revision,
+            boatId: id,
+            channels: ['email'],
+            notice: {
+              event: 'boat_approved',
+              reference: id,
+              language: boat.language,
+              heading: 'Boat registration approved',
+              body: 'Your boat registration has passed admin review. Sign in to Nautica to view its current listing status.',
+              approval: { ownerId: boat.ownerId, approvedAt: boat.review.at },
+              fields: [
+                ['Vessel', boat.details.name],
+                ['Status', 'approved'],
+                ['Approved at', boat.review.at],
+              ],
+            },
+            recipients: [
+              { audience: 'owner', email: owner.email, userId: boat.ownerId },
+              { audience: 'admin' },
+            ],
+          },
+          session,
+        );
+      }
       return privateBoat(boat, actor, true);
     });
   }

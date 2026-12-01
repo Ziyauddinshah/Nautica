@@ -88,3 +88,33 @@ file safety section so checks can be run later. Manual review does not mark a
 file clean, replace scanning, or bypass independent approval requirements. Only
 current/replacement files are shown here; superseded private blobs are not added
 to the review inventory.
+
+## Manual review after scanning and approval emails
+
+A clean scan has a green **Clean** badge with a check mark. Quarantined files show
+**Awaiting scan**; rejected files show **Rejected**. Text and symbols distinguish
+states in addition to color, including in dark mode. A scan alone does not approve
+a boat or establish document authenticity.
+
+Admins can use **Review documents manually** to jump to and focus the complete
+document inventory. Each clean file has a **Review document manually** download
+button. Unscanned/rejected files remain unavailable. Inspect the documents, check
+each authority-verification item and enter review notes before approving.
+
+Successful boat approval atomically queues an owner email and an admin email in
+the shared outbox. No SMS is added for this event. Workers deliver using the
+existing Gmail SMTP configuration; `SMTP_ENABLED=true`, valid SMTP credentials
+and `SMTP_ADMIN_TO` are required for delivery. A queued message is not proof of
+successful delivery. The boat's notification list shows approval delivery state;
+existing worker leases, stable Message-IDs and retry handling apply. Concurrent
+or repeated approval requests do not create another job for the same approval.
+An uncertain provider acceptance can still cause email duplication on retry;
+SMTP does not offer an exactly-once delivery guarantee.
+
+Approval notices contain the boat reference/name, approval status and time. They
+do not attach private documents or include document numbers or review notes.
+Owner delivery remains bound to a verified account email. Jobs are suppressed
+if the boat is suspended, ownership changes or a newer approval replaces the
+queued event before sending. Approval and the two jobs roll back together if
+queue persistence fails. Automated tests use synthetic messages/fake SMTP; no
+live email is sent by the tests.

@@ -15,7 +15,11 @@ const escape = (value) =>
         "'": '&#39;',
       })[char],
   );
-export async function enqueueNotice(repo, { id, notice, recipients, bookingId, boatId }, session) {
+export async function enqueueNotice(
+  repo,
+  { id, notice, recipients, bookingId, boatId, channels = ['email', 'sms'] },
+  session,
+) {
   const persistence = repo.repositories?.notices || new NoticeRepository(repo.database || repo);
   for (const target of recipients) {
     const jobId = id + ':' + target.audience,
@@ -45,14 +49,18 @@ export async function enqueueNotice(repo, { id, notice, recipients, bookingId, b
         leaseUntil: 0,
         createdAt: new Date().toISOString(),
       };
-    if (target.email || target.audience === 'admin')
+    if (channels.includes('email') && (target.email || target.audience === 'admin'))
       await persistence.enqueueNoticeOutboxUpdateOne({
         jobId,
         fields,
         target,
         session,
       });
-    if (repo.smsEnabled && (target.phone || (target.audience === 'admin' && repo.smsAdminEnabled)))
+    if (
+      channels.includes('sms') &&
+      repo.smsEnabled &&
+      (target.phone || (target.audience === 'admin' && repo.smsAdminEnabled))
+    )
       await persistence.enqueueNoticeSmsOutboxUpdateOne({
         jobId,
         fields,

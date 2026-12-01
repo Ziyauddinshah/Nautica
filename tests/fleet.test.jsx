@@ -183,6 +183,7 @@ test('admin review sends explicit independent checks and current revision', asyn
   );
   await waitFor(() => expect(review?.revision).toBe(9));
   expect(review.action).toBe('approve');
+  await screen.findByText('Boat approved. Confirmation emails queued for the owner and admin.');
   for (const [key] of fleetChecks) expect(review.checks[key]).toBe(true);
 });
 test('Hindi registration screen translates document categories and review controls', async () => {
@@ -316,13 +317,19 @@ test('admin scan releases a quarantined file using the current revision before a
   expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(true);
   const buttons = screen.getAllByRole('button', { name: 'Run safety scan' });
   const insurance = buttons.find((button) =>
-    button.closest('p').textContent.includes('quarantined'),
+    button.closest('p').textContent.includes('Awaiting scan'),
   );
   fireEvent.click(insurance);
   await waitFor(() =>
     expect(scan).toEqual({ revision: 9, target: 'document', documentId: 'doc-insurance' }),
   );
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(false),
-  );
+  await waitFor(() => expect(screen.queryByText('Awaiting scan')).toBeNull());
+  expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Review documents manually' }));
+  expect(document.activeElement).toBe(screen.getByRole('region', { name: 'All boat documents' }));
+  for (const [key, label] of fleetChecks) fireEvent.click(screen.getByLabelText(label));
+  fireEvent.change(screen.getByLabelText('Review notes / verified authority references'), {
+    target: { value: 'Original certificates and authority records verified.' },
+  });
+  expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(false);
 });

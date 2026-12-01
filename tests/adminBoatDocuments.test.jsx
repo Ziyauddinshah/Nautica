@@ -52,8 +52,9 @@ test('admin can compare a current document and quarantined replacement without o
     '4 KB',
   ])
     expect(inventory.getByText(text)).toBeTruthy();
-  const links = inventory.getAllByRole('link', { name: 'Download for manual review' });
+  const links = inventory.getAllByRole('link', { name: 'Review document manually' });
   expect(links).toHaveLength(1);
+  expect(inventory.getByText('Clean').className).toContain('scan-status-clean');
   expect(links[0].getAttribute('href')).toBe(
     '/api/admin/fleet/BT-0123456789ABCDEF/documents/current-id',
   );

@@ -1,5 +1,21 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Boat approved. Confirmation emails queued for the owner and admin.':
+    'नाव मंज़ूर हुई। मालिक और एडमिन के पुष्टि ईमेल कतार में जोड़े गए हैं।',
+  Clean: 'स्कैन सफल',
+  Rejected: 'अस्वीकृत',
+  'Awaiting scan': 'स्कैन बाकी है',
+  'Review document manually': 'दस्तावेज़ की मैन्युअल जाँच करें',
+  'Review documents manually': 'दस्तावेज़ों की मैन्युअल समीक्षा करें',
+  'Clean files are ready for manual review. Confirm the document details and complete the authority checklist before approval.':
+    'सफल स्कैन वाली फ़ाइलें मैन्युअल समीक्षा के लिए तैयार हैं। मंज़ूरी से पहले दस्तावेज़ का विवरण जाँचें और प्राधिकरण जाँच सूची पूरी करें।',
+  'Complete every review check and enter review notes before approving. Approval emails will be queued for the owner and admin.':
+    'मंज़ूरी से पहले सभी समीक्षा जाँच पूरी करें और टिप्पणियाँ लिखें। मालिक और एडमिन के लिए मंज़ूरी ईमेल कतार में जोड़े जाएँगे।',
+  'Boat registration approved': 'नाव का पंजीकरण मंज़ूर हुआ',
+  'Your boat registration has passed admin review. Sign in to Nautica to view its current listing status.':
+    'आपकी नाव का पंजीकरण एडमिन समीक्षा में मंज़ूर हुआ है। सूची की वर्तमान स्थिति देखने के लिए Nautica में साइन इन करें।',
+  'Approved at': 'मंज़ूरी का समय',
+
   'Color theme': 'रंग थीम',
   'System setting': 'सिस्टम के अनुसार',
   'Light mode': 'लाइट मोड',
