@@ -2811,7 +2811,7 @@ body {
   align-items: center;
   gap: 0.6rem;
 }
-.theme-switch select {
+.theme-toggle {
   font: inherit;
   color: var(--text);
   background: var(--surface);
@@ -2819,7 +2819,14 @@ body {
   border-radius: 8px;
   padding: 0.55rem;
   min-height: 44px;
-  max-width: 100%;
+  width: 46px;
+  height: 46px;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.theme-toggle:hover {
+  background: var(--surface-tint);
 }
 .qr svg {
   background: #fff;
@@ -2990,4 +2997,57 @@ body {
 .document-metadata-form > h4,
 .document-metadata-form > p {
   grid-column: 1 / -1;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+.account-actions a {
+  text-decoration: none;
+}
+.account-summary .selected {
+  border-color: var(--accent-border);
+  background: var(--surface-tint);
+}
+.account-main .error button {
+  margin-inline-start: 12px;
+}
+@media (max-width: 640px) {
+  .account-payments {
+    min-width: 0;
+    width: 100%;
+  }
+  .account-payments thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .account-payments tbody,
+  .account-payments tr {
+    display: block;
+  }
+  .account-payments tr {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    padding: 12px;
+  }
+  .account-payments td {
+    display: block;
+    overflow-wrap: anywhere;
+    padding: 10px;
+    border: 0;
+  }
+  .account-payments td::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
 }

@@ -82,7 +82,7 @@ test('payment history uses its own endpoint, includes refund attempts and shows 
 });
 test('new history sections and empty states are available in Hindi', async () => {
   localStorage.setItem('nautica.language', 'hi');
-  vi.mocked(fetch).mockResolvedValue(
+  vi.mocked(fetch).mockImplementation(async () =>
     json({ bookings: [], counts: { all: 0, upcoming: 0, past: 0 }, total: 0 }),
   );
   render(

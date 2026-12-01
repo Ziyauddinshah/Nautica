@@ -91,7 +91,7 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
         }
       })
       .catch((error) => {
-        if (error.name !== 'AbortError') {
+        if (!controller.signal.aborted && error.name !== 'AbortError') {
           setError(error.message);
           if (error.status === 401) onUser(null);
         }
@@ -217,9 +217,21 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
               <h1 className="admin-title">
                 {t('Hello,')} {user.name}.
               </h1>
-              <button className="outline" onClick={() => setRefresh((value) => value + 1)}>
+              <button
+                className="outline"
+                disabled={loading}
+                onClick={() => setRefresh((value) => value + 1)}
+              >
                 {t('Refresh history')}
               </button>
+            </div>
+            <div className="account-actions">
+              <a className="primary" href="/">
+                {t('Explore boats')}
+              </a>
+              <a className="outline" href="/owner">
+                {t('Manage my boats')}
+              </a>
             </div>
             <section className="account-profile" aria-label={t('Your profile')}>
               <div>
@@ -253,7 +265,8 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
               ].map(([id, label, count]) => (
                 <button
                   key={id}
-                  className="outline"
+                  className={`outline ${tab === id ? 'selected' : ''}`}
+                  aria-pressed={tab === id}
                   onClick={() => {
                     setOffset(0);
                     setTab(id);
@@ -294,6 +307,8 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
                   }}
                   className={`tab ${tab === id ? 'active' : ''}`}
                   role="tab"
+                  id={`account-tab-${id}`}
+                  aria-controls="account-panel"
                   aria-selected={tab === id}
                   onClick={() => {
                     setOffset(0);
@@ -304,294 +319,304 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
                 </button>
               ))}
             </div>
-            {loading && <p role="status">{t('Loading your history\u2026')}</p>}
-            {['bookings', 'upcoming', 'past'].includes(tab) && (
-              <section>
-                <h2>
-                  {t(
-                    tab === 'upcoming'
-                      ? 'Upcoming journeys'
-                      : tab === 'past'
-                        ? 'Previous bookings'
-                        : 'Booking history',
-                  )}
-                </h2>
-                <p className="subtitle">
-                  {t(
-                    tab === 'upcoming'
-                      ? 'Your next journeys, ordered by departure. Times are local to the boarding pier.'
-                      : tab === 'past'
-                        ? 'Your previous and cancelled bookings, most recent journey first.'
-                        : 'Your reservations, trip details and boarding passes are listed here.',
-                  )}
-                </p>
-                <div className="account-bookings">
-                  {(data.bookings || []).map((record) => (
-                    <article key={record.id} className="account-booking">
-                      <div className="section-head">
-                        <div>
-                          <p className="eyebrow">{record.id}</p>
-                          <h3>{t(record.boat.name)}</h3>
+            <div
+              id="account-panel"
+              role="tabpanel"
+              aria-labelledby={`account-tab-${tab}`}
+              aria-busy={loading}
+              tabIndex={0}
+            >
+              {loading && <p role="status">{t('Loading your history\u2026')}</p>}
+              {['bookings', 'upcoming', 'past'].includes(tab) && (
+                <section>
+                  <h2>
+                    {t(
+                      tab === 'upcoming'
+                        ? 'Upcoming journeys'
+                        : tab === 'past'
+                          ? 'Previous bookings'
+                          : 'Booking history',
+                    )}
+                  </h2>
+                  <p className="subtitle">
+                    {t(
+                      tab === 'upcoming'
+                        ? 'Your next journeys, ordered by departure. Times are local to the boarding pier.'
+                        : tab === 'past'
+                          ? 'Your previous and cancelled bookings, most recent journey first.'
+                          : 'Your reservations, trip details and boarding passes are listed here.',
+                    )}
+                  </p>
+                  <div className="account-bookings">
+                    {(data.bookings || []).map((record) => (
+                      <article key={record.id} className="account-booking">
+                        <div className="section-head">
+                          <div>
+                            <p className="eyebrow">{record.id}</p>
+                            <h3>{t(record.boat.name)}</h3>
+                          </div>
+                          <span className="booking-status">
+                            {t(
+                              record.journeyState === 'in_progress' ? 'In progress' : record.status,
+                            )}
+                          </span>
                         </div>
-                        <span className="booking-status">
-                          {t(record.journeyState === 'in_progress' ? 'In progress' : record.status)}
-                        </span>
-                      </div>
-                      <p>
-                        {t(record.boat.pier)}
-                        <br />
-                        {t(record.trip.date)} · {t(record.trip.slot)}
-                        <br />
-                        {t(record.trip.guests)} {t('guests \xB7 Seats')}{' '}
-                        {t(record.trip.seats.join(', '))}
-                      </p>
-                      <div className="money-row">
-                        <span>{t(paymentStatusText(record.payment.status))}</span>
-                        <strong>{t(money(record.payment.amount, currency, locale))}</strong>
-                      </div>
-                      <small>
-                        {t('Booked')}{' '}
-                        {t(
-                          new Date(record.createdAt).toLocaleString(
-                            locale === 'hi' ? 'hi-IN' : 'en-IN',
-                          ),
-                        )}{' '}
-                        {t('\xB7 Confirmation email:')}{' '}
-                        {t(
-                          emailStatusText(
-                            record.notifications?.find(
-                              (item) => item.audience === 'customer' && item.channel !== 'sms',
-                            )?.status,
-                          ),
-                        )}
-                      </small>
-                      {record.notifications?.some((item) => item.channel === 'sms') && (
-                        <small className="sms-status">
-                          {t('Confirmation SMS:')}{' '}
+                        <p>
+                          {t(record.boat.pier)}
+                          <br />
+                          {t(record.trip.date)} · {t(record.trip.slot)}
+                          <br />
+                          {t(record.trip.guests)} {t('guests \xB7 Seats')}{' '}
+                          {t(record.trip.seats.join(', '))}
+                        </p>
+                        <div className="money-row">
+                          <span>{t(paymentStatusText(record.payment.status))}</span>
+                          <strong>{t(money(record.payment.amount, currency, locale))}</strong>
+                        </div>
+                        <small>
+                          {t('Booked')}{' '}
                           {t(
-                            smsStatusText(
-                              record.notifications.find((item) => item.channel === 'sms').status,
+                            new Date(record.createdAt).toLocaleString(
+                              locale === 'hi' ? 'hi-IN' : 'en-IN',
+                            ),
+                          )}{' '}
+                          {t('\xB7 Confirmation email:')}{' '}
+                          {t(
+                            emailStatusText(
+                              record.notifications?.find(
+                                (item) => item.audience === 'customer' && item.channel !== 'sms',
+                              )?.status,
                             ),
                           )}
                         </small>
+                        {record.notifications?.some((item) => item.channel === 'sms') && (
+                          <small className="sms-status">
+                            {t('Confirmation SMS:')}{' '}
+                            {t(
+                              smsStatusText(
+                                record.notifications.find((item) => item.channel === 'sms').status,
+                              ),
+                            )}
+                          </small>
+                        )}
+                        <button
+                          className="primary wide"
+                          disabled={!record.pass || record.status === 'cancelled'}
+                          onClick={() => setSelected(record.pass)}
+                        >
+                          {t('View boarding pass')}
+                        </button>
+                        <CancellationControls
+                          record={record}
+                          onChanged={() => {
+                            setSelected(null);
+                            setRefresh((v) => v + 1);
+                          }}
+                        />
+                      </article>
+                    ))}
+                  </div>
+                  {!loading && !error && !(data.bookings || []).length && (
+                    <p className="empty">
+                      {t(
+                        tab === 'upcoming'
+                          ? 'No upcoming journeys. Explore boats to plan your next trip.'
+                          : tab === 'past'
+                            ? 'No previous bookings yet.'
+                            : 'No bookings yet. Choose a boat to plan your first trip.',
                       )}
-                      <button
-                        className="primary wide"
-                        disabled={!record.pass || record.status === 'cancelled'}
-                        onClick={() => setSelected(record.pass)}
-                      >
-                        {t('View boarding pass')}
-                      </button>
-                      <CancellationControls
-                        record={record}
-                        onChanged={() => {
-                          setSelected(null);
-                          setRefresh((v) => v + 1);
-                        }}
-                      />
-                    </article>
-                  ))}
-                </div>
-                {!loading && !(data.bookings || []).length && (
-                  <p className="empty">
+                    </p>
+                  )}
+                </section>
+              )}
+              {tab === 'payments' && (
+                <section>
+                  <h2>{t('Payment history')}</h2>
+                  <p className="subtitle">
                     {t(
-                      tab === 'upcoming'
-                        ? 'No upcoming journeys. Explore boats to plan your next trip.'
-                        : tab === 'past'
-                          ? 'No previous bookings yet.'
-                          : 'No bookings yet. Choose a boat to plan your first trip.',
+                      'Booking payments and unfinished payment attempts are listed here. Amounts are in INR. Demo payments are not real charges.',
                     )}
                   </p>
-                )}
-              </section>
-            )}
-            {tab === 'payments' && (
-              <section>
-                <h2>{t('Payment history')}</h2>
-                <p className="subtitle">
-                  {t(
-                    'Booking payments and unfinished payment attempts are listed here. Amounts are in INR. Demo payments are not real charges.',
-                  )}
-                </p>
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <caption>{t('Your payment records')}</caption>
-                    <thead>
-                      <tr>
-                        {[
-                          'Booking',
-                          'Vessel',
-                          'Method',
-                          'Status',
-                          'Amount',
-                          'Reference / date',
-                        ].map((title) => (
-                          <th key={title} scope="col">
-                            {t(title)}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(data.payments || []).map((payment) => (
-                        <tr key={payment.source + ':' + payment.id}>
-                          <td>
-                            {payment.bookingId || t('No confirmed booking')}
-                            <small>
-                              {payment.trip?.date} · {t(payment.trip?.slot || '')}
-                            </small>
-                          </td>
-                          <td>
-                            {t(payment.boat?.name || 'Status unavailable')}
-                            <small>{t(payment.boat?.pier || '')}</small>
-                          </td>
-                          <td>{t(payment.method)}</td>
-                          <td>
-                            {t(paymentStatusText(payment.status))}
-                            {payment.status === 'refund_required' && (
-                              <small>{t('Contact support for a refund.')}</small>
-                            )}
-                          </td>
-                          <td>{money(payment.amount, 'INR', locale)}</td>
-                          <td>
-                            {payment.reference || t('Awaiting reference')}
-                            {payment.refund && (
-                              <small>
-                                {t('Refund reference')}:{' '}
-                                {payment.refund.providerRefundId || payment.refund.id} ·{' '}
-                                {t(refundStatusText(payment.refund.status))}
-                                {payment.refund.bankReference
-                                  ? ' · ' + payment.refund.bankReference
-                                  : ''}
-                              </small>
-                            )}
-                            <small>
-                              {payment.createdAt
-                                ? new Date(payment.createdAt).toLocaleString(
-                                    locale === 'hi' ? 'hi-IN' : 'en-IN',
-                                  )
-                                : t('Date unavailable')}
-                            </small>
-                          </td>
+                  <div className="admin-table-wrap">
+                    <table className="admin-table account-payments">
+                      <caption>{t('Your payment records')}</caption>
+                      <thead>
+                        <tr>
+                          {[
+                            'Booking',
+                            'Vessel',
+                            'Method',
+                            'Status',
+                            'Amount',
+                            'Reference / date',
+                          ].map((title) => (
+                            <th key={title} scope="col">
+                              {t(title)}
+                            </th>
+                          ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!loading && !(data.payments || []).length && (
-                  <p className="empty">{t('No payment records yet.')}</p>
-                )}
-              </section>
-            )}
-            {tab === 'security' && (
-              <section className="account-security">
-                <h2>{t('Change password')}</h2>
-                <p className="subtitle">
-                  {t('Changing your password signs out all devices, including this session.')}
-                </p>
-                <form onSubmit={changePassword}>
-                  <label className="field">
-                    {t('Current password')}
-                    <input
-                      type="password"
-                      autoComplete="current-password"
-                      required
-                      maxLength={256}
-                      value={passwords.currentPassword}
-                      onChange={(event) =>
-                        setPasswords({
-                          ...passwords,
-                          currentPassword: event.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="field">
-                    {t('New password')}
-                    <input
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={12}
-                      maxLength={256}
-                      value={passwords.newPassword}
-                      onChange={(event) =>
-                        setPasswords({
-                          ...passwords,
-                          newPassword: event.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="field">
-                    {t('Confirm new password')}
-                    <input
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={12}
-                      maxLength={256}
-                      value={passwords.confirmation}
-                      onChange={(event) =>
-                        setPasswords({
-                          ...passwords,
-                          confirmation: event.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <button className="primary" type="submit" disabled={busy}>
-                    {t('Change password and sign out')}
-                  </button>
-                </form>
-                <hr />
-                <h3>{t('Older browser pass copies')}</h3>
-                <p className="subtitle">
-                  {t(
-                    'You can remove older pass copies saved on this device. Your account bookings will remain available.',
+                      </thead>
+                      <tbody>
+                        {(data.payments || []).map((payment) => (
+                          <tr key={payment.source + ':' + payment.id}>
+                            <td data-label={t('Booking')}>
+                              {payment.bookingId || t('No confirmed booking')}
+                              <small>
+                                {payment.trip?.date} · {t(payment.trip?.slot || '')}
+                              </small>
+                            </td>
+                            <td data-label={t('Vessel')}>
+                              {t(payment.boat?.name || 'Status unavailable')}
+                              <small>{t(payment.boat?.pier || '')}</small>
+                            </td>
+                            <td data-label={t('Method')}>{t(payment.method)}</td>
+                            <td data-label={t('Status')}>
+                              {t(paymentStatusText(payment.status))}
+                              {payment.status === 'refund_required' && (
+                                <small>{t('Contact support for a refund.')}</small>
+                              )}
+                            </td>
+                            <td data-label={t('Amount')}>{money(payment.amount, 'INR', locale)}</td>
+                            <td data-label={t('Reference / date')}>
+                              {payment.reference || t('Awaiting reference')}
+                              {payment.refund && (
+                                <small>
+                                  {t('Refund reference')}:{' '}
+                                  {payment.refund.providerRefundId || payment.refund.id} ·{' '}
+                                  {t(refundStatusText(payment.refund.status))}
+                                  {payment.refund.bankReference
+                                    ? ' · ' + payment.refund.bankReference
+                                    : ''}
+                                </small>
+                              )}
+                              <small>
+                                {payment.createdAt
+                                  ? new Date(payment.createdAt).toLocaleString(
+                                      locale === 'hi' ? 'hi-IN' : 'en-IN',
+                                    )
+                                  : t('Date unavailable')}
+                              </small>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {!loading && !error && !(data.payments || []).length && (
+                    <p className="empty">{t('No payment records yet.')}</p>
                   )}
-                </p>
-                <button
-                  className="outline"
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        'Remove older pass copies saved on this device? Your account bookings will remain available.',
+                </section>
+              )}
+              {tab === 'security' && (
+                <section className="account-security">
+                  <h2>{t('Change password')}</h2>
+                  <p className="subtitle">
+                    {t('Changing your password signs out all devices, including this session.')}
+                  </p>
+                  <form onSubmit={changePassword}>
+                    <label className="field">
+                      {t('Current password')}
+                      <input
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                        maxLength={256}
+                        value={passwords.currentPassword}
+                        onChange={(event) =>
+                          setPasswords({
+                            ...passwords,
+                            currentPassword: event.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      {t('New password')}
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        minLength={12}
+                        maxLength={256}
+                        value={passwords.newPassword}
+                        onChange={(event) =>
+                          setPasswords({
+                            ...passwords,
+                            newPassword: event.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      {t('Confirm new password')}
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        minLength={12}
+                        maxLength={256}
+                        value={passwords.confirmation}
+                        onChange={(event) =>
+                          setPasswords({
+                            ...passwords,
+                            confirmation: event.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    <button className="primary" type="submit" disabled={busy}>
+                      {t('Change password and sign out')}
+                    </button>
+                  </form>
+                  <hr />
+                  <h3>{t('Older browser pass copies')}</h3>
+                  <p className="subtitle">
+                    {t(
+                      'You can remove older pass copies saved on this device. Your account bookings will remain available.',
+                    )}
+                  </p>
+                  <button
+                    className="outline"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          'Remove older pass copies saved on this device? Your account bookings will remain available.',
+                        )
                       )
-                    )
-                      setMessage(
-                        clearLegacyPassCache()
-                          ? 'Old browser pass copies cleared.'
-                          : 'Browser storage could not be cleared.',
-                      );
-                  }}
-                >
-                  {t('Clear old browser pass copies')}
-                </button>
-              </section>
-            )}
-            {tab !== 'security' && (
-              <div className="admin-pagination">
-                <button
-                  className="outline"
-                  disabled={offset === 0 || loading}
-                  onClick={() => setOffset((value) => Math.max(0, value - 50))}
-                >
-                  {t('Previous')}
-                </button>
-                <span>
-                  {t('Page')} {t(Math.floor(offset / 50) + 1)} · {data.total}{' '}
-                  {t(tab === 'payments' ? 'payment records' : 'bookings')}
-                </span>
-                <button
-                  className="outline"
-                  disabled={offset + 50 >= data.total || loading}
-                  onClick={() => setOffset((value) => value + 50)}
-                >
-                  {t('Next')}
-                </button>
-              </div>
-            )}
+                        setMessage(
+                          clearLegacyPassCache()
+                            ? 'Old browser pass copies cleared.'
+                            : 'Browser storage could not be cleared.',
+                        );
+                    }}
+                  >
+                    {t('Clear old browser pass copies')}
+                  </button>
+                </section>
+              )}
+              {tab !== 'security' && !error && (
+                <div className="admin-pagination">
+                  <button
+                    className="outline"
+                    disabled={offset === 0 || loading}
+                    onClick={() => setOffset((value) => Math.max(0, value - 50))}
+                  >
+                    {t('Previous')}
+                  </button>
+                  <span>
+                    {t('Page')} {t(Math.floor(offset / 50) + 1)} · {data.total}{' '}
+                    {t(tab === 'payments' ? 'payment records' : 'bookings')}
+                  </span>
+                  <button
+                    className="outline"
+                    disabled={offset + 50 >= data.total || loading}
+                    onClick={() => setOffset((value) => value + 50)}
+                  >
+                    {t('Next')}
+                  </button>
+                </div>
+              )}
+            </div>
           </>
         )}
         {user && message && (
@@ -602,6 +627,16 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
         {error && (
           <p className="error" role="alert">
             {t(error)}
+            {user && tab !== 'security' && (
+              <button
+                type="button"
+                className="outline"
+                disabled={loading}
+                onClick={() => setRefresh((v) => v + 1)}
+              >
+                {t('Try again')}
+              </button>
+            )}
           </p>
         )}
       </main>

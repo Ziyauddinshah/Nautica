@@ -2,11 +2,16 @@
 
 ## Light, dark and system appearance
 
-The language/appearance controls in customer, owner and admin headers offer
-**Light mode**, **Dark mode** and **System setting** in English and Hindi. System
-setting follows the device preference, including changes while Nautica is open.
-An explicit choice overrides the system setting and persists in that browser.
-Other tabs receive preference changes through the browser storage event.
+Customer, owner and admin headers provide a single sun/moon icon button to
+switch between light and dark mode, with an accessible action label in English
+and Hindi. Before an explicit choice, the app follows the device preference,
+including changes while Nautica is open. Clicking the icon saves an explicit
+choice in that browser. Other tabs receive changes through the storage event.
+Clearing the browser appearance preference restores the system default.
+
+The account page includes quick links to explore boats and manage owned boats,
+selected history summaries, keyboard-accessible history tabs and mobile payment
+cards. History failures offer a retry instead of an empty-history message.
 
 Only `light`, `dark` or `system` is stored at `nautica.web.theme`. No account,
 booking, credential or payment data is stored with it. If storage or the system
@@ -15,7 +20,7 @@ session. Appearance is a per-browser preference; it is not an account record
 synchronized through MongoDB.
 
 `src/theme/ThemeProvider.jsx` owns preference loading, synchronization and document
-appearance. `DisplayPreferences.jsx` provides accessible native selects. The
+appearance. `DisplayPreferences.jsx` provides an accessible theme icon button and language select. The
 shared stylesheet uses semantic text, surface, status and seat-state colors.
 Photos and SVG artwork are not inverted. QR codes keep their white background,
 and printed content uses the light palette. Adding another screen should reuse

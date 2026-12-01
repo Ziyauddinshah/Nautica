@@ -17,7 +17,7 @@ There is no automatic SQLite, browser-storage or offline fallback.
 
 ## Appearance and boat availability
 
-Light, dark and system appearance are available in the header. See
+Use the header sun/moon icon to switch themes; the initial appearance follows your device. See
 [APPEARANCE_AND_CATALOG.md](APPEARANCE_AND_CATALOG.md) for preferences, listing
 requirements and the private Explore Boats visibility checklist.
 

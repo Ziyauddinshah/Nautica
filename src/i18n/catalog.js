@@ -1,5 +1,10 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Try again': 'फिर प्रयास करें',
+  'Switch to light mode': 'लाइट मोड चालू करें',
+  'Switch to dark mode': 'डार्क मोड चालू करें',
+  'Manage my boats': 'मेरी नावों का प्रबंधन करें',
+
   'Upload the file now. An admin will enter certificate details after scanning and manual review.':
     'फ़ाइल अभी अपलोड करें। स्कैन और मैन्युअल समीक्षा के बाद एडमिन प्रमाणपत्र का विवरण भरेंगे।',
   'Admin must complete document details: {{document}}':

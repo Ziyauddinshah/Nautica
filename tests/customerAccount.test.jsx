@@ -163,3 +163,24 @@ test('legacy local pass caches are never used as account ownership or exposed to
   expect(localStorage.getItem('nautica.web.passes')).toContain('Someone Else');
   expect(screen.queryByText('Someone Else')).toBeNull();
 });
+
+test('failed history loads offer retry without presenting an empty account', async () => {
+  let failed = true;
+  vi.mocked(fetch).mockImplementation(async (path) => {
+    if (String(path).startsWith('/api/user/bookings'))
+      return failed
+        ? json({ error: 'History unavailable' }, 503)
+        : json({ bookings: [], total: 0 });
+    return json({ journey: null });
+  });
+  render(<CustomerAccount user={user} onUser={vi.fn()} currency="INR" onCurrency={vi.fn()} />);
+  await screen.findByRole('alert');
+  expect(screen.queryByText('No bookings yet. Choose a boat to plan your first trip.')).toBeNull();
+  failed = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await screen.findByText('No bookings yet. Choose a boat to plan your first trip.');
+  expect(screen.queryByRole('alert')).toBeNull();
+  const tab = screen.getByRole('tab', { name: 'Booking history' });
+  expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tab.id);
+  expect(screen.getByRole('link', { name: 'Manage my boats' }).getAttribute('href')).toBe('/owner');
+});
