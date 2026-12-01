@@ -1,5 +1,16 @@
 # Boat registration — India / Varanasi
 
+## Quick registration and admin assistance
+
+Owners may now save a basic private draft without documents or contact proof,
+then request help. Owners can also upload available files with certificate details
+left for admin completion after scanning. Detailed fields, documents, contact verification and independent
+review remain mandatory for activation. Admins may edit/upload for an owner only
+after that owner requests assistance; contributors cannot approve their own work.
+See [BOAT_ONBOARDING.md](BOAT_ONBOARDING.md) for the current workflow, dropdowns,
+legacy completion and permission rules. This supersedes any older instruction
+that required all verification or legal details before saving a basic draft.
+
 Owners sign in at `/owner`, create a draft, enter the actual boat's details and upload private supporting documents. Administrators use `/admin/fleet` to register boats or review owner submissions. Existing customer accounts can submit a boat; submission does not grant an approved owner role or permission to sell trips.
 
 Only approved boats appear in the customer catalogue. Draft, pending, rejected, suspended and expired-document boats cannot accept new bookings, including requests made directly to the API. The server validates document validity for the requested travel date and derives capacity, seats and fare from the registered record. Test/sample boats are never automatically registered or approved in the running application.

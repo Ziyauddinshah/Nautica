@@ -87,6 +87,49 @@ export function boatDetails(input) {
   result.tone = '#366b72';
   return result;
 }
+/** Basic records are private drafts, not certified or bookable listings. */
+export function boatDraftDetails(input, ownerName) {
+  if (
+    !input ||
+    !text(input.name, 2, 80) ||
+    !types.slice(1).includes(input.type) ||
+    !['Assi Ghat', 'Dashashwamedh Ghat'].includes(input.pier) ||
+    !Number.isInteger(input.capacity) ||
+    input.capacity < 1 ||
+    input.capacity > 60
+  )
+    throw new ApiError(400, 'Enter a boat name, type, boarding pier and passenger capacity.');
+  const amenities = input.amenities || [];
+  if (
+    !Array.isArray(amenities) ||
+    amenities.length > 12 ||
+    amenities.some((item) => !text(item, 2, 60))
+  )
+    throw new ApiError(400, 'Choose up to 12 valid amenities.');
+  return {
+    name: input.name.trim(),
+    type: input.type,
+    pier: input.pier,
+    capacity: input.capacity,
+    operatorName: ownerName || '',
+    registrationNumber: '',
+    registrationAuthority: '',
+    description: '',
+    boardingInstructions: '',
+    accessibilityNotes: '',
+    safetyNotes: '',
+    propulsion: ['manual', 'motor', 'electric'].includes(input.propulsion)
+      ? input.propulsion
+      : 'manual',
+    fare: 0,
+    lifeJackets: 0,
+    captainIncluded: false,
+    amenities: [...new Set(amenities.map((value) => value.trim()))],
+    timeZone: 'Asia/Kolkata',
+    jurisdiction: 'IN-UP-Varanasi',
+    tone: '#366b72',
+  };
+}
 export const registrationKey = (details) =>
   details.jurisdiction + ':' + details.registrationNumber.toUpperCase().replace(/[^A-Z0-9]/g, '');
 export function documentMetadata(input) {
@@ -143,11 +186,13 @@ export function documentBytes(input) {
   };
 }
 export function completeDocuments(boat, travelDate = indiaDate(), requireScan = false) {
+  if (requireScan && boat.registrationStage === 'basic') return false;
   if (requireScan && boat.coverPhoto && boat.coverPhoto.scanStatus !== 'clean') return false;
   return boatDocumentTypes.every((type) => {
     const doc = boat.documents?.[type.id];
     return (
       doc &&
+      !doc.metadataPending &&
       (!requireScan || doc.scanStatus === 'clean') &&
       (!type.expiring || Boolean(doc.expiresOn)) &&
       (!doc.expiresOn || doc.expiresOn >= travelDate)
@@ -211,6 +256,17 @@ export function privateBoat(boat, actor, requiresCleanScan = false) {
         }
       : {}),
     status: boat.status,
+    registrationStage: boat.registrationStage || 'complete',
+    assistance: boat.assistance
+      ? {
+          status: boat.assistance.status,
+          reason: boat.assistance.reason,
+          notes: boat.assistance.notes,
+          requestedAt: boat.assistance.requestedAt,
+          missingDocuments: boat.assistance.missingDocuments,
+        }
+      : null,
+    ...(actor?.role === 'admin' ? { assistedBy: boat.assistedBy || [] } : {}),
     revision: boat.revision,
     details: boat.details,
     hasPhoto: boat.coverPhoto?.scanStatus === 'clean',

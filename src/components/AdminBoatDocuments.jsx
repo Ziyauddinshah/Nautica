@@ -1,9 +1,15 @@
+import DocumentMetadataForm from './DocumentMetadataForm.jsx';
 import ScanStatus from './ScanStatus.jsx';
 /** @file Admin document inventory for manual review; file access remains enforced by the server. */
 import { boatDocumentTypes } from '../domain/fleet.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 
-export default function AdminBoatDocuments({ boat }) {
+export default function AdminBoatDocuments({
+  boat,
+  canComplete = false,
+  busy = false,
+  onComplete,
+}) {
   const { t, locale } = useI18n();
   const value = (text) => text || t('Not recorded');
   function documentCard(document, stage) {
@@ -47,6 +53,15 @@ export default function AdminBoatDocuments({ boat }) {
           <p>
             {t('File access is pending its safety check. Document details can be reviewed now.')}
           </p>
+        )}
+        {document.metadataPending && <p>{t('Document details are pending admin review.')}</p>}
+        {document.metadataPending && canComplete && onComplete && (
+          <DocumentMetadataForm
+            key={document.id}
+            document={document}
+            busy={busy}
+            onSave={onComplete}
+          />
         )}
       </article>
     );

@@ -69,9 +69,41 @@ export function registrationDocumentIssues(boat, now = new Date()) {
   return boatDocumentTypes.flatMap((type) => {
     const doc = boat.documents?.[type.id];
     if (!doc) return [{ ...type, reason: 'missing' }];
+    if (doc.metadataPending) return [{ ...type, reason: 'metadata' }];
     if ((type.expiring && !doc.expiresOn) || (doc.expiresOn && doc.expiresOn < today))
       return [{ ...type, reason: 'invalid' }];
     if (boat.requiresCleanScan && doc.scanStatus !== 'clean') return [{ ...type, reason: 'scan' }];
     return [];
   });
 }
+
+export const amenityOptions = [
+  'Life jackets',
+  'Sunshade',
+  'Cushioned seats',
+  'Drinking water',
+  'Music system',
+  'First aid kit',
+  'USB charging',
+  'Boarding assistance',
+];
+export const assistanceReasons = [
+  'Help collecting documents',
+  'Arrange an in-person inspection',
+  'Document renewal pending',
+  'Help completing boat details',
+];
+export const listingSuggestions = {
+  description: [
+    'A private boat trip from the selected boarding pier, subject to weather, safety and operating approval.',
+  ],
+  boardingInstructions: [
+    'Meet at the selected boarding pier 15 minutes before departure. Contact the operator for the exact meeting point.',
+  ],
+  accessibilityNotes: [
+    'Contact the operator before booking to confirm boarding access and assistance.',
+  ],
+  safetyNotes: [
+    'Life jackets must be worn throughout the trip. Follow the captain’s safety instructions.',
+  ],
+};

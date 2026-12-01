@@ -1,6 +1,14 @@
 # Boat-owner email, mobile and optional identity verification
 
-Owners must verify their **email and mobile number** at `/owner` before creating or submitting a boat. Once both are verified, they can proceed directly to **Add boat** without any external identity-provider step. This applies to admin-submitted boats too: the linked owner's contact proofs must be valid. Existing records and history remain accessible.
+## Verification timing for basic drafts
+
+A signed-in owner can save a quick private boat draft and request registration
+assistance before email/mobile proof is complete. This is not permission to
+activate, publish or sell trips. Verified current email/mobile remain required
+before submission and independent approval. See
+[BOAT_ONBOARDING.md](BOAT_ONBOARDING.md) for the simplified workflow.
+
+Owners must verify their **email and mobile number** at `/owner` before submitting a boat for approval and activation. Basic drafts can be saved first. The legacy detailed-create path still requires verified contacts. No external identity-provider step is required. This applies to admin-submitted boats too: the linked owner's contact proofs must be valid. Existing records and history remain accessible.
 
 Contact verification does not establish a legal name, government identity or boat ownership. No identity grant is fabricated: `identityVerified` remains false unless an actual authorized provider verifies it. Required boat documents, ownership/authority review, independent admin approval, valid mobile proof and email/address binding remain enforced before publication and new sales. The optional hosted identity integration is retained for future use but is not a registration or production-readiness dependency.
 

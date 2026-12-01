@@ -1,0 +1,123 @@
+# Quick and assisted boat registration
+
+Owners can save a private boat draft before collecting documents or completing
+contact verification. This separates registration from activation; it does not
+allow incomplete boats to accept bookings.
+
+## Owner flow
+
+1. Open **Register a boat → Add boat**. Enter a name, select a boat type and
+   boarding pier, and declare passenger capacity. The registered account supplies
+   owner contact details. Amenities and a later photo upload are optional.
+2. Select **Save basic registration**. The draft is stored in shared MongoDB and
+   can be reopened from another device after sign-in. No document is required.
+3. Use **Request admin assistance** with a reason and optional note. The portal
+   shows **Verification pending — our team will help you activate your boat**.
+   Owners may still upload available files, return later, or choose **Complete
+   detailed information myself**.
+
+The longer activation checklist is initially collapsed for basic drafts. Contact
+verification also has a collapsible section; it is required before submission
+and activation, not before saving basic details. A help request is not an
+appointment reservation: staff arrange contact/inspection manually.
+
+## Admin flow
+
+Use **Admin → Fleet → Registration queue → Needs assistance**. Open a request to
+see the owner's contact details, reason and available records. Contact details
+are owner-provided and must be verified before activation. Detailed contact data
+is returned only to authenticated admins while assistance is requested.
+
+The owner's request authorizes admins to complete details and upload documents
+on behalf of that owner. It does not authorize changing an existing legal
+registration identity or transferring ownership. Without a request, existing
+submitter-only edit/upload permissions remain in force. Pending submissions must
+be withdrawn before editing, and upcoming-booking/checkout edit restrictions
+remain enforced.
+
+Complete the operator/legal registration details, actual capacity, price,
+boarding/public description, life-jacket count and captain declaration. The
+numbered seating diagram is generated from declared capacity; the reviewing
+admin must confirm it against the real boat and capacity evidence. Store and
+scan the applicable documents, then submit for independent review.
+
+Every admin who changes assisted details, uploads a document/photo or submits
+on behalf of the owner is recorded in `assistedBy` and audited. A contributing
+admin cannot approve or reject that same submission. A different admin must
+complete the authority checklist and notes. Approval completes the assistance
+request and removes it from the assistance queue. Assistance does not grant an
+unrelated admin ongoing edit rights after activation.
+
+## Upload now, let the admin enter certificate details
+
+For basic or owner-assisted drafts, an owner only chooses a document category
+and uploads the available PDF/image. Certificate number, issuer and dates may be
+left for the team. These files carry `metadataPending=true`; unknown dates are
+stored as unknown, never fabricated. Expired or missing information is not
+silently treated as valid.
+
+The admin scans the file and uses **Review document manually** to inspect it.
+**Complete document details** then records the actual certificate number, issuer
+and issue/expiry dates. Completing details requires admin authority, the owner's
+assistance request (or the original admin submitter), a clean scan and a current
+boat revision. The action is audited and makes that admin a contributor who
+cannot approve their own work. Original bytes and the scan receipt do not change.
+
+Even non-expiring documents block activation while metadata is pending. Owners
+cannot clear that flag themselves, and metadata deferral cannot be used on an
+approved boat's renewal. Complete details and independent review are still
+required before paid trips.
+
+## Documents and activation
+
+This release does not waive documents or claim that the eight existing Nautica
+categories are eight separate legal requirements. The current activation
+checklist remains enforced until applicability and alternatives are confirmed
+with the competent local authority. Staff help assemble the required evidence;
+owners do not have to supply everything to save a draft or request help.
+
+Missing/expired documents, incomplete detailed operating fields, unverified
+email/mobile, unclean files and missing independent approval still block paid
+bookings and public listing. A basic draft is never bookable, even if a legacy
+record has accidentally been marked approved. Uploaded files stay in private
+quarantine and must pass scanning before opening for manual review.
+
+Existing complete registrations keep their workflow. A basic draft has an
+internal unique draft identity; the first completed legal identity is checked
+against the existing unique registration index and is subsequently immutable.
+Legacy ownerless records with incomplete details return to the basic stage when
+an authorized admin links the owner, so those details can be completed safely.
+No database reset or migration command is needed.
+
+## Dropdowns and suggestions
+
+**Amenities** offers a dropdown of common options and removable selections. An
+optional custom entry supports uncommon amenities and preserves existing values.
+Choose only what is actually available; a preset is not a verified certification.
+The server still validates the list and limits it to 12 entries.
+
+Detailed forms offer selectable suggestions for descriptions, boarding,
+accessibility and safety instructions. Text remains editable. Previously used
+issuer names from the same boat are suggested in the document issuer field;
+Nautica does not invent an issuing authority. Boat type, pier, propulsion,
+document category and assistance reasons remain constrained selections. English
+and Hindi labels are available throughout.
+
+## Persistence, permissions and notifications
+
+Draft fields, assistance requests, contributor IDs, audit history and notification
+jobs are server records shared by all replicas. Owners can access only their own
+boats. Contributor identities are not included in owner/public DTOs; contact
+information and documents are never added to the public catalogue.
+
+Assistance requests queue one owner and one admin email through the existing
+SMTP outbox. Owner delivery waits for verified email; SMTP configuration is
+required for actual delivery. Repeated requests do not create another job while
+a request is already active. Outdated request notices are suppressed after
+assistance completes or ownership changes. Approval notifications retain the
+existing durable owner/admin delivery workflow.
+
+Regression tests cover private quick drafts, cross-server persistence, assistance
+permissions, verified activation, independent review, legal identity conflicts,
+legacy completion, stale notices and preset/custom amenities. Tests do not send
+live email or arrange real inspections.

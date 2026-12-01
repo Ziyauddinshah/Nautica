@@ -130,3 +130,18 @@ test('private ClamAV stream results accept clean scans and reject infected conte
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('deferred certificate metadata blocks activation even for a clean non-expiring document', () => {
+  const boat = {
+    registrationStage: 'complete',
+    documents: Object.fromEntries(
+      boatDocumentTypes.map((type) => [type.id, { expiresOn: '2099-01-01', scanStatus: 'clean' }]),
+    ),
+  };
+  boat.documents.ownership.metadataPending = true;
+  assert.equal(completeDocuments(boat, '2027-01-01', true), false);
+  boat.documents.ownership.metadataPending = false;
+  assert.equal(completeDocuments(boat, '2027-01-01', true), true);
+  boat.registrationStage = 'basic';
+  assert.equal(completeDocuments(boat, '2027-01-01', true), false);
+});

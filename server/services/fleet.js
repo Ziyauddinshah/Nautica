@@ -1,3 +1,4 @@
+import { assistanceReasons, boatDocumentTypes } from '../../src/domain/fleet.js';
 import { FleetRepository } from '../repositories/queries/fleet.js';
 import { listingPhoto } from '../fleet/photo.js';
 /** @file Boat ownership, document safety and approval workflows; repositories own database operations. */
@@ -7,6 +8,7 @@ import { ApiError } from '../errors.js';
 import {
   indiaDate,
   boatDetails,
+  boatDraftDetails,
   registrationKey,
   documentMetadata,
   documentBytes,
@@ -57,6 +59,73 @@ export class BoatRegistry {
     if (!Number.isInteger(revision) || boat.revision !== revision)
       throw new ApiError(409, 'Boat changed. Reload before saving.');
   }
+  canSubmit(boat, actor) {
+    return (
+      actor.role !== 'admin' ||
+      boat.createdBy === actorKey(actor) ||
+      (boat.assistance?.status === 'requested' &&
+        ['draft', 'rejected', 'pending'].includes(boat.status))
+    );
+  }
+  recordAssistance(boat, actor) {
+    if (actor.role === 'admin' && boat.createdBy !== actorKey(actor))
+      boat.assistedBy = [...new Set([...(boat.assistedBy || []), actor.id])];
+  }
+  async requestAssistance(id, actor, input) {
+    if (actor.role !== 'owner')
+      throw new ApiError(403, 'Only the owner can request registration assistance.');
+    if (
+      !assistanceReasons.includes(input.reason) ||
+      (input.notes !== undefined && (typeof input.notes !== 'string' || input.notes.length > 1000))
+    )
+      throw new ApiError(
+        400,
+        'Choose an assistance reason and use at most 1000 characters for notes.',
+      );
+    return this.repo.transaction(async (session) => {
+      const boat = await this.load(id, actor, session);
+      this.checkRevision(boat, input.revision);
+      if (!['draft', 'rejected'].includes(boat.status))
+        throw new ApiError(409, 'Only draft registrations can request assistance.');
+      if (boat.assistance?.status === 'requested') return privateBoat(boat, actor, true);
+      boat.assistance = {
+        status: 'requested',
+        reason: input.reason,
+        notes: (input.notes || '').trim(),
+        requestedAt: new Date().toISOString(),
+        missingDocuments: boatDocumentTypes
+          .filter((type) => !boat.documents?.[type.id])
+          .map((type) => type.id),
+      };
+      boat.revision++;
+      await this.persistence.saveAssistance({ id, boat, session });
+      await this.audit(boat, actor, 'assistance_requested', session);
+      const owner = await this.persistence.onboardingOwner({ ownerId: boat.ownerId, session });
+      await enqueueNotice(
+        this.repo,
+        {
+          id: 'boat-assistance:' + id + ':' + boat.revision,
+          boatId: id,
+          channels: ['email'],
+          notice: {
+            event: 'boat_assistance_requested',
+            assistance: { ownerId: boat.ownerId, requestedAt: boat.assistance.requestedAt },
+            reference: id,
+            language: boat.language,
+            heading: 'Boat registration assistance requested',
+            body: 'Sign in to boat registration to arrange assistance. This draft is not approved for bookings.',
+            fields: [['Vessel', boat.details.name]],
+          },
+          recipients: [
+            { audience: 'owner', email: owner?.email, userId: boat.ownerId },
+            { audience: 'admin' },
+          ],
+        },
+        session,
+      );
+      return privateBoat(boat, actor, true);
+    });
+  }
   async mutable(boat, session) {
     const today = indiaDate();
     if (
@@ -76,7 +145,10 @@ export class BoatRegistry {
       );
   }
   async create(actor, input) {
-    const details = boatDetails(input),
+    const quick = input.quick === true;
+    if (quick && actor.role !== 'owner')
+      throw new ApiError(400, 'Quick registration is for the signed-in owner.');
+    const details = quick ? boatDraftDetails(input, '') : boatDetails(input),
       boat = {
         _id: 'BT-' + randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase(),
         ownerId: actor.role === 'owner' ? actor.id : null,
@@ -85,7 +157,8 @@ export class BoatRegistry {
         language: input.language === 'hi' ? 'hi' : 'en',
         revision: 1,
         details,
-        registrationKey: registrationKey(details),
+        registrationStage: quick ? 'basic' : 'complete',
+        registrationKey: quick ? null : registrationKey(details),
         documents: {},
         createdAt: new Date().toISOString(),
         bookingFence: 0,
@@ -104,8 +177,15 @@ export class BoatRegistry {
             throw new ApiError(400, 'Enter the registered email of a verified boat owner.');
           boat.ownerId = owner._id;
         }
-        await this.repo.verification.require(boat.ownerId, session);
-        await this.repo.emailProof.require(boat.ownerId, session);
+        if (!quick) {
+          await this.repo.verification.require(boat.ownerId, session);
+          await this.repo.emailProof.require(boat.ownerId, session);
+        } else {
+          const owner = await this.persistence.onboardingOwner({ ownerId: boat.ownerId, session });
+          if (!owner) throw new ApiError(401, 'Sign in before registering a boat.');
+          boat.details = boatDraftDetails(input, owner.name);
+          boat.registrationKey = 'draft:' + boat._id;
+        }
         if (actor.role === 'owner')
           await this.persistence.createUsersUpdateOne({
             actor,
@@ -147,11 +227,13 @@ export class BoatRegistry {
           offset,
           limit,
           actor,
+          assistance: query.assistance === 'requested',
         })
       ).map((boat) => privateBoat(boat, actor, true)),
       total: await this.persistence.listBoatsCountDocuments({
         session,
         actor,
+        assistance: query.assistance === 'requested',
       }),
       offset,
       limit,
@@ -163,8 +245,21 @@ export class BoatRegistry {
       id,
       actor,
     });
+    const ownerContact =
+      actor.role === 'admin' && boat.assistance?.status === 'requested'
+        ? await this.persistence.onboardingOwner({ ownerId: boat.ownerId })
+        : null;
     return {
       ...privateBoat(boat, actor, true),
+      ...(ownerContact
+        ? {
+            ownerContact: {
+              name: ownerContact.name,
+              email: ownerContact.email,
+              phone: ownerContact.phone,
+            },
+          }
+        : {}),
       ...(actor.role === 'admin'
         ? {
             ownerVerification: await this.repo.verification.status(boat.ownerId),
@@ -201,6 +296,11 @@ export class BoatRegistry {
       if (!user) throw new ApiError(400, 'Enter the registered email of a verified boat owner.');
       await this.repo.verification.require(user._id, session);
       await this.repo.emailProof.require(user._id, session);
+      try {
+        boatDetails(boat.details);
+      } catch {
+        boat.registrationStage = 'basic';
+      }
       boat.ownerId = user._id;
       boat.status = 'draft';
       boat.revision++;
@@ -222,7 +322,7 @@ export class BoatRegistry {
   async uploadPhoto(id, actor, input) {
     const initial = await this.load(id, actor);
     this.checkRevision(initial, input.revision);
-    if (actor.role === 'admin' && initial.createdBy !== actorKey(actor))
+    if (!this.canSubmit(initial, actor))
       throw new ApiError(403, 'Only the submitting owner or admin may upload listing photos.');
     const photo = await listingPhoto(input);
     return this.update(
@@ -231,6 +331,7 @@ export class BoatRegistry {
       {
         revision: input.revision,
         details: initial.details,
+        quick: initial.registrationStage === 'basic',
       },
       photo,
     );
@@ -256,47 +357,93 @@ export class BoatRegistry {
     return Buffer.from(boat.coverPhoto.data, 'base64');
   }
   async update(id, actor, input, photo = null) {
-    return this.repo.transaction(async (session) => {
-      const boat = await this.load(id, actor, session);
-      this.checkRevision(boat, input.revision);
-      if (actor.role === 'admin' && boat.createdBy !== actorKey(actor))
-        throw new ApiError(403, 'Only the submitting owner or admin may edit boat details.');
-      if (!['draft', 'rejected', 'approved', 'suspended'].includes(boat.status))
-        throw new ApiError(409, 'Withdraw a pending submission before editing.');
-      await this.repo.verification.require(boat.ownerId, session);
-      await this.mutable(boat, session);
-      if (Object.keys(boat.pendingDocuments || {}).length)
-        throw new ApiError(409, 'Review pending document renewals before editing boat details.');
-      const details = boatDetails(input.details);
-      if (registrationKey(details) !== boat.registrationKey)
+    try {
+      return await this.repo.transaction(async (session) => {
+        const boat = await this.load(id, actor, session);
+        this.checkRevision(boat, input.revision);
+        if (!this.canSubmit(boat, actor))
+          throw new ApiError(403, 'Only the submitting owner or admin may edit boat details.');
+        if (!['draft', 'rejected', 'approved', 'suspended'].includes(boat.status))
+          throw new ApiError(409, 'Withdraw a pending submission before editing.');
+        if (input.quick === true && boat.registrationStage !== 'basic')
+          throw new ApiError(400, 'Completed registrations require the detailed form.');
+        if (boat.registrationStage !== 'basic' && boat.assistance?.status !== 'requested')
+          await this.repo.verification.require(boat.ownerId, session);
+        await this.mutable(boat, session);
+        if (Object.keys(boat.pendingDocuments || {}).length)
+          throw new ApiError(409, 'Review pending document renewals before editing boat details.');
+        const details =
+          input.quick === true
+            ? boatDraftDetails(input.details, boat.details.operatorName)
+            : boatDetails(input.details);
+        if (
+          input.quick !== true &&
+          boat.registrationStage !== 'basic' &&
+          registrationKey(details) !== boat.registrationKey
+        )
+          throw new ApiError(
+            409,
+            'Registration identity cannot be changed. Contact an administrator.',
+          );
+        if (input.quick !== true) {
+          boat.registrationKey = registrationKey(details);
+          boat.registrationStage = 'complete';
+        }
+        this.recordAssistance(boat, actor);
+        if (photo) boat.coverPhoto = photo;
+        boat.details = details;
+        boat.status = 'draft';
+        boat.revision++;
+        boat.review = null;
+        await this.persistence.updateBoatsUpdateOne({
+          id,
+          details,
+          photo,
+          boat,
+          session,
+        });
+        await this.audit(boat, actor, 'details_updated', session);
+        return privateBoat(boat, actor, true);
+      });
+    } catch (error) {
+      if (error.code === 11000)
         throw new ApiError(
           409,
-          'Registration identity cannot be changed. Contact an administrator.',
+          'This boat registration is already registered. Contact an administrator.',
         );
-      if (photo) boat.coverPhoto = photo;
-      boat.details = details;
-      boat.status = 'draft';
-      boat.revision++;
-      boat.review = null;
-      await this.persistence.updateBoatsUpdateOne({
-        id,
-        details,
-        photo,
-        boat,
-        session,
-      });
-      await this.audit(boat, actor, 'details_updated', session);
-      return privateBoat(boat, actor, true);
-    });
+      throw error;
+    }
   }
   async upload(id, actor, input) {
     const initial = await this.load(id, actor);
     this.checkRevision(initial, input.revision);
-    if (actor.role === 'admin' && initial.createdBy !== actorKey(actor))
+    if (!this.canSubmit(initial, actor))
       throw new ApiError(403, 'Only the submitting owner or admin may upload documents.');
     if (initial.status === 'approved' && input.declaration !== true)
       throw new ApiError(400, 'Accept the authenticity declaration for document renewal.');
-    const metadata = documentMetadata(input),
+    const metadataPending = input.metadataPending === true;
+    if (
+      metadataPending &&
+      (actor.role !== 'owner' ||
+        !['draft', 'rejected'].includes(initial.status) ||
+        (initial.registrationStage !== 'basic' && initial.assistance?.status !== 'requested'))
+    )
+      throw new ApiError(
+        400,
+        'Deferred document details are only available for assisted private drafts.',
+      );
+    const category = boatDocumentTypes.find((type) => type.id === input.category);
+    if (metadataPending && !category) throw new ApiError(400, 'Choose a valid document category.');
+    const metadata = metadataPending
+        ? {
+            category: category.id,
+            number: null,
+            issuer: null,
+            issuedOn: null,
+            expiresOn: null,
+            metadataPending: true,
+          }
+        : documentMetadata(input),
       file = documentBytes(input),
       scanStatus = 'quarantined',
       sha256 = createHash('sha256').update(file.bytes).digest('hex'),
@@ -304,11 +451,19 @@ export class BoatRegistry {
     return this.repo.transaction(async (session) => {
       const boat = await this.load(id, actor, session);
       this.checkRevision(boat, input.revision);
-      if (actor.role === 'admin' && boat.createdBy !== actorKey(actor))
+      if (!this.canSubmit(boat, actor))
         throw new ApiError(403, 'Only the submitting owner or admin may upload documents.');
+      if (
+        metadataPending &&
+        (!['draft', 'rejected'].includes(boat.status) ||
+          (boat.registrationStage !== 'basic' && boat.assistance?.status !== 'requested'))
+      )
+        throw new ApiError(409, 'Document upload phase changed. Reload boat details.');
       if (!['draft', 'rejected', 'approved', 'suspended'].includes(boat.status))
         throw new ApiError(409, 'Withdraw a pending submission before changing documents.');
-      await this.repo.verification.require(boat.ownerId, session);
+      if (boat.registrationStage !== 'basic' && boat.assistance?.status !== 'requested')
+        await this.repo.verification.require(boat.ownerId, session);
+      this.recordAssistance(boat, actor);
       const renewal = boat.status === 'approved';
       if (!renewal) await this.mutable(boat, session);
       const stored = await this.persistence.uploadBoatDocumentsAggregate({
@@ -367,6 +522,39 @@ export class BoatRegistry {
           sha256,
         },
       );
+      return privateBoat(boat, actor, true);
+    });
+  }
+  async completeDocumentMetadata(id, actor, input) {
+    if (actor.role !== 'admin') throw new ApiError(403, 'Administrator access required.');
+    return this.repo.transaction(async (session) => {
+      const boat = await this.load(id, actor, session);
+      this.checkRevision(boat, input.revision);
+      if (!this.canSubmit(boat, actor) || !['draft', 'rejected'].includes(boat.status))
+        throw new ApiError(
+          403,
+          'Owner assistance or submitter authority is required for document changes.',
+        );
+      await this.mutable(boat, session);
+      const document = Object.values(boat.documents || {}).find(
+        (doc) => doc.id === input.documentId,
+      );
+      if (!document) throw new ApiError(404, 'Document not found.');
+      if (document.scanStatus !== 'clean')
+        throw new ApiError(
+          409,
+          'Run a clean safety scan before completing manual document review.',
+        );
+      const metadata = documentMetadata({ ...input, category: document.category });
+      Object.assign(document, metadata, { metadataPending: false });
+      this.recordAssistance(boat, actor);
+      boat.revision++;
+      boat.review = null;
+      await this.persistence.saveDocumentMetadata({ id, boat, session });
+      await this.audit(boat, actor, 'document_details_completed', session, {
+        documentId: document.id,
+        category: document.category,
+      });
       return privateBoat(boat, actor, true);
     });
   }
@@ -499,11 +687,13 @@ export class BoatRegistry {
     return this.repo.transaction(async (session) => {
       const boat = await this.load(id, actor, session);
       this.checkRevision(boat, input.revision);
-      if (actor.role === 'admin' && boat.createdBy !== actorKey(actor))
+      if (!this.canSubmit(boat, actor))
         throw new ApiError(403, 'Only the submitting owner or admin may submit.');
       if (!['draft', 'rejected'].includes(boat.status))
         throw new ApiError(409, 'Boat is not ready for submission.');
       await this.repo.verification.require(boat.ownerId, session);
+      boatDetails(boat.details);
+      this.recordAssistance(boat, actor);
       if (input.declaration !== true || !completeDocuments(boat))
         throw new ApiError(
           400,
@@ -536,10 +726,11 @@ export class BoatRegistry {
       if (input.action === 'approve' || input.action === 'reject') {
         if (boat.status !== 'pending')
           throw new ApiError(409, 'Only pending submissions can be reviewed.');
-        if (boat.createdBy === actorKey(actor))
+        if (boat.createdBy === actorKey(actor) || boat.assistedBy?.includes(actor.id))
           throw new ApiError(403, 'A different administrator must review this submission.');
       }
       if (input.action === 'approve') {
+        boatDetails(boat.details);
         await this.repo.verification.require(boat.ownerId, session);
         const checks = approvalChecks(input);
         if (!completeDocuments(boat, undefined, true))
@@ -551,6 +742,12 @@ export class BoatRegistry {
           checks,
         };
         boat.status = 'approved';
+        if (boat.assistance)
+          boat.assistance = {
+            ...boat.assistance,
+            status: 'completed',
+            completedAt: boat.review.at,
+          };
       }
       if (input.action === 'reject') {
         boat.status = 'rejected';

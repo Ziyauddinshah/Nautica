@@ -204,6 +204,9 @@ test('Hindi registration screen translates document categories and review contro
     expect(screen.getByRole('button', { name: 'नाव जोड़ें' }).disabled).toBe(false),
   );
   fireEvent.click(screen.getByRole('button', { name: 'नाव जोड़ें' }));
+  expect(screen.getByRole('button', { name: 'बुनियादी पंजीकरण सहेजें' })).toBeTruthy();
+  expect(screen.queryByLabelText('पंजीकरण संख्या')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'विस्तृत जानकारी स्वयं भरें' }));
   expect(screen.getByLabelText('पंजीकरण संख्या')).toBeTruthy();
   expect(
     screen.getByRole('button', {

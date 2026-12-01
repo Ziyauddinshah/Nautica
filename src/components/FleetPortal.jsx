@@ -1,3 +1,6 @@
+import AmenityPicker from './AmenityPicker.jsx';
+import QuickBoatForm from './QuickBoatForm.jsx';
+import RegistrationAssistance from './RegistrationAssistance.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import BoatPublicationStatus from './BoatPublicationStatus.jsx';
 import DisplayPreferences from './DisplayPreferences.jsx';
@@ -14,7 +17,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { AuthForm } from './AuthForm.jsx';
 import { request } from '../lib/api.js';
-import { boatDocumentTypes, fleetChecks, registrationDocumentIssues } from '../domain/fleet.js';
+import {
+  boatDocumentTypes,
+  fleetChecks,
+  registrationDocumentIssues,
+  listingSuggestions,
+} from '../domain/fleet.js';
 import { types, seatLayout } from '../domain/booking.js';
 const blank = {
   name: '',
@@ -57,6 +65,8 @@ export default function FleetPortal({ admin = false, user, onUser }) {
       ...blank,
     }),
     [creating, setCreating] = useState(false),
+    [showDetailed, setShowDetailed] = useState(false),
+    [assistanceFilter, setAssistanceFilter] = useState('all'),
     [error, setError] = useState(''),
     [uploadNotice, setUploadNotice] = useState(''),
     [reviewNotice, setReviewNotice] = useState(''),
@@ -97,9 +107,15 @@ export default function FleetPortal({ admin = false, user, onUser }) {
     setBoats([]);
     if (!ready) return;
     const controller = new AbortController();
-    request(base + '?offset=' + offset, {
-      signal: controller.signal,
-    })
+    request(
+      base +
+        '?offset=' +
+        offset +
+        (admin && assistanceFilter === 'requested' ? '&assistance=requested' : ''),
+      {
+        signal: controller.signal,
+      },
+    )
       .then((data) => {
         setBoats(data.boats);
         setPage({
@@ -111,7 +127,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
         if (e.name !== 'AbortError') setError(e.message);
       });
     return () => controller.abort();
-  }, [ready, user?.id, refresh, base, offset]);
+  }, [ready, user?.id, refresh, base, offset, assistanceFilter, admin]);
   async function run(work, rethrow = false) {
     if (workLock.current) {
       if (rethrow) throw new Error('Another action is in progress. Wait for it to finish.');
@@ -140,6 +156,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
       setBoat(data.boat);
       setDetails(data.boat.details);
       setCreating(false);
+      setShowDetailed(false);
       setNotes('');
       setChecks({});
       setDeclaration(false);
@@ -179,7 +196,17 @@ export default function FleetPortal({ admin = false, user, onUser }) {
       />
     </label>
   );
-  const canEdit = !admin || boat?.createdBy === 'admin:' + adminName;
+  const canEdit =
+    !admin ||
+    boat?.createdBy === 'admin:' + adminName ||
+    (boat?.assistance?.status === 'requested' &&
+      ['draft', 'rejected', 'pending'].includes(boat.status));
+  const deferDocumentDetails =
+    !admin &&
+    boat &&
+    ['draft', 'rejected'].includes(boat.status) &&
+    (boat.registrationStage === 'basic' || boat.assistance?.status === 'requested');
+  const quickActive = !admin && !showDetailed && (creating || boat?.registrationStage === 'basic');
   const editable =
     canEdit && boat && ['draft', 'rejected', 'approved', 'suspended'].includes(boat.status);
   return (
@@ -237,18 +264,25 @@ export default function FleetPortal({ admin = false, user, onUser }) {
           )
         ) : (
           <>
-            {!admin && <OwnerVerification key={user.id} user={user} onStatus={setOwnerVerified} />}
+            {!admin && (
+              <details className="aftercare-panel">
+                <summary>{t('Contact verification — required before activation')}</summary>
+                <OwnerVerification key={user.id} user={user} onStatus={setOwnerVerified} />
+              </details>
+            )}
             <button disabled={busy} onClick={() => setRefresh((v) => v + 1)}>
               {t('Refresh')}
             </button>{' '}
             <button
-              disabled={busy || (!admin && !ownerVerified)}
+              disabled={busy}
               className="primary"
               onClick={() => {
                 setCreating(true);
+                setShowDetailed(false);
                 setBoat(null);
                 setDetails({
                   ...blank,
+                  operatorName: user?.name || '',
                 });
               }}
             >
@@ -270,6 +304,21 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                 {t('Next')}
               </button>
             </div>
+            {admin && (
+              <label>
+                {t('Registration queue')}
+                <select
+                  value={assistanceFilter}
+                  onChange={(event) => {
+                    setAssistanceFilter(event.target.value);
+                    setOffset(0);
+                  }}
+                >
+                  <option value="all">{t('All boats')}</option>
+                  <option value="requested">{t('Needs assistance')}</option>
+                </select>
+              </label>
+            )}
             <div className="fleet-workspace">
               <aside aria-label={t('Registered boats')}>
                 {boats.length === 0 ? (
@@ -278,7 +327,12 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                   boats.map((item) => (
                     <button key={item.id} disabled={busy} onClick={() => select(item)}>
                       <strong>{item.details.name}</strong>
-                      <span>{t(item.status)}</span>
+                      <span>
+                        {t(item.status)}
+                        {item.assistance?.status === 'requested'
+                          ? ' · ' + t('Assistance requested')
+                          : ''}
+                      </span>
                       <small>{item.details.registrationNumber}</small>
                     </button>
                   ))
@@ -308,7 +362,60 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                         </figcaption>
                       </figure>
                     )}
-                    {(creating || editable) && (
+                    {boat && (
+                      <RegistrationAssistance
+                        boat={boat}
+                        admin={admin}
+                        busy={busy}
+                        onRequest={(input) => run(() => mutate('assistance', input))}
+                      />
+                    )}
+                    {!admin && (creating || boat?.registrationStage === 'basic') && (
+                      <button
+                        type="button"
+                        className="outline"
+                        disabled={busy}
+                        onClick={() => setShowDetailed((value) => !value)}
+                      >
+                        {t(
+                          showDetailed
+                            ? 'Return to quick registration'
+                            : 'Complete detailed information myself',
+                        )}
+                      </button>
+                    )}
+                    {quickActive && (creating || editable) && (
+                      <>
+                        <QuickBoatForm
+                          details={details}
+                          onChange={setDetails}
+                          busy={busy}
+                          creating={creating}
+                          onSave={() =>
+                            run(async () => {
+                              if (creating) {
+                                const result = await request(base, {
+                                  method: 'POST',
+                                  body: { ...details, quick: true },
+                                });
+                                setBoat(result.boat);
+                                setDetails(result.boat.details);
+                                setBoats((previous) => [result.boat, ...previous]);
+                                setCreating(false);
+                              } else await mutate('', { quick: true, details });
+                            })
+                          }
+                        />
+                        {boat && (
+                          <ListingPhotoUpload
+                            boat={boat}
+                            disabled={busy}
+                            onUpload={(input) => run(() => mutate('photos', input), true)}
+                          />
+                        )}
+                      </>
+                    )}
+                    {(creating || editable) && !quickActive && (
                       <form
                         className="fleet-details"
                         onSubmit={(e) => {
@@ -359,9 +466,21 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                         })}
                         {field('registrationNumber', 'Registration number', {
                           maxLength: 60,
-                          disabled: !creating,
+                          disabled: !creating && boat?.registrationStage !== 'basic',
                         })}
+                        <datalist id="registration-authorities">
+                          {[
+                            ...new Set(
+                              boats
+                                .map((item) => item.details.registrationAuthority)
+                                .filter(Boolean),
+                            ),
+                          ].map((authority) => (
+                            <option key={authority} value={authority} />
+                          ))}
+                        </datalist>
                         {field('registrationAuthority', 'Registration authority', {
+                          list: 'registration-authorities',
                           maxLength: 160,
                         })}
                         <label>
@@ -451,15 +570,42 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                           'accessibilityNotes',
                           'safetyNotes',
                         ].map((key) => (
-                          <label key={key}>
-                            {t(
-                              {
-                                description: 'Public description',
-                                boardingInstructions: 'Boarding instructions',
-                                accessibilityNotes: 'Accessibility and boarding assistance',
-                                safetyNotes: 'Safety information',
-                              }[key],
-                            )}
+                          <div key={key} className="suggested-field">
+                            <label htmlFor={'listing-' + key}>
+                              {t(
+                                {
+                                  description: 'Public description',
+                                  boardingInstructions: 'Boarding instructions',
+                                  accessibilityNotes: 'Accessibility and boarding assistance',
+                                  safetyNotes: 'Safety information',
+                                }[key],
+                              )}
+                            </label>
+                            <select
+                              aria-label={t('Suggestions for {{field}}', {
+                                field: t(
+                                  {
+                                    description: 'Public description',
+                                    boardingInstructions: 'Boarding instructions',
+                                    accessibilityNotes: 'Accessibility and boarding assistance',
+                                    safetyNotes: 'Safety information',
+                                  }[key],
+                                ),
+                              })}
+                              defaultValue=""
+                              onChange={(event) => {
+                                if (event.target.value)
+                                  setDetails({ ...details, [key]: event.target.value });
+                                event.target.value = '';
+                              }}
+                            >
+                              <option value="">{t('Choose a suggestion or write your own')}</option>
+                              {listingSuggestions[key].map((value) => (
+                                <option key={value} value={value}>
+                                  {t(value)}
+                                </option>
+                              ))}
+                            </select>
                             <textarea
                               required={['description', 'boardingInstructions'].includes(key)}
                               minLength={key === 'description' ? 20 : 10}
@@ -473,7 +619,7 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                                 })
                               }
                             />
-                          </label>
+                          </div>
                         ))}
 
                         <p>
@@ -510,17 +656,20 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                             </label>
                           ))}
                         </details>
-                        <label>
-                          {t('Amenities (comma separated)')}
+                        <AmenityPicker
+                          value={details.amenities}
+                          onChange={(amenities) => setDetails({ ...details, amenities })}
+                          disabled={busy}
+                        />
+                        <label className="fleet-check">
                           <input
-                            value={details.amenities.join(', ')}
-                            onChange={(e) =>
-                              setDetails({
-                                ...details,
-                                amenities: e.target.value.split(',').map((value) => value.trim()),
-                              })
+                            type="checkbox"
+                            checked={details.captainIncluded === true}
+                            onChange={(event) =>
+                              setDetails({ ...details, captainIncluded: event.target.checked })
                             }
                           />
+                          {t('A qualified captain is included for every trip.')}
                         </label>
                         {!creating && boat && (
                           <ListingPhotoUpload
@@ -538,7 +687,13 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                             }
                           />
                         )}
-                        <button className="primary" disabled={busy || (!admin && !ownerVerified)}>
+                        <button
+                          className="primary"
+                          disabled={
+                            busy ||
+                            (!admin && !ownerVerified && boat?.registrationStage !== 'basic')
+                          }
+                        >
                           {t(creating ? 'Create draft' : 'Save details as draft')}
                         </button>
                       </form>
@@ -639,333 +794,391 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                             <span key={seat.id}>{seat.id}</span>
                           ))}
                         </div>
-                        <BoatPublicationStatus
-                          boat={boat}
-                          contactVerified={
-                            admin ? boat.ownerVerification?.registrationEligible : ownerVerified
-                          }
-                        />
-                        <section className="aftercare-panel">
-                          <h3>{t('File safety checks')}</h3>
-                          <p>
-                            {t(
-                              'Uploads stay in private quarantine. An admin must run a safety scan before files can be opened or the boat approved.',
-                            )}
-                          </p>
-                          {boat.photoScanStatus && (
+                        <details
+                          className="activation-checks"
+                          open={admin || boat.registrationStage !== 'basic'}
+                        >
+                          <summary>{t('Activation checklist and available documents')}</summary>
+                          <BoatPublicationStatus
+                            boat={boat}
+                            contactVerified={
+                              admin ? boat.ownerVerification?.registrationEligible : ownerVerified
+                            }
+                          />
+                          <section className="aftercare-panel">
+                            <h3>{t('File safety checks')}</h3>
                             <p>
-                              {t('Boat photo')}: <ScanStatus status={boat.photoScanStatus} />{' '}
-                              {admin && (
+                              {t(
+                                'Uploads stay in private quarantine. An admin must run a safety scan before files can be opened or the boat approved.',
+                              )}
+                            </p>
+                            {boat.photoScanStatus && (
+                              <p>
+                                {t('Boat photo')}: <ScanStatus status={boat.photoScanStatus} />{' '}
+                                {admin && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => run(() => mutate('scan', { target: 'photo' }))}
+                                  >
+                                    {t('Scan boat photo')}
+                                  </button>
+                                )}
+                              </p>
+                            )}
+                            {admin &&
+                              [
+                                ...Object.values(boat.documents || {}),
+                                ...Object.values(boat.pendingDocuments || {}),
+                              ].map((doc) => (
+                                <p key={doc.id}>
+                                  {t(
+                                    boatDocumentTypes.find((type) => type.id === doc.category)
+                                      ?.label || doc.category,
+                                  )}
+                                  : <ScanStatus status={doc.scanStatus} />{' '}
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      run(() =>
+                                        mutate('scan', { target: 'document', documentId: doc.id }),
+                                      )
+                                    }
+                                  >
+                                    {t('Run safety scan')}
+                                  </button>
+                                </p>
+                              ))}
+                            {admin && (
+                              <>
                                 <button
                                   type="button"
-                                  disabled={busy}
-                                  onClick={() => run(() => mutate('scan', { target: 'photo' }))}
+                                  className="primary"
+                                  disabled={
+                                    busy ||
+                                    ![
+                                      ...Object.values(boat.documents || {}),
+                                      ...Object.values(boat.pendingDocuments || {}),
+                                    ].some((doc) => doc.scanStatus === 'clean')
+                                  }
+                                  onClick={() => {
+                                    const panel = document.getElementById(
+                                      'admin-documents-' + boat.id,
+                                    );
+                                    panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                    panel?.focus({ preventScroll: true });
+                                  }}
                                 >
-                                  {t('Scan boat photo')}
+                                  {t('Review documents manually')}
                                 </button>
+                                <p>
+                                  {t(
+                                    'Clean files are ready for manual review. Confirm the document details and complete the authority checklist before approval.',
+                                  )}
+                                </p>
+                              </>
+                            )}
+                            {busy && <p role="status">{t('Processing file or boat changes…')}</p>}
+                          </section>
+                          {admin && (
+                            <AdminBoatDocuments
+                              boat={boat}
+                              canComplete={canEdit && ['draft', 'rejected'].includes(boat.status)}
+                              busy={busy}
+                              onComplete={(input) => run(() => mutate('document-metadata', input))}
+                            />
+                          )}
+                          <DocumentRenewals
+                            key={boat.id + boat.revision}
+                            boat={boat}
+                            admin={admin}
+                            onChanged={() => select(boat)}
+                          />
+                          <DocumentReminders
+                            key={boat.id}
+                            boatId={boat.id}
+                            revision={boat.revision}
+                            admin={admin}
+                          />
+                          <h3>{t('Private documents')}</h3>
+                          {['draft', 'rejected'].includes(boat.status) && (
+                            <p>
+                              {t(
+                                'Upload only files you have. Missing documents do not prevent saving a draft or requesting assistance.',
                               )}
                             </p>
                           )}
-                          {admin &&
-                            [
-                              ...Object.values(boat.documents || {}),
-                              ...Object.values(boat.pendingDocuments || {}),
-                            ].map((doc) => (
-                              <p key={doc.id}>
-                                {t(
-                                  boatDocumentTypes.find((type) => type.id === doc.category)
-                                    ?.label || doc.category,
-                                )}
-                                : <ScanStatus status={doc.scanStatus} />{' '}
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    run(() =>
-                                      mutate('scan', { target: 'document', documentId: doc.id }),
-                                    )
-                                  }
-                                >
-                                  {t('Run safety scan')}
-                                </button>
-                              </p>
-                            ))}
-                          {admin && (
-                            <>
-                              <button
-                                type="button"
-                                className="primary"
-                                disabled={
-                                  busy ||
-                                  ![
-                                    ...Object.values(boat.documents || {}),
-                                    ...Object.values(boat.pendingDocuments || {}),
-                                  ].some((doc) => doc.scanStatus === 'clean')
-                                }
-                                onClick={() => {
-                                  const panel = document.getElementById(
-                                    'admin-documents-' + boat.id,
-                                  );
-                                  panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                  panel?.focus({ preventScroll: true });
-                                }}
-                              >
-                                {t('Review documents manually')}
-                              </button>
-                              <p>
-                                {t(
-                                  'Clean files are ready for manual review. Confirm the document details and complete the authority checklist before approval.',
-                                )}
-                              </p>
-                            </>
+                          {uploadNotice && <p role="status">{t(uploadNotice)}</p>}
+                          {uploadKind && (
+                            <p role="status">
+                              {t(
+                                uploadKind === 'documents'
+                                  ? 'Reading, checking and saving your document…'
+                                  : 'Checking and saving your photo…',
+                              )}
+                            </p>
                           )}
-                          {busy && <p role="status">{t('Processing file or boat changes…')}</p>}
-                        </section>
-                        {admin && <AdminBoatDocuments boat={boat} />}
-                        <DocumentRenewals
-                          key={boat.id + boat.revision}
-                          boat={boat}
-                          admin={admin}
-                          onChanged={() => select(boat)}
-                        />
-                        <DocumentReminders
-                          key={boat.id}
-                          boatId={boat.id}
-                          revision={boat.revision}
-                          admin={admin}
-                        />
-                        <h3>{t('Private documents')}</h3>
-                        {uploadNotice && <p role="status">{t(uploadNotice)}</p>}
-                        {uploadKind && (
-                          <p role="status">
+                          <button
+                            type="button"
+                            className="outline"
+                            disabled={busy}
+                            onClick={() => select(boat)}
+                          >
+                            {t('Reload boat details')}
+                          </button>
+                          <p>
                             {t(
-                              uploadKind === 'documents'
-                                ? 'Reading, checking and saving your document…'
-                                : 'Checking and saving your photo…',
+                              'PDF, PNG or JPEG only; maximum 5 MB per file. Provide issuer details and real validity dates. Documents remain private.',
                             )}
                           </p>
-                        )}
-                        <button
-                          type="button"
-                          className="outline"
-                          disabled={busy}
-                          onClick={() => select(boat)}
-                        >
-                          {t('Reload boat details')}
-                        </button>
-                        <p>
-                          {t(
-                            'PDF, PNG or JPEG only; maximum 5 MB per file. Provide issuer details and real validity dates. Documents remain private.',
-                          )}
-                        </p>
-                        <ul>
-                          {boatDocumentTypes.map((type) => {
-                            const document = boat.documents[type.id];
-                            return (
-                              <li key={type.id}>
-                                {t(type.label)}:{' '}
-                                {document ? (
-                                  <>
-                                    {document.scanStatus === 'clean' ? (
-                                      <a href={`${base}/${boat.id}/documents/${document.id}`}>
-                                        {t('Download')}
-                                      </a>
-                                    ) : (
-                                      t(document.scanStatus || 'quarantined')
-                                    )}{' '}
-                                    · {document.number} ·{' '}
-                                    {document.expiresOn || t('No expiry recorded')}
-                                  </>
-                                ) : (
-                                  t('Missing')
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                        {editable && (
-                          <form
-                            aria-busy={uploadKind === 'documents'}
-                            className="fleet-details"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              run(async () => {
-                                if (!file || file.size > 5 * 1024 * 1024)
-                                  throw new Error('Choose a supported file up to 5 MB.');
-                                setUploadKind('documents');
-                                try {
-                                  await mutate('documents', {
-                                    ...upload,
-                                    declaration: renewalDeclaration,
-                                    mime: file.type,
-                                    data: await readUpload(file),
-                                  });
-                                  setFile(null);
-                                  setRenewalDeclaration(false);
-                                  setUploadNotice(
-                                    'Document saved. Complete the remaining checklist before submitting.',
-                                  );
-                                } finally {
-                                  setUploadKind(null);
-                                }
-                              });
-                            }}
-                          >
-                            <label>
-                              {t('Document category')}
-                              <select
-                                value={upload.category}
-                                onChange={(e) =>
-                                  setUpload({
-                                    ...upload,
-                                    category: e.target.value,
-                                  })
-                                }
-                              >
-                                {boatDocumentTypes.map((type) => (
-                                  <option key={type.id} value={type.id}>
-                                    {t(type.label)}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            {['number', 'issuer', 'issuedOn', 'expiresOn'].map((key) => (
-                              <label key={key}>
-                                {t(
-                                  {
-                                    number: 'Document number',
-                                    issuer: 'Issuing authority',
-                                    issuedOn: 'Issue date',
-                                    expiresOn: 'Expiry date',
-                                  }[key],
-                                )}
-                                <input
-                                  required={
-                                    key !== 'expiresOn' ||
-                                    boatDocumentTypes.find((type) => type.id === upload.category)
-                                      .expiring
+                          <ul>
+                            {boatDocumentTypes.map((type) => {
+                              const document = boat.documents[type.id];
+                              return (
+                                <li key={type.id}>
+                                  {t(type.label)}:{' '}
+                                  {document ? (
+                                    <>
+                                      {document.scanStatus === 'clean' ? (
+                                        <a href={`${base}/${boat.id}/documents/${document.id}`}>
+                                          {t('Download')}
+                                        </a>
+                                      ) : (
+                                        t(document.scanStatus || 'quarantined')
+                                      )}{' '}
+                                      ·{' '}
+                                      {document.metadataPending
+                                        ? t('Details pending admin review')
+                                        : document.number}{' '}
+                                      · {document.expiresOn || t('No expiry recorded')}
+                                    </>
+                                  ) : (
+                                    t('Missing')
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                          {editable && (
+                            <form
+                              aria-busy={uploadKind === 'documents'}
+                              className="fleet-details"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                run(async () => {
+                                  if (!file || file.size > 5 * 1024 * 1024)
+                                    throw new Error('Choose a supported file up to 5 MB.');
+                                  setUploadKind('documents');
+                                  try {
+                                    await mutate('documents', {
+                                      ...upload,
+                                      declaration: renewalDeclaration,
+                                      metadataPending: deferDocumentDetails,
+                                      mime: file.type,
+                                      data: await readUpload(file),
+                                    });
+                                    setFile(null);
+                                    setRenewalDeclaration(false);
+                                    setUploadNotice(
+                                      'Document saved. Complete the remaining checklist before submitting.',
+                                    );
+                                  } finally {
+                                    setUploadKind(null);
                                   }
-                                  type={key.endsWith('On') ? 'date' : 'text'}
-                                  value={upload[key]}
+                                });
+                              }}
+                            >
+                              <label>
+                                {t('Document category')}
+                                <select
+                                  value={upload.category}
                                   onChange={(e) =>
                                     setUpload({
                                       ...upload,
-                                      [key]: e.target.value,
+                                      category: e.target.value,
                                     })
                                   }
+                                >
+                                  {boatDocumentTypes.map((type) => (
+                                    <option key={type.id} value={type.id}>
+                                      {t(type.label)}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                              <datalist id={'issuer-options-' + boat.id}>
+                                {[
+                                  ...new Set(
+                                    [
+                                      boat.details.registrationAuthority,
+                                      ...Object.values(boat.documents || {}).map(
+                                        (doc) => doc.issuer,
+                                      ),
+                                    ].filter(Boolean),
+                                  ),
+                                ].map((issuer) => (
+                                  <option key={issuer} value={issuer} />
+                                ))}
+                              </datalist>
+                              {deferDocumentDetails && (
+                                <p>
+                                  {t(
+                                    'Upload the file now. An admin will enter certificate details after scanning and manual review.',
+                                  )}
+                                </p>
+                              )}
+                              {!deferDocumentDetails &&
+                                ['number', 'issuer', 'issuedOn', 'expiresOn'].map((key) => (
+                                  <label key={key}>
+                                    {t(
+                                      {
+                                        number: 'Document number',
+                                        issuer: 'Issuing authority',
+                                        issuedOn: 'Issue date',
+                                        expiresOn: 'Expiry date',
+                                      }[key],
+                                    )}
+                                    <input
+                                      required={
+                                        key !== 'expiresOn' ||
+                                        boatDocumentTypes.find(
+                                          (type) => type.id === upload.category,
+                                        ).expiring
+                                      }
+                                      list={
+                                        key === 'issuer' ? 'issuer-options-' + boat.id : undefined
+                                      }
+                                      type={key.endsWith('On') ? 'date' : 'text'}
+                                      value={upload[key]}
+                                      onChange={(e) =>
+                                        setUpload({
+                                          ...upload,
+                                          [key]: e.target.value,
+                                        })
+                                      }
+                                    />
+                                  </label>
+                                ))}
+                              <label>
+                                {t('Document file')}
+                                <input
+                                  key={boat.revision}
+                                  required
+                                  type="file"
+                                  accept="application/pdf,image/png,image/jpeg"
+                                  onChange={(e) => setFile(e.target.files[0])}
                                 />
                               </label>
-                            ))}
-                            <label>
-                              {t('Document file')}
-                              <input
-                                key={boat.revision}
-                                required
-                                type="file"
-                                accept="application/pdf,image/png,image/jpeg"
-                                onChange={(e) => setFile(e.target.files[0])}
-                              />
-                            </label>
-                            {boat.status === 'approved' && (
+                              {boat.status === 'approved' && (
+                                <label className="fleet-check">
+                                  <input
+                                    type="checkbox"
+                                    checked={renewalDeclaration}
+                                    onChange={(event) =>
+                                      setRenewalDeclaration(event.target.checked)
+                                    }
+                                  />
+                                  {t(
+                                    'I confirm this renewal is authentic and applies to the same boat.',
+                                  )}
+                                </label>
+                              )}
+                              <button
+                                disabled={
+                                  busy ||
+                                  !file ||
+                                  (boat.status === 'approved' && !renewalDeclaration)
+                                }
+                              >
+                                {t(
+                                  uploadKind === 'documents'
+                                    ? 'Uploading document…'
+                                    : 'Upload document',
+                                )}
+                              </button>
+                              {!file && <p>{t('Choose a document file to enable upload.')}</p>}
+                            </form>
+                          )}
+                        </details>
+                        {canEdit &&
+                          boat.registrationStage !== 'basic' &&
+                          ['draft', 'rejected'].includes(boat.status) && (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                run(() =>
+                                  mutate('submit', {
+                                    declaration,
+                                  }),
+                                );
+                              }}
+                            >
+                              <section aria-label={t('Submission checklist')}>
+                                <h4>{t('Before submitting for review')}</h4>
+                                <p>
+                                  {t(
+                                    'The boat photo is optional. All required documents must be saved and valid.',
+                                  )}
+                                </p>
+                                {documentIssues.length > 0 ? (
+                                  <ul>
+                                    {documentIssues.map((issue) => (
+                                      <li key={issue.id}>
+                                        {t(
+                                          issue.reason === 'missing'
+                                            ? 'Missing: {{document}}'
+                                            : issue.reason === 'metadata'
+                                              ? 'Admin must complete document details: {{document}}'
+                                              : issue.reason === 'scan'
+                                                ? 'Safety scan required: {{document}}'
+                                                : 'Check expiry: {{document}}',
+                                          { document: t(issue.label) },
+                                        )}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <p>{t('Required documents are ready.')}</p>
+                                )}
+                                <p role="status">
+                                  {t(
+                                    busy
+                                      ? 'Wait for the current action to finish.'
+                                      : !admin && !ownerVerified
+                                        ? 'Verify your email and mobile before submitting.'
+                                        : !declaration
+                                          ? 'Tick the authorization declaration to submit.'
+                                          : documentIssues.length
+                                            ? 'Complete the document checklist above.'
+                                            : 'Ready to submit for admin review.',
+                                  )}
+                                </p>
+                              </section>
                               <label className="fleet-check">
                                 <input
                                   type="checkbox"
-                                  checked={renewalDeclaration}
-                                  onChange={(event) => setRenewalDeclaration(event.target.checked)}
+                                  required
+                                  checked={declaration}
+                                  onChange={(e) => setDeclaration(e.target.checked)}
                                 />
                                 {t(
-                                  'I confirm this renewal is authentic and applies to the same boat.',
+                                  'I am authorized to operate this boat. Details and documents are authentic, current and match the actual boat.',
                                 )}
                               </label>
-                            )}
-                            <button
-                              disabled={
-                                busy || !file || (boat.status === 'approved' && !renewalDeclaration)
-                              }
-                            >
-                              {t(
-                                uploadKind === 'documents'
-                                  ? 'Uploading document…'
-                                  : 'Upload document',
-                              )}
-                            </button>
-                            {!file && <p>{t('Choose a document file to enable upload.')}</p>}
-                          </form>
-                        )}
-                        {canEdit && ['draft', 'rejected'].includes(boat.status) && (
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              run(() =>
-                                mutate('submit', {
-                                  declaration,
-                                }),
-                              );
-                            }}
-                          >
-                            <section aria-label={t('Submission checklist')}>
-                              <h4>{t('Before submitting for review')}</h4>
-                              <p>
-                                {t(
-                                  'The boat photo is optional. All required documents must be saved and valid.',
-                                )}
-                              </p>
-                              {documentIssues.length > 0 ? (
-                                <ul>
-                                  {documentIssues.map((issue) => (
-                                    <li key={issue.id}>
-                                      {t(
-                                        issue.reason === 'missing'
-                                          ? 'Missing: {{document}}'
-                                          : issue.reason === 'scan'
-                                            ? 'Safety scan required: {{document}}'
-                                            : 'Check expiry: {{document}}',
-                                        { document: t(issue.label) },
-                                      )}
-                                    </li>
-                                  ))}
-                                </ul>
-                              ) : (
-                                <p>{t('Required documents are ready.')}</p>
-                              )}
-                              <p role="status">
-                                {t(
-                                  busy
-                                    ? 'Wait for the current action to finish.'
-                                    : !admin && !ownerVerified
-                                      ? 'Verify your email and mobile before submitting.'
-                                      : !declaration
-                                        ? 'Tick the authorization declaration to submit.'
-                                        : documentIssues.length
-                                          ? 'Complete the document checklist above.'
-                                          : 'Ready to submit for admin review.',
-                                )}
-                              </p>
-                            </section>
-                            <label className="fleet-check">
-                              <input
-                                type="checkbox"
-                                required
-                                checked={declaration}
-                                onChange={(e) => setDeclaration(e.target.checked)}
-                              />
-                              {t(
-                                'I am authorized to operate this boat. Details and documents are authentic, current and match the actual boat.',
-                              )}
-                            </label>
-                            <button
-                              className="primary"
-                              disabled={
-                                busy ||
-                                !declaration ||
-                                (!admin && !ownerVerified) ||
-                                documentIssues.length > 0
-                              }
-                            >
-                              {t('Submit for admin review')}
-                            </button>
-                          </form>
-                        )}
+                              <button
+                                className="primary"
+                                disabled={
+                                  busy ||
+                                  !declaration ||
+                                  (!admin && !ownerVerified) ||
+                                  documentIssues.length > 0
+                                }
+                              >
+                                {t('Submit for admin review')}
+                              </button>
+                            </form>
+                          )}
                         {boat.status === 'pending' && (
                           <button disabled={busy} onClick={() => run(() => mutate('withdraw', {}))}>
                             {t('Withdraw submission')}
@@ -973,13 +1186,15 @@ export default function FleetPortal({ admin = false, user, onUser }) {
                         )}
                         {admin &&
                           boat.status === 'pending' &&
-                          boat.createdBy === 'admin:' + adminName && (
+                          (boat.createdBy === 'admin:' + adminName ||
+                            boat.assistedBy?.includes(adminName)) && (
                             <p>{t('A different administrator must review this submission.')}</p>
                           )}
                         {admin &&
                           ['pending', 'approved'].includes(boat.status) &&
                           (boat.status === 'approved' ||
-                            boat.createdBy !== 'admin:' + adminName) && (
+                            (boat.createdBy !== 'admin:' + adminName &&
+                              !boat.assistedBy?.includes(adminName))) && (
                             <form
                               onSubmit={(e) => {
                                 e.preventDefault();

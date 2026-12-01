@@ -21,6 +21,19 @@ export class DeliveryRecordsService {
       )
         return { notice: job.notice, suppress: true };
       record = { notice: job.notice, userId: boat.ownerId };
+    } else if (job.notice?.event === 'boat_assistance_requested') {
+      const boat = await this.repository.boat(job.boatId),
+        assistance = job.notice.assistance;
+      if (
+        !boat ||
+        !assistance ||
+        boat.ownerId !== assistance.ownerId ||
+        boat.assistance?.status !== 'requested' ||
+        boat.assistance.requestedAt !== assistance.requestedAt ||
+        (job.audience === 'owner' && job.recipientUserId !== boat.ownerId)
+      )
+        return { notice: job.notice, suppress: true };
+      record = { notice: job.notice, userId: boat.ownerId };
     } else {
       record =
         job.kind === 'notice'

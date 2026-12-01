@@ -1,5 +1,12 @@
 # Nautica — React, Node and shared MongoDB
 
+## Easy boat registration
+
+Owners can save basic details first and request admin assistance for missing
+documents. Amenities use selectable options with optional custom entries.
+See [BOAT_ONBOARDING.md](BOAT_ONBOARDING.md) for owner/admin steps and the checks
+that still apply before paid bookings.
+
 Boat bookings with numbered seat selection, English/हिन्दी UI, customer accounts,
 booking/payment history, Razorpay INR checkout, Gmail SMTP notifications and an
 admin passenger/seat manifest. The `web` branch runs without the Android SDK.

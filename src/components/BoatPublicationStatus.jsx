@@ -6,7 +6,11 @@ export default function BoatPublicationStatus({ boat, contactVerified }) {
   const issues = registrationDocumentIssues({ ...boat, requiresCleanScan: true });
   const photoPending = boat.photoScanStatus && boat.photoScanStatus !== 'clean';
   const blocked =
-    boat.status !== 'approved' || issues.length > 0 || photoPending || contactVerified === false;
+    boat.registrationStage === 'basic' ||
+    boat.status !== 'approved' ||
+    issues.length > 0 ||
+    photoPending ||
+    contactVerified === false;
   return (
     <section className="aftercare-panel" aria-label={t('Explore Boats visibility')}>
       <h3>{t('Explore Boats visibility')}</h3>
@@ -20,6 +24,9 @@ export default function BoatPublicationStatus({ boat, contactVerified }) {
         )}
       </p>
       <ul>
+        {boat.registrationStage === 'basic' && (
+          <li>{t('Complete operating details with an admin before activation.')}</li>
+        )}
         {boat.status !== 'approved' && (
           <li>{t('An independent admin must approve the boat before it appears publicly.')}</li>
         )}
@@ -31,9 +38,11 @@ export default function BoatPublicationStatus({ boat, contactVerified }) {
             {t(
               issue.reason === 'missing'
                 ? 'Missing document: {{document}}'
-                : issue.reason === 'scan'
-                  ? 'Safety scan required: {{document}}'
-                  : 'Update validity dates: {{document}}',
+                : issue.reason === 'metadata'
+                  ? 'Admin must complete document details: {{document}}'
+                  : issue.reason === 'scan'
+                    ? 'Safety scan required: {{document}}'
+                    : 'Update validity dates: {{document}}',
               { document: t(issue.label) },
             )}
           </li>

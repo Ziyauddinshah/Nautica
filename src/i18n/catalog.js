@@ -1,5 +1,84 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Upload the file now. An admin will enter certificate details after scanning and manual review.':
+    'फ़ाइल अभी अपलोड करें। स्कैन और मैन्युअल समीक्षा के बाद एडमिन प्रमाणपत्र का विवरण भरेंगे।',
+  'Admin must complete document details: {{document}}':
+    'एडमिन को दस्तावेज़ का विवरण पूरा करना है: {{document}}',
+  'Complete document details': 'दस्तावेज़ का विवरण पूरा करें',
+  'Read the clean document and enter the real issuer, number and dates. Do not guess missing information.':
+    'स्कैन में सफल दस्तावेज़ पढ़कर वास्तविक जारीकर्ता, संख्या और तिथियाँ भरें। अधूरी जानकारी का अनुमान न लगाएँ।',
+  'Save reviewed document details': 'जाँचा गया दस्तावेज़ विवरण सहेजें',
+  'Document details are pending admin review.':
+    'दस्तावेज़ का विवरण एडमिन समीक्षा की प्रतीक्षा में है।',
+  'Details pending admin review': 'विवरण की एडमिन समीक्षा बाकी है',
+
+  'Activation checklist and available documents': 'सक्रिय करने की जाँच सूची और उपलब्ध दस्तावेज़',
+  'Amenities (optional)': 'सुविधाएँ (वैकल्पिक)',
+  'Add an amenity': 'सुविधा चुनें',
+  'Choose an amenity': 'सुविधा का चयन करें',
+  'Add a custom amenity': 'अपनी सुविधा जोड़ें',
+  'Custom amenity': 'अन्य सुविधा',
+  'Add amenity': 'सुविधा जोड़ें',
+  'Remove amenity: {{amenity}}': 'सुविधा हटाएँ: {{amenity}}',
+  'Choose only amenities actually available. Maximum 12. You can add them later.':
+    'केवल उपलब्ध सुविधाएँ चुनें। अधिकतम 12। इन्हें बाद में भी जोड़ सकते हैं।',
+  'Quick boat registration': 'नाव का आसान पंजीकरण',
+  'Save the basics now. Documents, pricing and operating details can be completed later with our team. This draft cannot accept bookings.':
+    'बुनियादी विवरण अभी सहेजें। दस्तावेज़, किराया और संचालन विवरण बाद में हमारी टीम के साथ पूरे करें। इस प्रारूप में बुकिंग नहीं होगी।',
+  'Declared passenger capacity': 'बताई गई यात्री क्षमता',
+  'Your signed-in account supplies the owner contact details. Capacity is confirmed during verification.':
+    'मालिक का संपर्क विवरण आपके खाते से लिया जाएगा। सत्यापन के समय क्षमता की पुष्टि होगी।',
+  'Save basic registration': 'बुनियादी पंजीकरण सहेजें',
+  'Save basic details': 'बुनियादी विवरण सहेजें',
+  'Registration assistance': 'पंजीकरण में सहायता',
+  'Verification pending — our team will help you activate your boat.':
+    'सत्यापन बाकी है — हमारी टीम आपकी नाव सक्रिय करने में मदद करेगी।',
+  'The owner requested help. You may complete details and upload available documents on their behalf. A different admin must approve the boat.':
+    'मालिक ने सहायता माँगी है। आप उनके लिए विवरण पूरा और दस्तावेज़ अपलोड कर सकते हैं। मंज़ूरी किसी दूसरे एडमिन को देनी होगी।',
+  'This boat has completed admin approval.': 'इस नाव को एडमिन की मंज़ूरी मिल चुकी है।',
+  'Owners can request assistance from their registration portal before an admin edits on their behalf.':
+    'एडमिन की मदद से बदलाव कराने के लिए मालिक अपने पंजीकरण पोर्टल से सहायता माँग सकते हैं।',
+  'Missing documents? Save what you have and ask our team for help. No documents are required to request assistance.':
+    'दस्तावेज़ नहीं हैं? उपलब्ध जानकारी सहेजें और टीम से मदद माँगें। सहायता माँगने के लिए दस्तावेज़ जरूरी नहीं हैं।',
+  'Help needed': 'किस सहायता की आवश्यकता है',
+  'Notes for our team (optional)': 'टीम के लिए टिप्पणी (वैकल्पिक)',
+  'Request admin assistance': 'एडमिन से सहायता माँगें',
+  'Help collecting documents': 'दस्तावेज़ जुटाने में सहायता',
+  'Arrange an in-person inspection': 'स्थल पर निरीक्षण की व्यवस्था',
+  'Document renewal pending': 'दस्तावेज़ का नवीनीकरण बाकी है',
+  'Help completing boat details': 'नाव का विवरण पूरा करने में सहायता',
+  'Assistance requested': 'सहायता माँगी गई',
+  'Registration queue': 'पंजीकरण सूची',
+  'Needs assistance': 'सहायता चाहिए',
+  'Return to quick registration': 'आसान पंजीकरण पर लौटें',
+  'Complete detailed information myself': 'विस्तृत जानकारी स्वयं भरें',
+  'Suggestions for {{field}}': '{{field}} के लिए सुझाव',
+  'Choose a suggestion or write your own': 'सुझाव चुनें या स्वयं लिखें',
+  'A qualified captain is included for every trip.': 'हर यात्रा में योग्य कप्तान शामिल है।',
+  'Contact verification — required before activation':
+    'संपर्क सत्यापन — नाव सक्रिय करने से पहले जरूरी',
+  'Upload only files you have. Missing documents do not prevent saving a draft or requesting assistance.':
+    'केवल उपलब्ध फ़ाइलें अपलोड करें। दस्तावेज़ न होने पर भी प्रारूप सहेज सकते हैं या सहायता माँग सकते हैं।',
+  'Complete operating details with an admin before activation.':
+    'सक्रिय करने से पहले एडमिन के साथ संचालन विवरण पूरे करें।',
+  Sunshade: 'धूप से बचाव की छत',
+  'Cushioned seats': 'गद्देदार सीटें',
+  'Drinking water': 'पीने का पानी',
+  'Music system': 'संगीत व्यवस्था',
+  'First aid kit': 'प्राथमिक उपचार किट',
+  'USB charging': 'USB चार्जिंग',
+  'Boarding assistance': 'नाव में चढ़ने में सहायता',
+  'A private boat trip from the selected boarding pier, subject to weather, safety and operating approval.':
+    'मौसम, सुरक्षा और संचालन की मंज़ूरी के अनुसार चुने गए घाट से निजी नाव यात्रा।',
+  'Meet at the selected boarding pier 15 minutes before departure. Contact the operator for the exact meeting point.':
+    'प्रस्थान से 15 मिनट पहले चुने गए घाट पर पहुँचें। मिलने के सही स्थान के लिए संचालक से संपर्क करें।',
+  'Contact the operator before booking to confirm boarding access and assistance.':
+    'चढ़ने की सुविधा और सहायता की पुष्टि के लिए बुकिंग से पहले संचालक से संपर्क करें।',
+  'Life jackets must be worn throughout the trip. Follow the captain’s safety instructions.':
+    'पूरी यात्रा में लाइफ जैकेट पहनें। कप्तान के सुरक्षा निर्देशों का पालन करें।',
+  'Boat registration assistance requested': 'नाव पंजीकरण के लिए सहायता माँगी गई',
+  'Sign in to boat registration to arrange assistance. This draft is not approved for bookings.':
+    'सहायता की व्यवस्था के लिए पंजीकरण पोर्टल में साइन इन करें। यह प्रारूप बुकिंग के लिए मंज़ूर नहीं है।',
   'Boat approved. Confirmation emails queued for the owner and admin.':
     'नाव मंज़ूर हुई। मालिक और एडमिन के पुष्टि ईमेल कतार में जोड़े गए हैं।',
   Clean: 'स्कैन सफल',

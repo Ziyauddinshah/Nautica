@@ -19,6 +19,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Architecture and extension points. |
 | [BACKEND_ARCHITECTURE.md](../BACKEND_ARCHITECTURE.md) | Backend architecture. |
 | [BACKUP_RESTORE_PILOT.md](../BACKUP_RESTORE_PILOT.md) | Backup restoration and small launch pilot. |
+| [BOAT_ONBOARDING.md](../BOAT_ONBOARDING.md) | Quick and assisted boat registration. |
 | [CHECKOUT_EXPERIENCE.md](../CHECKOUT_EXPERIENCE.md) | Seat selection, mobile checkout and payment recovery. |
 | [COMMERCIAL_LAUNCH.md](../COMMERCIAL_LAUNCH.md) | Multi-server commercial launch. |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Working on Nautica. |
@@ -228,6 +229,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/AdminDashboard.jsx](../src/components/AdminDashboard.jsx) | React admin dashboard view; authorization and authoritative state remain on the server. |
 | [src/components/AdminSecurity.jsx](../src/components/AdminSecurity.jsx) | React admin security view; authorization and authoritative state remain on the server. |
 | [src/components/AdminSignIn.jsx](../src/components/AdminSignIn.jsx) | React admin sign in view; authorization and authoritative state remain on the server. |
+| [src/components/AmenityPicker.jsx](../src/components/AmenityPicker.jsx) | Select common amenities without typing; preserve optional custom and legacy values. |
 | [src/components/AuthForm.jsx](../src/components/AuthForm.jsx) | React auth form view; authorization and authoritative state remain on the server. |
 | [src/components/BoardingPass.jsx](../src/components/BoardingPass.jsx) | React boarding pass view; authorization and authoritative state remain on the server. |
 | [src/components/BoatArt.jsx](../src/components/BoatArt.jsx) | React boat art view; authorization and authoritative state remain on the server. |
@@ -237,6 +239,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/CancellationControls.jsx](../src/components/CancellationControls.jsx) | React cancellation controls view; authorization and authoritative state remain on the server. |
 | [src/components/CustomerAccount.jsx](../src/components/CustomerAccount.jsx) | React customer account view; authorization and authoritative state remain on the server. |
 | [src/components/DisplayPreferences.jsx](../src/components/DisplayPreferences.jsx) | Keyboard-accessible language and appearance controls shared by all main headers. |
+| [src/components/DocumentMetadataForm.jsx](../src/components/DocumentMetadataForm.jsx) | Admin completion of owner-uploaded certificate details after a clean scan. |
 | [src/components/DocumentReminders.jsx](../src/components/DocumentReminders.jsx) | React document reminders view; authorization and authoritative state remain on the server. |
 | [src/components/DocumentRenewals.jsx](../src/components/DocumentRenewals.jsx) | React document renewals view; authorization and authoritative state remain on the server. |
 | [src/components/EmailVerification.jsx](../src/components/EmailVerification.jsx) | Email proof UI keeps tokens in memory, requires the matching signed-in account and explicit confirmation. |
@@ -248,7 +251,9 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/PaymentForm.jsx](../src/components/PaymentForm.jsx) | React payment form view; authorization and authoritative state remain on the server. |
 | [src/components/PaymentRecovery.jsx](../src/components/PaymentRecovery.jsx) | Read-only payment recovery: checks the owned attempt without creating another charge. |
 | [src/components/QrCode.jsx](../src/components/QrCode.jsx) | React qr code view; authorization and authoritative state remain on the server. |
+| [src/components/QuickBoatForm.jsx](../src/components/QuickBoatForm.jsx) | Minimal private boat draft form; operating details are completed before activation. |
 | [src/components/RefundAdministration.jsx](../src/components/RefundAdministration.jsx) | React refund administration view; authorization and authoritative state remain on the server. |
+| [src/components/RegistrationAssistance.jsx](../src/components/RegistrationAssistance.jsx) | Owner-requested assistance enables audited admin completion, never automatic activation. |
 | [src/components/ResetPassword.jsx](../src/components/ResetPassword.jsx) | React reset password view; authorization and authoritative state remain on the server. |
 | [src/components/ScanStatus.jsx](../src/components/ScanStatus.jsx) | Safety scan state uses text and symbols as well as theme-aware colors. |
 | [src/components/SeatMap.jsx](../src/components/SeatMap.jsx) | React seat map view; authorization and authoritative state remain on the server. |
@@ -295,6 +300,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/hostedCheckout.test.jsx](../tests/hostedCheckout.test.jsx) | Hosted checkout dismissal recovers a server-confirmed booking without a second order. |
 | [tests/i18n.test.jsx](../tests/i18n.test.jsx) | Regression tests for i18n behavior using isolated fixtures. |
 | [tests/journeyHistory.test.jsx](../tests/journeyHistory.test.jsx) | Regression tests for journey history behavior using isolated fixtures. |
+| [tests/onboarding.test.jsx](../tests/onboarding.test.jsx) | Low-friction private drafts, selectable amenities and assisted registration UX. |
 | [tests/ownerVerification.test.jsx](../tests/ownerVerification.test.jsx) | Regression tests for owner verification behavior using isolated fixtures. |
 | [tests/passwordReset.test.jsx](../tests/passwordReset.test.jsx) | Regression tests for password reset behavior using isolated fixtures. |
 | [tests/privacy.test.jsx](../tests/privacy.test.jsx) | Regression tests for privacy behavior using isolated fixtures. |

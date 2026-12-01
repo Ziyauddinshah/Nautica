@@ -1296,8 +1296,16 @@ test('legacy ownerless boats require an explicit verified owner link and fresh i
   await assert.rejects(a.fleet.assignOwner(id, actor, { ...input, revision: linked.revision }), {
     status: 409,
   });
-  const submitted = await a.fleet.submit(id, actor, {
+  await assert.rejects(
+    a.fleet.submit(id, actor, { revision: linked.revision, declaration: true }),
+    { status: 400 },
+  );
+  const completed = await a.fleet.update(id, actor, {
     revision: linked.revision,
+    details: fleetDetails(),
+  });
+  const submitted = await a.fleet.submit(id, actor, {
+    revision: completed.revision,
     declaration: true,
   });
   await assert.rejects(
@@ -3349,4 +3357,242 @@ test('approval and its email jobs roll back together; suspended approvals are su
   } finally {
     await worker.stop();
   }
+});
+
+test('quick private drafts allow missing documents and contact proof; only owner-requested assistance permits admin edits', async () => {
+  const { a, b } = await fixture(),
+    user = (await a.unverifiedRegistration(account())).user,
+    actor = { role: 'owner', id: user.id },
+    helper = { role: 'admin', id: 'assisting-admin' },
+    independent = { role: 'admin', id: 'independent-admin' };
+  let boat = await a.fleet.create(actor, {
+    quick: true,
+    name: 'Quick river boat',
+    type: 'Wooden boat',
+    pier: 'Assi Ghat',
+    capacity: 4,
+    amenities: ['Sunshade'],
+    captainIncluded: true,
+    registrationStage: 'complete',
+    fare: 100000,
+  });
+  assert.equal(boat.registrationStage, 'basic');
+  assert.equal(boat.details.operatorName, user.name);
+  assert.equal(boat.details.fare, 0);
+  assert.equal(boat.details.captainIncluded, false);
+  assert.equal((await b.fleet.detail(boat.id, actor)).registrationStage, 'basic');
+  assert.ok(!(await b.fleet.catalog()).boats.some((row) => row.id === boat.id));
+  await assert.rejects(b.fleet.bookable(boat.id, localDate()), { status: 409 });
+  await assert.rejects(
+    a.fleet.update(boat.id, helper, { revision: boat.revision, details: fleetDetails() }),
+    { status: 403 },
+  );
+  await assert.rejects(
+    a.fleet.requestAssistance(
+      boat.id,
+      { role: 'owner', id: 'stranger' },
+      { revision: boat.revision, reason: 'Help collecting documents' },
+    ),
+    { status: 404 },
+  );
+  boat = await a.fleet.requestAssistance(boat.id, actor, {
+    revision: boat.revision,
+    reason: 'Help collecting documents',
+    notes: 'I only have some documents available.',
+  });
+  assert.equal(boat.assistance.status, 'requested');
+  const assistedView = await b.fleet.detail(boat.id, helper);
+  assert.equal(assistedView.ownerContact.email, user.email);
+  assert.deepEqual(Object.keys(assistedView.ownerContact).sort(), ['email', 'name', 'phone']);
+  assert.equal((await a.fleet.detail(boat.id, actor)).ownerContact, undefined);
+  assert.equal(boat.assistance.missingDocuments.length, boatDocumentTypes.length);
+  assert.equal((await b.fleet.list(helper, { assistance: 'requested' })).total, 1);
+  await a.fleet.requestAssistance(boat.id, actor, {
+    revision: boat.revision,
+    reason: 'Help collecting documents',
+  });
+  assert.equal(
+    await a.c('outbox').countDocuments({ boatId: boat.id, event: 'boat_assistance_requested' }),
+    2,
+  );
+  await assert.rejects(
+    a.fleet.submit(boat.id, actor, { revision: boat.revision, declaration: true }),
+    { status: 409 },
+  );
+  boat = await b.fleet.update(boat.id, helper, {
+    revision: boat.revision,
+    details: fleetDetails({ capacity: 4 }),
+  });
+  assert.equal(boat.registrationStage, 'complete');
+  assert.ok(boat.assistedBy.includes(helper.id));
+  assert.equal((await a.fleet.detail(boat.id, actor)).assistedBy, undefined);
+  for (const type of boatDocumentTypes)
+    boat = await b.fleet.upload(boat.id, helper, {
+      revision: boat.revision,
+      category: type.id,
+      number: 'PRIVATE-' + type.id,
+      issuer: 'Verified authority',
+      issuedOn: '2025-01-01',
+      expiresOn: '2099-12-31',
+      mime: 'application/pdf',
+      data: pdf.toString('base64'),
+    });
+  assert.ok(!(await a.fleet.catalog()).boats.some((row) => row.id === boat.id));
+  await verifiedFixture(a, user.id);
+  await a
+    .c('users')
+    .updateOne(
+      { _id: user.id },
+      { $set: { verifiedEmail: user.email, emailVerifiedAt: new Date().toISOString() } },
+    );
+  b.fleet.scan = async () => 'clean';
+  for (const doc of Object.values(boat.documents))
+    boat = await b.fleet.scanFile(boat.id, helper, {
+      revision: boat.revision,
+      target: 'document',
+      documentId: doc.id,
+    });
+  boat = await b.fleet.submit(boat.id, helper, { revision: boat.revision, declaration: true });
+  await assert.rejects(
+    a.fleet.review(boat.id, helper, { ...fleetReview, revision: boat.revision }),
+    { status: 403 },
+  );
+  boat = await a.fleet.review(boat.id, independent, { ...fleetReview, revision: boat.revision });
+  assert.equal(boat.status, 'approved');
+  assert.equal(boat.assistance.status, 'completed');
+  const { DeliveryRecordsService } = await import('../server/services/delivery-records.js');
+  const oldRequest = await a
+    .c('outbox')
+    .findOne({ boatId: boat.id, event: 'boat_assistance_requested', audience: 'admin' });
+  assert.equal((await new DeliveryRecordsService(a).record(oldRequest, 'email')).suppress, true);
+  assert.equal((await a.fleet.list(helper, { assistance: 'requested' })).total, 0);
+  assert.ok((await b.fleet.catalog()).boats.some((row) => row.id === boat.id));
+  await assert.rejects(
+    a.fleet.update(boat.id, helper, { revision: boat.revision, details: boat.details }),
+    { status: 403 },
+  );
+});
+
+test('quick drafts get distinct private identities and assigning the first legal identity remains unique and immutable', async () => {
+  const { a, b } = await fixture(),
+    user = (await a.registerUser(account())).user,
+    actor = { role: 'owner', id: user.id },
+    basic = {
+      quick: true,
+      name: 'Basic draft boat',
+      type: 'Wooden boat',
+      pier: 'Assi Ghat',
+      capacity: 3,
+    };
+  let first = await a.fleet.create(actor, basic),
+    second = await b.fleet.create(actor, basic);
+  assert.notEqual(first.id, second.id);
+  first = await a.fleet.update(first.id, actor, {
+    revision: first.revision,
+    quick: true,
+    details: { ...first.details, name: 'Updated draft boat' },
+  });
+  assert.equal((await b.fleet.detail(first.id, actor)).details.name, 'Updated draft boat');
+  const legalDetails = fleetDetails();
+  first = await a.fleet.update(first.id, actor, {
+    revision: first.revision,
+    details: legalDetails,
+  });
+  assert.equal(first.registrationStage, 'complete');
+  await assert.rejects(
+    b.fleet.update(second.id, actor, { revision: second.revision, details: legalDetails }),
+    { status: 409 },
+  );
+  assert.equal((await a.fleet.detail(second.id, actor)).registrationStage, 'basic');
+  await assert.rejects(
+    a.fleet.update(first.id, actor, { revision: first.revision, quick: true, details: basic }),
+    { status: 400 },
+  );
+  await verifiedFixture(a, user.id);
+  await assert.rejects(
+    a.fleet.update(first.id, actor, {
+      revision: first.revision,
+      details: fleetDetails({ registrationNumber: 'DIFFERENT-123' }),
+    }),
+    { status: 409 },
+  );
+  assert.ok(!(await b.fleet.catalog()).boats.some((row) => [first.id, second.id].includes(row.id)));
+});
+
+test('owners upload available files without certificate typing; admin completion requires consent and clean bytes', async () => {
+  const { a, b } = await fixture(),
+    user = (await a.registerUser(account())).user,
+    owner = { role: 'owner', id: user.id },
+    admin = { role: 'admin', id: 'document-helper' };
+  let boat = await a.fleet.create(owner, {
+    quick: true,
+    name: 'Available documents boat',
+    type: 'Wooden boat',
+    pier: 'Assi Ghat',
+    capacity: 4,
+  });
+  boat = await a.fleet.upload(boat.id, owner, {
+    revision: boat.revision,
+    category: 'ownership',
+    metadataPending: true,
+    number: 'UNTRUSTED-CLAIM',
+    scanStatus: 'clean',
+    mime: 'application/pdf',
+    data: pdf.toString('base64'),
+  });
+  const doc = boat.documents.ownership;
+  assert.equal(doc.number, null);
+  assert.equal(doc.scanStatus, 'quarantined');
+  assert.equal(doc.metadataPending, true);
+  const metadata = {
+    documentId: doc.id,
+    number: 'OWNER-123',
+    issuer: 'Verified issuer',
+    issuedOn: '2025-01-01',
+    expiresOn: '',
+  };
+  await assert.rejects(
+    a.fleet.completeDocumentMetadata(boat.id, admin, { ...metadata, revision: boat.revision }),
+    { status: 403 },
+  );
+  boat = await a.fleet.requestAssistance(boat.id, owner, {
+    revision: boat.revision,
+    reason: 'Help collecting documents',
+  });
+  await assert.rejects(
+    a.fleet.completeDocumentMetadata(boat.id, admin, { ...metadata, revision: boat.revision }),
+    { status: 409 },
+  );
+  a.fleet.scan = async () => 'clean';
+  boat = await a.fleet.scanFile(boat.id, admin, {
+    revision: boat.revision,
+    target: 'document',
+    documentId: doc.id,
+  });
+  await assert.rejects(
+    a.fleet.completeDocumentMetadata(boat.id, owner, { ...metadata, revision: boat.revision }),
+    { status: 403 },
+  );
+  boat = await a.fleet.completeDocumentMetadata(boat.id, admin, {
+    ...metadata,
+    category: 'insurance',
+    revision: boat.revision,
+  });
+  const saved = (await b.fleet.detail(boat.id, admin)).documents.ownership;
+  assert.equal(saved.metadataPending, false);
+  assert.equal(saved.category, 'ownership');
+  assert.equal(saved.number, 'OWNER-123');
+  assert.equal(saved.sha256, doc.sha256);
+  assert.equal(saved.scanStatus, 'clean');
+  assert.ok(boat.assistedBy.includes(admin.id));
+  assert.equal(
+    await b
+      .c('boat_audit')
+      .countDocuments({ boatId: boat.id, action: 'document_details_completed' }),
+    1,
+  );
+  assert.ok(!(await a.fleet.catalog()).boats.some((item) => item.id === boat.id));
+  await assert.rejects(b.fleet.download(boat.id, doc.id, { role: 'owner', id: 'stranger' }), {
+    status: 404,
+  });
 });

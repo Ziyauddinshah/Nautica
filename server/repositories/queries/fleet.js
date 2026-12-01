@@ -2,6 +2,36 @@ import { randomUUID } from 'node:crypto';
 /** @file fleet persistence operations; only this tier constructs and executes MongoDB queries. */
 import { MongoQueryRepository } from './base.js';
 export class FleetRepository extends MongoQueryRepository {
+  saveDocumentMetadata({ id, boat, session }) {
+    return this.collection('boats').updateOne(
+      { _id: id },
+      {
+        $set: {
+          documents: boat.documents,
+          assistedBy: boat.assistedBy || [],
+          revision: boat.revision,
+          review: null,
+        },
+        $inc: { bookingFence: 1 },
+      },
+      { session },
+    );
+  }
+
+  onboardingOwner({ ownerId, session }) {
+    return this.collection('users').findOne(
+      { _id: ownerId },
+      { session, projection: { _id: 1, name: 1, email: 1, phone: 1 } },
+    );
+  }
+  saveAssistance({ id, boat, session }) {
+    return this.collection('boats').updateOne(
+      { _id: id },
+      { $set: { assistance: boat.assistance, revision: boat.revision } },
+      { session },
+    );
+  }
+
   approvalOwner({ ownerId, session }) {
     return this.collection('users').findOne(
       { _id: ownerId },
@@ -114,13 +144,17 @@ export class FleetRepository extends MongoQueryRepository {
       session,
     });
   }
-  listBoatsFind({ session, offset, limit, actor }) {
+  listBoatsFind({ session, offset, limit, actor, assistance }) {
     const filter =
       actor.role === 'admin'
         ? {}
         : {
             ownerId: actor.id,
           };
+    if (assistance) {
+      filter['assistance.status'] = 'requested';
+      filter.status = { $in: ['draft', 'rejected', 'pending'] };
+    }
     return this.collection('boats')
       .find(filter, {
         session,
@@ -133,13 +167,17 @@ export class FleetRepository extends MongoQueryRepository {
       .limit(limit)
       .toArray();
   }
-  listBoatsCountDocuments({ session, actor }) {
+  listBoatsCountDocuments({ session, actor, assistance }) {
     const filter =
       actor.role === 'admin'
         ? {}
         : {
             ownerId: actor.id,
           };
+    if (assistance) {
+      filter['assistance.status'] = 'requested';
+      filter.status = { $in: ['draft', 'rejected', 'pending'] };
+    }
     return this.collection('boats').countDocuments(filter, {
       session,
     });
@@ -191,6 +229,7 @@ export class FleetRepository extends MongoQueryRepository {
       {
         $set: {
           ownerId: user._id,
+          registrationStage: boat.registrationStage || 'complete',
           status: 'draft',
           revision: boat.revision,
           createdBy: boat.createdBy,
@@ -230,6 +269,9 @@ export class FleetRepository extends MongoQueryRepository {
       {
         $set: {
           details,
+          registrationKey: boat.registrationKey,
+          registrationStage: boat.registrationStage || 'complete',
+          assistedBy: boat.assistedBy || [],
           ...(photo
             ? {
                 coverPhoto: photo,
@@ -313,6 +355,7 @@ export class FleetRepository extends MongoQueryRepository {
       },
       {
         $set: {
+          assistedBy: boat.assistedBy || [],
           documents: boat.documents,
           pendingDocuments: boat.pendingDocuments || {},
           status: boat.status,
@@ -374,6 +417,7 @@ export class FleetRepository extends MongoQueryRepository {
       },
       {
         $set: {
+          assistedBy: boat.assistedBy || [],
           documents: boat.documents,
           pendingDocuments: {},
           revision: boat.revision,
@@ -405,6 +449,7 @@ export class FleetRepository extends MongoQueryRepository {
       },
       {
         $set: {
+          assistedBy: boat.assistedBy || [],
           status: boat.status,
           revision: boat.revision,
           submittedAt: boat.submittedAt,
@@ -422,6 +467,7 @@ export class FleetRepository extends MongoQueryRepository {
       },
       {
         $set: {
+          assistance: boat.assistance || null,
           status: boat.status,
           review: boat.review || null,
           revision: boat.revision,
@@ -479,6 +525,7 @@ export class FleetRepository extends MongoQueryRepository {
       },
       {
         $set: {
+          assistedBy: boat.assistedBy || [],
           documents: boat.documents,
           pendingDocuments: boat.pendingDocuments || {},
           ...(photo

@@ -2933,3 +2933,61 @@ body {
     color: #17613a;
   }
 }
+
+.quick-registration > h3,
+.quick-registration > p,
+.amenity-picker {
+  grid-column: 1 / -1;
+}
+.amenity-picker {
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 1rem;
+}
+.amenity-picker select,
+.suggested-field select,
+.suggested-field textarea {
+  width: 100%;
+  max-width: 100%;
+}
+.suggested-field {
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.amenity-selections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.amenity-selections li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-left: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.amenity-selections button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  color: var(--text);
+  background: var(--paper);
+}
+.quick-registration > .optional-amenities {
+  grid-column: 1 / -1;
+}
+.activation-checks > summary,
+.optional-amenities > summary {
+  cursor: pointer;
+  padding: 0.75rem 0;
+  font-weight: 700;
+}
+.document-metadata-form > h4,
+.document-metadata-form > p {
+  grid-column: 1 / -1;
+}
