@@ -1,5 +1,24 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Admin work queues': 'एडमिन कार्य सूचियाँ',
+  'New bookings': 'नई बुकिंग',
+  'Created in the last 24 hours': 'पिछले 24 घंटों में बनाई गई बुकिंग',
+  'Refund requests': 'धनवापसी अनुरोध',
+  'Cancellation review and unbooked payment refunds':
+    'रद्दीकरण समीक्षा और बिना बुकिंग के भुगतान की धनवापसी',
+  'Fleet approval requests': 'नाव स्वीकृति अनुरोध',
+  'Submitted boats awaiting approval': 'स्वीकृति की प्रतीक्षा में जमा की गई नावें',
+  'Payments received': 'प्राप्त भुगतान',
+  'Real receipts; demo payments excluded': 'वास्तविक भुगतान; डेमो भुगतान शामिल नहीं हैं',
+  'Queue counts are unavailable.': 'कार्य सूचियों की संख्या उपलब्ध नहीं है।',
+  'Amounts are gross receipts in INR, not net revenue. Refund status is shown separately; demo payments are excluded.':
+    'राशियाँ INR में कुल प्राप्त भुगतान हैं, शुद्ध आय नहीं। धनवापसी की स्थिति अलग दिखाई गई है; डेमो भुगतान शामिल नहीं हैं।',
+  'Awaiting approval': 'स्वीकृति की प्रतीक्षा में',
+  'Received payment records': 'प्राप्त भुगतान रिकॉर्ड',
+  'No boats awaiting approval.': 'कोई नाव स्वीकृति की प्रतीक्षा में नहीं है।',
+  'No real payments received yet.': 'अभी तक कोई वास्तविक भुगतान प्राप्त नहीं हुआ है।',
+  'Review boat': 'नाव की समीक्षा करें',
+
   'Accepted policy': 'स्वीकृत नीति',
   'Read the current cancellation and refund policy': 'वर्तमान रद्दीकरण और धनवापसी नीति पढ़ें',
   'Booking policies': 'बुकिंग की नीतियाँ',

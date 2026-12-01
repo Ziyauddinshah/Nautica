@@ -728,6 +728,13 @@ export function createHttpApp({
             return send(200, {
               username,
             });
+          if (req.method === 'GET' && url.pathname === '/api/admin/activity')
+            return send(200, await services.adminActivity());
+          if (req.method === 'GET' && url.pathname === '/api/admin/payments')
+            return send(
+              200,
+              await services.adminReceivedPayments(Object.fromEntries(url.searchParams)),
+            );
           if (req.method === 'GET' && url.pathname === '/api/admin/bookings') {
             const data = await services.adminBookings(Object.fromEntries(url.searchParams));
             return send(200, {

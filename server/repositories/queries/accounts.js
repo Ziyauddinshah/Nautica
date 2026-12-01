@@ -5,6 +5,8 @@ import { MongoQueryRepository } from './base.js';
 export class AccountRepository extends MongoQueryRepository {
   adminBookingFilter(query) {
     const filter = {};
+    if (query.view === 'new')
+      filter.createdAt = { $gte: new Date(Date.now() - 86400000).toISOString() };
     if (query.cancellation === 'requested') filter['cancellation.status'] = 'requested';
     if (query.cancellation === 'cancelled') filter.status = 'cancelled';
     for (const [key, column] of [
@@ -883,6 +885,83 @@ export class AccountRepository extends MongoQueryRepository {
         },
       })
       .toArray();
+  }
+  receivedPaymentFilter() {
+    return {
+      status: {
+        $in: [
+          'paid',
+          'refunded',
+          'refund_pending',
+          'refund_failed',
+          'refund_attention',
+          'refund_required',
+        ],
+      },
+      currency: 'INR',
+      amount: { $gte: 0 },
+      provider: { $ne: 'Simulation' },
+      verification: { $ne: 'demo' },
+      reference: { $not: /^DEMO-/ },
+    };
+  }
+  async adminActivity({ session }) {
+    // MongoDB transactions require sequential commands on their shared session.
+    const newBookings = await this.collection('bookings').countDocuments(
+      this.adminBookingFilter({ view: 'new' }),
+      { session },
+    );
+    const refundRequests = await this.collection('bookings').countDocuments(
+      { 'cancellation.status': 'requested' },
+      { session },
+    );
+    const fleetApprovals = await this.collection('boats').countDocuments(
+      { status: 'pending' },
+      { session },
+    );
+    const receipts = await this.collection('payments').countDocuments(
+      this.receivedPaymentFilter(),
+      { session },
+    );
+    const unbookedRefunds = await this.collection('payments').countDocuments(
+      { status: 'refund_required', bookingId: null },
+      { session },
+    );
+    return {
+      newBookings,
+      refundRequests: refundRequests + unbookedRefunds,
+      fleetApprovals,
+      receipts,
+    };
+  }
+  async adminReceivedPayments({ session, offset }) {
+    const filter = this.receivedPaymentFilter();
+    const rows = await this.collection('payments')
+      .find(filter, {
+        session,
+        projection: {
+          _id: 1,
+          bookingId: 1,
+          userId: 1,
+          amount: 1,
+          currency: 1,
+          status: 1,
+          method: 1,
+          provider: 1,
+          reference: 1,
+          paymentId: 1,
+          paidAt: 1,
+          createdAt: 1,
+          boat: 1,
+          refund: 1,
+        },
+      })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(offset)
+      .limit(50)
+      .toArray();
+    const total = await this.collection('payments').countDocuments(filter, { session });
+    return { rows, total };
   }
   adminBookingsBookingsFind({ session, query, offset }) {
     const filter = this.adminBookingFilter(query);

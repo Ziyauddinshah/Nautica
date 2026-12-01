@@ -42,6 +42,7 @@ const blank = {
 };
 export default function FleetPortal({ admin = false, user, onUser }) {
   const workLock = useRef(false);
+  const linkedBoat = useRef(admin ? new URLSearchParams(window.location.search).get('boat') : null);
   const errorRef = useRef(null);
   const [uploadKind, setUploadKind] = useState(null);
   const { t } = useI18n(),
@@ -92,6 +93,23 @@ export default function FleetPortal({ admin = false, user, onUser }) {
   }, [error]);
   const base = admin ? '/api/admin/fleet' : '/api/owner/boats',
     ready = admin ? authenticated : Boolean(user);
+  useEffect(() => {
+    if (!ready || !linkedBoat.current) return;
+    const id = linkedBoat.current;
+    const controller = new AbortController();
+    request(base + '/' + encodeURIComponent(id), { signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setBoat(result.boat || result);
+          setDetails((result.boat || result).details);
+          linkedBoat.current = null;
+        }
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
+  }, [ready, base]);
   useEffect(() => {
     if (admin)
       request('/api/admin/session')

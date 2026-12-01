@@ -3115,3 +3115,63 @@ footer nav {
     padding: 20px;
   }
 }
+
+.admin-queues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.admin-queue {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: start;
+  min-height: 130px;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+  font: inherit;
+}
+.admin-queue small {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.admin-queue b {
+  font-size: 1.8rem;
+  margin-inline-start: auto;
+}
+.admin-queue .queue-icon {
+  font-size: 1.6rem;
+  color: var(--accent-text);
+}
+.admin-queue.selected {
+  background: var(--surface-tint);
+  border-color: var(--accent-border);
+}
+.admin-queue.queue-refunds .queue-icon {
+  color: var(--danger-text);
+}
+.admin-queue.queue-fleet .queue-icon {
+  color: var(--warning-text);
+}
+.admin-fleet-queue {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+.admin-fleet-queue a {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.admin-security-settings > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+}

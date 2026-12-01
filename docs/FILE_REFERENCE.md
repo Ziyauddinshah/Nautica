@@ -14,6 +14,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [.prettierignore](../.prettierignore) | Generated and private files excluded from formatting. |
 | [.prettierrc.json](../.prettierrc.json) | Shared code layout rules. |
 | [ADMIN_SECURITY_OPERATIONS.md](../ADMIN_SECURITY_OPERATIONS.md) | Admin two-factor authentication and operational alerts. |
+| [ADMIN_WORK_QUEUES.md](../ADMIN_WORK_QUEUES.md) | Admin work queues. |
 | [AFTERCARE.md](../AFTERCARE.md) | Cancellation, refunds and document-expiry reminders. |
 | [APPEARANCE_AND_CATALOG.md](../APPEARANCE_AND_CATALOG.md) | Appearance and Explore Boats. |
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Architecture and extension points. |
@@ -228,6 +229,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | File | Purpose |
 | --- | --- |
 | [src/App.jsx](../src/App.jsx) | Coordinates public booking screens, route selection and application UI state. |
+| [src/components/AdminActivity.jsx](../src/components/AdminActivity.jsx) | Distinct admin work queues with database counts and paginated fleet/payment records. |
 | [src/components/AdminBoatDocuments.jsx](../src/components/AdminBoatDocuments.jsx) | Admin document inventory for manual review; file access remains enforced by the server. |
 | [src/components/AdminDashboard.jsx](../src/components/AdminDashboard.jsx) | React admin dashboard view; authorization and authoritative state remain on the server. |
 | [src/components/AdminSecurity.jsx](../src/components/AdminSecurity.jsx) | React admin security view; authorization and authoritative state remain on the server. |
@@ -292,6 +294,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | --- | --- |
 | [tests/AdminDashboard.test.jsx](../tests/AdminDashboard.test.jsx) | Regression tests for admin dashboard behavior using isolated fixtures. |
 | [tests/App.test.jsx](../tests/App.test.jsx) | Regression tests for app behavior using isolated fixtures. |
+| [tests/adminActivity.test.jsx](../tests/adminActivity.test.jsx) | Admin work queues separate financial receipts from action queues and handle unavailable data. |
 | [tests/adminBoatDocuments.test.jsx](../tests/adminBoatDocuments.test.jsx) | Manual review inventory exposes declared details while preserving quarantine access rules. |
 | [tests/adminSecurity.test.jsx](../tests/adminSecurity.test.jsx) | Regression tests for admin security behavior using isolated fixtures. |
 | [tests/aftercare.test.jsx](../tests/aftercare.test.jsx) | Regression tests for aftercare behavior using isolated fixtures. |

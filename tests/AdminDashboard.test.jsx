@@ -46,6 +46,8 @@ test('admin login protects the manifest, shows complete booking details, and log
       record.notifications[0] = { audience: 'customer', status: 'pending', attempts: 0 };
       return json({ ok: true });
     }
+    if (path === '/api/admin/activity' && authenticated)
+      return json({ newBookings: 1, refundRequests: 0, fleetApprovals: 0, receipts: 0 });
     if (path.startsWith('/api/admin/bookings') && authenticated)
       return json({
         bookings: [record],
@@ -84,4 +86,31 @@ test('admin login protects the manifest, shows complete booking details, and log
   await screen.findByRole('button', { name: 'Sign in as admin' });
   expect(screen.queryByText(/private@example.com/)).toBeNull();
   expect(authenticated).toBe(false);
+});
+
+test('switching admin queues applies server filters and separates refund controls from bookings', async () => {
+  vi.mocked(fetch).mockImplementation(async (path) => {
+    if (path === '/api/admin/session') return json({ username: 'admin' });
+    if (path === '/api/admin/activity')
+      return json({ newBookings: 2, refundRequests: 3, fleetApprovals: 4, receipts: 5 });
+    return json({ bookings: [], boats: [], refunds: [], total: 0 });
+  });
+  render(<AdminDashboard />);
+  await screen.findByRole('button', { name: /New bookings.*2/ });
+  expect(screen.queryByRole('heading', { name: 'Refund administration' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /New bookings.*2/ }));
+  await waitFor(() =>
+    expect(fetch.mock.calls.some(([path]) => String(path).includes('view=new'))).toBe(true),
+  );
+  fireEvent.click(screen.getByRole('button', { name: /Refund requests.*3/ }));
+  await screen.findByRole('heading', { name: 'Refund administration' });
+  await waitFor(() =>
+    expect(fetch.mock.calls.some(([path]) => String(path).includes('cancellation=requested'))).toBe(
+      true,
+    ),
+  );
+  expect(screen.getByLabelText('Cancellation filter').disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: /Payments received.*5/ }));
+  expect(screen.queryByRole('table', { name: 'Booked seats and passenger records' })).toBeNull();
+  await screen.findByRole('table', { name: 'Received payment records' });
 });

@@ -3633,3 +3633,77 @@ test('booking and payment order require current policy consent and persist evide
   const replay = await a.c('bookings').findOne({ _id: pass.id });
   assert.deepEqual(replay.policyAcceptance, stored.policyAcceptance);
 });
+
+test('admin queues use whole-database counts, isolate real receipts and paginate pending fleet requests', async () => {
+  const { a, b } = await fixture();
+  const { user } = await a.registerUser(account());
+  const pass = await a.createBooking(booking(user), 'seats', user);
+  await a
+    .c('bookings')
+    .updateOne({ _id: pass.id }, { $set: { 'cancellation.status': 'requested' } });
+  const receipts = Array.from({ length: 60 }, (_, i) => ({
+    _id: 'receipt-' + String(i).padStart(3, '0'),
+    requestKey: randomUUID(),
+    status: 'paid',
+    amount: 10000,
+    currency: 'INR',
+    provider: 'Razorpay',
+    verification: 'provider_verified',
+    reference: 'pay_' + i,
+    createdAt: '2026-12-01T00:00:00Z',
+    userId: 'PRIVATE_USER',
+    payload: { private: 'PRIVATE_TOKEN' },
+  }));
+  await a.c('payments').insertMany([
+    ...receipts,
+    {
+      _id: 'demo-refund',
+      requestKey: randomUUID(),
+      status: 'refunded',
+      amount: 10000,
+      currency: 'INR',
+      provider: 'Simulation',
+      verification: 'demo',
+    },
+    {
+      _id: 'unfinished',
+      requestKey: randomUUID(),
+      status: 'created',
+      amount: 10000,
+      currency: 'INR',
+      provider: 'Razorpay',
+    },
+    {
+      _id: 'unbooked',
+      requestKey: randomUUID(),
+      status: 'refund_required',
+      amount: 10000,
+      currency: 'INR',
+      paymentId: 'pay_missing',
+      bookingId: null,
+    },
+  ]);
+  await a.c('boats').updateMany({ _id: { $in: ['b1', 'b2'] } }, { $set: { status: 'pending' } });
+  assert.deepEqual(await b.adminActivity(), {
+    newBookings: 1,
+    refundRequests: 2,
+    fleetApprovals: 2,
+    receipts: 61,
+  });
+  const first = await b.adminReceivedPayments({});
+  assert.equal(first.total, 61);
+  assert.equal(first.payments.length, 50);
+  const second = await a.adminReceivedPayments({ offset: 50 });
+  assert.equal(second.payments.length, 11);
+  assert.equal(new Set([...first.payments, ...second.payments].map((row) => row.id)).size, 61);
+  assert.ok(!JSON.stringify(first).includes('PRIVATE_'));
+  assert.equal((await b.adminBookings({ view: 'new' })).total, 1);
+  assert.equal(
+    (await b.fleet.list({ role: 'admin', id: 'reviewer' }, { status: 'pending' })).total,
+    2,
+  );
+  await a
+    .c('bookings')
+    .updateOne({ _id: pass.id }, { $set: { createdAt: '2020-01-01T00:00:00Z' } });
+  assert.equal((await b.adminBookings({ view: 'new' })).total, 0);
+});

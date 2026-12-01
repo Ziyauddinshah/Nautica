@@ -1,3 +1,4 @@
+import AdminActivity from './AdminActivity.jsx';
 import DisplayPreferences from './DisplayPreferences.jsx';
 /** @file React admin dashboard view; authorization and authoritative state remain on the server. */
 import AdminSignIn from './AdminSignIn.jsx';
@@ -15,6 +16,7 @@ export default function AdminDashboard() {
   const [session, setSession] = useState(undefined),
     [username, setUsername] = useState(''),
     [password, setPassword] = useState('');
+  const [view, setView] = useState('bookings');
   const [fleetOptions, setFleetOptions] = useState([]);
   useEffect(() => {
     if (!session) return;
@@ -66,12 +68,14 @@ export default function AdminDashboard() {
     setSelected(null);
   }, [session, filters, offset]);
   useEffect(() => {
-    if (!session) return;
+    if (!session || !['bookings', 'new', 'refunds'].includes(view)) return;
     const controller = new AbortController();
     setLoading(true);
     setError('');
     const query = new URLSearchParams({
       ...filters,
+      ...(view === 'new' ? { view: 'new' } : {}),
+      ...(view === 'refunds' ? { cancellation: 'requested' } : {}),
       offset,
     });
     request('/api/admin/bookings?' + query, {
@@ -85,7 +89,7 @@ export default function AdminDashboard() {
         );
       })
       .catch((error) => {
-        if (error.name !== 'AbortError') {
+        if (!controller.signal.aborted && error.name !== 'AbortError') {
           setError(error.message);
           if (error.status === 401) setSession(null);
         }
@@ -94,7 +98,7 @@ export default function AdminDashboard() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [session, filters, offset, refresh, backgroundRefresh]);
+  }, [session, filters, offset, refresh, backgroundRefresh, view]);
   useEffect(() => {
     setManifest([]);
   }, [selected?.boat.id, selected?.trip.date, selected?.trip.slot]);
@@ -230,7 +234,10 @@ export default function AdminDashboard() {
           <AdminSignIn onSuccess={setSession} />
         ) : (
           <>
-            <AdminSecurity />
+            <details className="admin-security-settings">
+              <summary>{t('Admin account security')}</summary>
+              <AdminSecurity />
+            </details>
             <p className="eyebrow">
               {t('SIGNED IN AS')} {t(session.username)}
             </p>
@@ -252,193 +259,222 @@ export default function AdminDashboard() {
                     )}
               </p>
             )}
-            <form className="admin-filters" onSubmit={(event) => event.preventDefault()}>
-              <label className="field">
-                {t('Search passenger or reference')}
-                <input
-                  type="search"
-                  value={filters.q}
-                  onChange={(event) => setFilter('q', event.target.value)}
-                  placeholder={t('Name, email, phone, booking ID')}
-                />
-              </label>
-              <label className="field">
-                {t('Boat')}
-                <select
-                  value={filters.boatId}
-                  onChange={(event) => setFilter('boatId', event.target.value)}
-                >
-                  <option value="">{t('All boats')}</option>
-                  {[
-                    ...new Map([
-                      ...fleetOptions.map((boat) => [boat.id, boat]),
-                      ...data.bookings.map((record) => [record.boat.id, record.boat]),
-                    ]).values(),
-                  ].map((boat) => (
-                    <option key={boat.id} value={boat.id}>
-                      {t(boat.name)} · {t(boat.pier)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                {t('Cancellation filter')}
-                <select
-                  value={filters.cancellation}
-                  onChange={(event) => setFilter('cancellation', event.target.value)}
-                >
-                  <option value="">{t('All bookings')}</option>
-                  <option value="requested">{t('Pending cancellation requests')}</option>
-                  <option value="cancelled">{t('Cancelled bookings')}</option>
-                </select>
-              </label>
-              <label className="field">
-                {t('Trip date')}
-                <input
-                  type="date"
-                  value={filters.date}
-                  onChange={(event) => setFilter('date', event.target.value)}
-                />
-              </label>
-              <label className="field">
-                {t('Time slot')}
-                <select
-                  value={filters.slot}
-                  onChange={(event) => setFilter('slot', event.target.value)}
-                >
-                  <option value="">{t('All time slots')}</option>
-                  {N.slots.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {t(slot)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </form>
-            <p role="status">
-              {loading
-                ? t('Loading bookings…')
-                : t('{{v0}} matching bookings \xB7 Showing {{v1}} on this page', {
-                    v0: t(data.total),
-                    v1: t(data.bookings.length),
-                  })}
-            </p>
-            <RefundAdministration
+            <AdminActivity
               key={session.username}
-              attention={data.paymentAttention || []}
+              view={view}
+              onView={(next) => {
+                setView(next);
+                setOffset(0);
+                setSelected(null);
+                setFilters({ q: '', boatId: '', date: '', slot: '', cancellation: '' });
+              }}
               refresh={refresh + backgroundRefresh}
-              onChanged={() => setRefresh((v) => v + 1)}
+              onExpired={() => setSession(null)}
             />
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <caption>{t('Booked seats and passenger records')}</caption>
-                <thead>
-                  <tr>
-                    {[
-                      'Booking',
-                      'Passenger',
-                      'Boat / pier',
-                      'Trip',
-                      'Seats',
-                      'Payment',
-                      'Notifications',
-                      'Details',
-                    ].map((title) => (
-                      <th scope="col" key={title}>
-                        {t(title)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.bookings.map((record) => (
-                    <tr key={record.id}>
-                      <td>
-                        <strong>{record.id}</strong>
-                        <small>
-                          {t(record.status)}
-                          <br />
-                          {t(
-                            new Date(record.createdAt).toLocaleString(
-                              locale === 'hi' ? 'hi-IN' : 'en-IN',
-                            ),
-                          )}
-                        </small>
-                      </td>
-                      <td>
-                        {record.customer.name}
-                        <small>
-                          {record.customer.email}
-                          <br />
-                          {record.customer.phone}
-                        </small>
-                      </td>
-                      <td>
-                        {t(record.boat.name)}
-                        <small>
-                          {t(record.boat.type)}
-                          <br />
-                          {t(record.boat.pier)}
-                        </small>
-                      </td>
-                      <td>
-                        {t(record.trip.date)}
-                        <small>
-                          {t(record.trip.slot)}
-                          <br />
-                          {t(record.trip.guests)} {t('guests')}
-                        </small>
-                      </td>
-                      <td>{t(record.trip.seats.join(', '))}</td>
-                      <td>
-                        {t(N.money(record.payment.amount, 'INR', locale))}
-                        <small>
-                          {t(record.payment.method)}
-                          <br />
-                          {t(record.payment.status)}
-                        </small>
-                      </td>
-                      <td>
-                        <NotificationStatus notifications={record.notifications} />
-                      </td>
-                      <td>
-                        <button
-                          className="outline"
-                          onClick={() => setSelected(record)}
-                          aria-label={t('View booking {{v0}}', {
-                            v0: record.id,
-                          })}
-                        >
-                          {t('View details')}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!loading && !data.bookings.length && (
-                <p className="empty">{t('No bookings match these filters.')}</p>
-              )}
-            </div>
-            <div className="admin-pagination">
-              <button
-                className="outline"
-                disabled={offset === 0 || loading}
-                onClick={() => setOffset((value) => Math.max(0, value - 50))}
-              >
-                {t('Previous')}
-              </button>
-              <span>
-                {t('Page')} {t(Math.floor(offset / 50) + 1)}
-              </span>
-              <button
-                className="outline"
-                disabled={offset + 50 >= data.total || loading}
-                onClick={() => setOffset((value) => value + 50)}
-              >
-                {t('Next')}
-              </button>
-            </div>
+            {['bookings', 'new', 'refunds'].includes(view) && (
+              <>
+                <h2>
+                  {t(
+                    view === 'new'
+                      ? 'New bookings'
+                      : view === 'refunds'
+                        ? 'Refund requests'
+                        : 'All bookings',
+                  )}
+                </h2>
+                {view === 'new' && <p>{t('Created in the last 24 hours')}</p>}
+                <form className="admin-filters" onSubmit={(event) => event.preventDefault()}>
+                  <label className="field">
+                    {t('Search passenger or reference')}
+                    <input
+                      type="search"
+                      value={filters.q}
+                      onChange={(event) => setFilter('q', event.target.value)}
+                      placeholder={t('Name, email, phone, booking ID')}
+                    />
+                  </label>
+                  <label className="field">
+                    {t('Boat')}
+                    <select
+                      value={filters.boatId}
+                      onChange={(event) => setFilter('boatId', event.target.value)}
+                    >
+                      <option value="">{t('All boats')}</option>
+                      {[
+                        ...new Map([
+                          ...fleetOptions.map((boat) => [boat.id, boat]),
+                          ...data.bookings.map((record) => [record.boat.id, record.boat]),
+                        ]).values(),
+                      ].map((boat) => (
+                        <option key={boat.id} value={boat.id}>
+                          {t(boat.name)} · {t(boat.pier)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    {t('Cancellation filter')}
+                    <select
+                      disabled={view === 'refunds'}
+                      value={view === 'refunds' ? 'requested' : filters.cancellation}
+                      onChange={(event) => setFilter('cancellation', event.target.value)}
+                    >
+                      <option value="">{t('All bookings')}</option>
+                      <option value="requested">{t('Pending cancellation requests')}</option>
+                      <option value="cancelled">{t('Cancelled bookings')}</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    {t('Trip date')}
+                    <input
+                      type="date"
+                      value={filters.date}
+                      onChange={(event) => setFilter('date', event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    {t('Time slot')}
+                    <select
+                      value={filters.slot}
+                      onChange={(event) => setFilter('slot', event.target.value)}
+                    >
+                      <option value="">{t('All time slots')}</option>
+                      {N.slots.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {t(slot)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </form>
+                <p role="status">
+                  {loading
+                    ? t('Loading bookings…')
+                    : t('{{v0}} matching bookings \xB7 Showing {{v1}} on this page', {
+                        v0: t(data.total),
+                        v1: t(data.bookings.length),
+                      })}
+                </p>
+                {view === 'refunds' && (
+                  <RefundAdministration
+                    key={session.username}
+                    attention={data.paymentAttention || []}
+                    refresh={refresh + backgroundRefresh}
+                    onChanged={() => setRefresh((v) => v + 1)}
+                  />
+                )}
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <caption>{t('Booked seats and passenger records')}</caption>
+                    <thead>
+                      <tr>
+                        {[
+                          'Booking',
+                          'Passenger',
+                          'Boat / pier',
+                          'Trip',
+                          'Seats',
+                          'Payment',
+                          'Notifications',
+                          'Details',
+                        ].map((title) => (
+                          <th scope="col" key={title}>
+                            {t(title)}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.bookings.map((record) => (
+                        <tr key={record.id}>
+                          <td>
+                            <strong>{record.id}</strong>
+                            <small>
+                              {t(record.status)}
+                              <br />
+                              {t(
+                                new Date(record.createdAt).toLocaleString(
+                                  locale === 'hi' ? 'hi-IN' : 'en-IN',
+                                ),
+                              )}
+                            </small>
+                          </td>
+                          <td>
+                            {record.customer.name}
+                            <small>
+                              {record.customer.email}
+                              <br />
+                              {record.customer.phone}
+                            </small>
+                          </td>
+                          <td>
+                            {t(record.boat.name)}
+                            <small>
+                              {t(record.boat.type)}
+                              <br />
+                              {t(record.boat.pier)}
+                            </small>
+                          </td>
+                          <td>
+                            {t(record.trip.date)}
+                            <small>
+                              {t(record.trip.slot)}
+                              <br />
+                              {t(record.trip.guests)} {t('guests')}
+                            </small>
+                          </td>
+                          <td>{t(record.trip.seats.join(', '))}</td>
+                          <td>
+                            {t(N.money(record.payment.amount, 'INR', locale))}
+                            <small>
+                              {t(record.payment.method)}
+                              <br />
+                              {t(record.payment.status)}
+                            </small>
+                          </td>
+                          <td>
+                            <NotificationStatus notifications={record.notifications} />
+                          </td>
+                          <td>
+                            <button
+                              className="outline"
+                              onClick={() => setSelected(record)}
+                              aria-label={t('View booking {{v0}}', {
+                                v0: record.id,
+                              })}
+                            >
+                              {t('View details')}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!loading && !error && !data.bookings.length && (
+                    <p className="empty">{t('No bookings match these filters.')}</p>
+                  )}
+                </div>
+                <div className="admin-pagination">
+                  <button
+                    className="outline"
+                    disabled={offset === 0 || loading}
+                    onClick={() => setOffset((value) => Math.max(0, value - 50))}
+                  >
+                    {t('Previous')}
+                  </button>
+                  <span>
+                    {t('Page')} {t(Math.floor(offset / 50) + 1)}
+                  </span>
+                  <button
+                    className="outline"
+                    disabled={offset + 50 >= data.total || loading}
+                    onClick={() => setOffset((value) => value + 50)}
+                  >
+                    {t('Next')}
+                  </button>
+                </div>
+              </>
+            )}
             {selected && (
               <section className="admin-detail" aria-labelledby="booking-detail-title">
                 <p className="eyebrow">{t('BOOKING DETAIL')}</p>

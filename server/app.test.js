@@ -356,3 +356,13 @@ test('SMS retry is admin-only, checks booking existence and never exposes provid
   assert.deepEqual(dashboard.data.smsService, { configured: true });
   assert.ok(!JSON.stringify(dashboard.data).includes('PRIVATE_'));
 });
+
+test('admin activity counts and receipt ledger reject customer sessions', async () => {
+  const { call } = await fixture();
+  for (const path of ['/api/admin/activity', '/api/admin/payments']) {
+    const response = await call(path);
+    assert.equal(response.status, 401);
+    assert.equal(response.data.payments, undefined);
+    assert.equal(response.data.receipts, undefined);
+  }
+});

@@ -720,6 +720,31 @@ export class ApplicationService {
       limit: 50,
     };
   }
+  async adminActivity() {
+    return this.transaction((session) => this.persistence.adminActivity({ session }));
+  }
+  async adminReceivedPayments(query = {}) {
+    const offset = offsetOf(query);
+    return this.transaction(async (session) => {
+      const { rows, total } = await this.persistence.adminReceivedPayments({ session, offset });
+      return {
+        total,
+        offset,
+        limit: 50,
+        payments: rows.map((row) => ({
+          id: row._id,
+          bookingId: row.bookingId || null,
+          amount: row.amount,
+          currency: 'INR',
+          status: row.status,
+          method: row.method || row.provider || 'Status unavailable',
+          reference: row.reference || row.paymentId || null,
+          createdAt: row.paidAt || row.createdAt || null,
+          boat: row.boat ? { name: row.boat.name, pier: row.boat.pier } : null,
+        })),
+      };
+    });
+  }
   async adminBookings(query = {}) {
     return this.transaction(async (session) => {
       const records = await this.persistence.adminBookingsBookingsFind({

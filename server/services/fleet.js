@@ -228,12 +228,14 @@ export class BoatRegistry {
           limit,
           actor,
           assistance: query.assistance === 'requested',
+          pending: actor.role === 'admin' && query.status === 'pending',
         })
       ).map((boat) => privateBoat(boat, actor, true)),
       total: await this.persistence.listBoatsCountDocuments({
         session,
         actor,
         assistance: query.assistance === 'requested',
+        pending: actor.role === 'admin' && query.status === 'pending',
       }),
       offset,
       limit,

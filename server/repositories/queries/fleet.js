@@ -144,7 +144,7 @@ export class FleetRepository extends MongoQueryRepository {
       session,
     });
   }
-  listBoatsFind({ session, offset, limit, actor, assistance }) {
+  listBoatsFind({ session, offset, limit, actor, assistance, pending }) {
     const filter =
       actor.role === 'admin'
         ? {}
@@ -155,6 +155,7 @@ export class FleetRepository extends MongoQueryRepository {
       filter['assistance.status'] = 'requested';
       filter.status = { $in: ['draft', 'rejected', 'pending'] };
     }
+    if (pending) filter.status = 'pending';
     return this.collection('boats')
       .find(filter, {
         session,
@@ -167,7 +168,7 @@ export class FleetRepository extends MongoQueryRepository {
       .limit(limit)
       .toArray();
   }
-  listBoatsCountDocuments({ session, actor, assistance }) {
+  listBoatsCountDocuments({ session, actor, assistance, pending }) {
     const filter =
       actor.role === 'admin'
         ? {}
@@ -178,6 +179,7 @@ export class FleetRepository extends MongoQueryRepository {
       filter['assistance.status'] = 'requested';
       filter.status = { $in: ['draft', 'rejected', 'pending'] };
     }
+    if (pending) filter.status = 'pending';
     return this.collection('boats').countDocuments(filter, {
       session,
     });

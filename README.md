@@ -1,5 +1,11 @@
 # Nautica — React, Node and shared MongoDB
 
+## Admin work queues
+
+The admin dashboard separates new bookings, refund requests, fleet approvals and
+real payment receipts. See [ADMIN_WORK_QUEUES.md](ADMIN_WORK_QUEUES.md) for queue
+definitions, receipt handling and review navigation.
+
 ## Public policies and booking consent
 
 The home page includes About Us, vision, mission and a central refund policy.
