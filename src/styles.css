@@ -3051,3 +3051,67 @@ body {
     margin-bottom: 4px;
   }
 }
+
+.public-information {
+  max-width: 1120px;
+  margin: 48px auto;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  scroll-margin-top: 24px;
+}
+.public-information p,
+.checkout-policy p {
+  line-height: 1.8;
+  max-width: 80ch;
+}
+.company-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+}
+.policy-clause {
+  margin-top: 24px;
+}
+.policy-page {
+  padding: 0 16px;
+}
+.checkout-policy {
+  margin: 24px 0;
+  padding: 20px;
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.checkout-policy summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+}
+.policy-consent {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 20px;
+  line-height: 1.7;
+  cursor: pointer;
+}
+.policy-consent input {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin-top: 4px;
+  accent-color: var(--teal);
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+@media (max-width: 640px) {
+  .public-information {
+    margin: 24px 12px;
+    padding: 20px;
+  }
+}

@@ -96,6 +96,9 @@ export function bookingView(record, { admin = false, notifications = [] } = {}) 
     extras: Array.isArray(record.extras) ? record.extras : [],
     pricing: pick(record.pricing, ['base', 'addons', 'fee', 'total']),
     payment: paymentView(record.payment),
+    policyAcceptance: record.policyAcceptance
+      ? pick(record.policyAcceptance, ['version', 'cutoffHours', 'acceptedAt', 'language'])
+      : null,
     cancellation: cancellationInfo(record),
     pass: passView({
       ...record.pass,

@@ -1,3 +1,4 @@
+import { policyConsent } from '../domain/policy-consent.js';
 import { AccountRepository, AccessRepository } from '../repositories/queries/accounts.js';
 import { EmailOtp } from './email-otp.js';
 import { EmailProof } from './email-proof.js';
@@ -466,6 +467,7 @@ export class ApplicationService {
         throw new ApiError(409, 'This booking request was already used with different details.');
       return existing.pass;
     }
+    if (!receipt?.attemptId) policyConsent(input, this.cancellations.policy, user);
     const trip = await this.lockTrip(input, session),
       booked = this.occupied(trip, receipt?.attemptId, trip.touchedAt.getTime());
     if ((mode === 'private' && booked.length) || prepared.seats.some((id) => booked.includes(id)))

@@ -95,6 +95,11 @@ test('a booking conflict returns to the map, refreshes booked seats and never co
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   fireEvent.click(screen.getByRole('button', { name: /Continue to payment/ }));
   fireEvent.change(screen.getByLabelText('UPI ID'), { target: { value: 'guest@okaxis' } });
+  fireEvent.click(
+    screen.getByRole('checkbox', {
+      name: 'I have read and accept the cancellation and refund policy for this booking.',
+    }),
+  );
   fireEvent.click(screen.getByRole('button', { name: /Verify & pay/ }));
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 2050));

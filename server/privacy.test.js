@@ -62,6 +62,7 @@ test('customer/admin responses omit unexpected stored fields and server email se
         phone: '+919876543210',
         extras: ['safety'],
         payment: { type: 'card', network: 'VISA', last4: '4242' },
+        policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
         requestKey: crypto.randomUUID(),
       },
       user.cookie,

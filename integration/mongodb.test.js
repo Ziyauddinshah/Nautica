@@ -167,6 +167,7 @@ const booking = (user, patch = {}) => ({
   phone: user.phone,
   extras: ['safety'],
   payment: { type: 'upi', provider: 'GPay' },
+  policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
   requestKey: randomUUID(),
   ...patch,
 });
@@ -315,6 +316,10 @@ test('distributed checkout holds seats; duplicate callbacks and webhooks confirm
   ]);
   assert.equal(results[0].id, results[1].id);
   assert.equal(results[0].paymentStatus, 'paid');
+  const acceptedAttempt = await a.c('payments').findOne({ _id: order.attemptId });
+  const acceptedBooking = await b.c('bookings').findOne({ _id: results[0].id });
+  assert.deepEqual(acceptedBooking.policyAcceptance, acceptedAttempt.policyAcceptance);
+  assert.equal(acceptedBooking.policyAcceptance.version, 'full-refund-v2');
   const receiptRecord = await a.c('payments').findOne({ bookingId: results[0].id });
   assert.equal(receiptRecord.kind, 'booking_payment');
   assert.equal(receiptRecord.verification, 'provider_verified');
@@ -588,6 +593,7 @@ test('history filters and payment pagination operate on all owner records, inclu
       ...original,
       _id: id,
       id,
+      policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
       requestKey: randomUUID(),
       trip: { ...original.trip, date: '2020-01-01' },
       createdAt: new Date(Date.UTC(2020, 0, 1, index)).toISOString(),
@@ -598,6 +604,7 @@ test('history filters and payment pagination operate on all owner records, inclu
     {
       _id: randomUUID(),
       userId: user.id,
+      policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
       requestKey: randomUUID(),
       payload: booking(user),
       amount: 126000,
@@ -608,6 +615,7 @@ test('history filters and payment pagination operate on all owner records, inclu
     {
       _id: randomUUID(),
       userId: stranger.id,
+      policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
       requestKey: randomUUID(),
       payload: booking(stranger),
       amount: 999999,
@@ -3595,4 +3603,33 @@ test('owners upload available files without certificate typing; admin completion
   await assert.rejects(b.fleet.download(boat.id, doc.id, { role: 'owner', id: 'stranger' }), {
     status: 404,
   });
+});
+
+test('booking and payment order require current policy consent and persist evidence across replicas', async () => {
+  const { a, b } = await fixture();
+  const { user } = await a.registerUser(account());
+  const input = booking(user);
+  for (const consent of [
+    undefined,
+    { accepted: false, version: 'full-refund-v2', cutoffHours: 24 },
+    { accepted: true, version: 'full-refund-v1', cutoffHours: 24 },
+  ]) {
+    const rejected = { ...input, policyAcceptance: consent };
+    await assert.rejects(a.createBooking(rejected, 'seats', user), { status: 400 });
+    await assert.rejects(new MongoPaymentStore(a).reserve(rejected, user, 'seats'), {
+      status: 400,
+    });
+  }
+  assert.equal(await a.c('bookings').countDocuments({ userId: user.id }), 0);
+  assert.equal(await a.c('payments').countDocuments({ userId: user.id }), 0);
+  const pass = await a.createBooking(input, 'seats', user);
+  const stored = await b.c('bookings').findOne({ _id: pass.id });
+  assert.equal(stored.policyAcceptance.userId, user.id);
+  assert.equal(stored.policyAcceptance.version, 'full-refund-v2');
+  assert.equal(stored.policyAcceptance.policy.cutoffHours, 24);
+  assert.ok(Number.isFinite(Date.parse(stored.policyAcceptance.acceptedAt)));
+  assert.ok(stored.policyAcceptance.textSnapshot.length >= 5);
+  await b.createBooking(input, 'seats', user);
+  const replay = await a.c('bookings').findOne({ _id: pass.id });
+  assert.deepEqual(replay.policyAcceptance, stored.policyAcceptance);
 });

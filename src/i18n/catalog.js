@@ -1,5 +1,51 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Accepted policy': 'स्वीकृत नीति',
+  'Read the current cancellation and refund policy': 'वर्तमान रद्दीकरण और धनवापसी नीति पढ़ें',
+  'Booking policies': 'बुकिंग की नीतियाँ',
+  'About us': 'हमारे बारे में',
+  'Our vision': 'हमारी दृष्टि',
+  'Our mission': 'हमारा मिशन',
+  'Our vision and mission': 'हमारी दृष्टि और मिशन',
+  'GET TO KNOW NAUTICA': 'नॉटिका को जानें',
+  'BOOK WITH CLARITY': 'स्पष्ट जानकारी के साथ बुक करें',
+  'Cancellation and refund policy': 'रद्दीकरण और धनवापसी नीति',
+  'Policy version': 'नीति संस्करण',
+  'Effective from': 'प्रभावी तिथि',
+  'Cancellation deadline': 'रद्दीकरण की समय सीमा',
+  'Request and review': 'अनुरोध और समीक्षा',
+  'Refund processing': 'धनवापसी प्रक्रिया',
+  'Payment or service problems': 'भुगतान या सेवा संबंधी समस्याएँ',
+  'Your rights and policy record': 'आपके अधिकार और नीति का रिकॉर्ड',
+  'Read the cancellation and refund policy': 'रद्दीकरण और धनवापसी नीति पढ़ें',
+  'Open policy in a new tab': 'नीति नए टैब में खोलें',
+  'I have read and accept the cancellation and refund policy for this booking.':
+    'मैंने इस बुकिंग की रद्दीकरण और धनवापसी नीति पढ़ ली है और इसे स्वीकार करता/करती हूँ।',
+  'Read and accept the current refund policy before booking.':
+    'बुकिंग से पहले वर्तमान धनवापसी नीति पढ़ें और स्वीकार करें।',
+  'Company and policies': 'संस्था और नीतियाँ',
+  'Manage bookings and refund requests': 'बुकिंग और धनवापसी अनुरोध प्रबंधित करें',
+  'Back to home': 'होम पेज पर वापस जाएँ',
+  'Loading refund policy…': 'धनवापसी नीति लोड हो रही है…',
+  'The current policy could not be loaded. Please try again before booking.':
+    'वर्तमान नीति लोड नहीं हो सकी। बुकिंग से पहले फिर प्रयास करें।',
+  'Nautica connects guests with boat owners for journeys on the water. Guests can explore approved listings, choose seats and manage bookings and payments in one place. Owners manage their listings through a reviewed registration process.':
+    'नॉटिका जल यात्राओं के लिए यात्रियों को नाव मालिकों से जोड़ता है। यात्री स्वीकृत नावें देख सकते हैं, सीटें चुन सकते हैं और बुकिंग व भुगतान एक ही जगह प्रबंधित कर सकते हैं। मालिक समीक्षा वाली पंजीकरण प्रक्रिया के माध्यम से अपनी नावों की जानकारी प्रबंधित करते हैं।',
+  'To make discovering and booking local boat journeys accessible, clear and welcoming for every traveller.':
+    'स्थानीय नाव यात्राएँ खोजना और बुक करना हर यात्री के लिए सुलभ, स्पष्ट और सहज बनाना।',
+  'To simplify boat booking with clear trip information, visible seat choices, transparent policies and tools that help guests, owners and admins manage each journey responsibly.':
+    'स्पष्ट यात्रा जानकारी, सीट चयन, पारदर्शी नीतियों और उपयोगी साधनों के साथ नाव बुकिंग सरल बनाना, ताकि यात्री, मालिक और एडमिन हर यात्रा जिम्मेदारी से प्रबंधित कर सकें।',
+  'Request cancellation from My account at least {{hours}} hours before the scheduled departure to be eligible for a full refund of the booking amount paid. The deadline uses the boarding pier’s local time and is shown with your booking. Requests after this deadline are not eligible under this voluntary cancellation policy.':
+    'भुगतान की गई बुकिंग राशि की पूर्ण धनवापसी की पात्रता के लिए निर्धारित प्रस्थान से कम से कम {{hours}} घंटे पहले मेरे खाते से रद्दीकरण का अनुरोध करें। समय सीमा चढ़ने वाले घाट के स्थानीय समय पर आधारित है और बुकिंग में दिखाई जाती है। इस समय सीमा के बाद के अनुरोध इस स्वैच्छिक रद्दीकरण नीति के अंतर्गत पात्र नहीं हैं।',
+  'Open My account, select your booking and submit a cancellation reason. Submitting a request pauses boarding; it does not cancel the booking or guarantee a refund. An admin reviews the request. You can track the decision and refund status in your account.':
+    'मेरा खाता खोलें, बुकिंग चुनें और रद्दीकरण का कारण जमा करें। अनुरोध जमा करने से बोर्डिंग रुकती है; बुकिंग स्वतः रद्द नहीं होती और धनवापसी की गारंटी नहीं मिलती। एडमिन अनुरोध की समीक्षा करते हैं। निर्णय और धनवापसी की स्थिति अपने खाते में देखें।',
+  'After an eligible cancellation is approved, the refund is processed through the payment provider to the original payment method. Bank and provider processing times vary. A pending or approved request is not proof that funds have reached your account. Demo payments do not move money and do not create a real refund.':
+    'पात्र रद्दीकरण स्वीकृत होने के बाद भुगतान प्रदाता के माध्यम से मूल भुगतान विधि में धनवापसी की जाती है। बैंक और प्रदाता का समय अलग-अलग हो सकता है। लंबित या स्वीकृत अनुरोध खाते में पैसे पहुँचने का प्रमाण नहीं है। डेमो भुगतान में वास्तविक पैसा नहीं जाता और वास्तविक धनवापसी नहीं होती।',
+  'If a payment is captured without a confirmed booking, or the operator cannot provide the booked service, contact support with your booking or payment reference for review. Do not submit a second payment while the first is being checked. These cases are assessed separately from voluntary cancellation.':
+    'यदि भुगतान कट जाए लेकिन बुकिंग की पुष्टि न हो, या संचालक बुक की गई सेवा न दे सकें, तो समीक्षा के लिए बुकिंग या भुगतान संदर्भ के साथ सहायता से संपर्क करें। पहले भुगतान की जाँच के दौरान दूसरा भुगतान न करें। इन मामलों की समीक्षा स्वैच्छिक रद्दीकरण से अलग की जाती है।',
+  'The policy version accepted at checkout is saved with your booking. Later policy changes do not replace that booking’s recorded terms. This policy does not limit mandatory consumer rights or remedies available under applicable law. Keep your booking and payment references for any enquiry.':
+    'चेकआउट पर स्वीकृत नीति संस्करण बुकिंग के साथ सहेजा जाता है। बाद के नीति बदलाव उस बुकिंग की दर्ज शर्तों को नहीं बदलते। यह नीति लागू कानून के अनिवार्य उपभोक्ता अधिकारों या उपचारों को सीमित नहीं करती। पूछताछ के लिए बुकिंग और भुगतान संदर्भ सुरक्षित रखें।',
+
   'Try again': 'फिर प्रयास करें',
   'Switch to light mode': 'लाइट मोड चालू करें',
   'Switch to dark mode': 'डार्क मोड चालू करें',

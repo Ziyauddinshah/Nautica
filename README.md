@@ -1,5 +1,11 @@
 # Nautica — React, Node and shared MongoDB
 
+## Public policies and booking consent
+
+The home page includes About Us, vision, mission and a central refund policy.
+Checkout requires explicit policy acceptance, recorded with the booking. See
+[REFUND_POLICY.md](REFUND_POLICY.md) for rules, evidence and launch responsibilities.
+
 ## Easy boat registration
 
 Owners can save basic details first and request admin assistance for missing

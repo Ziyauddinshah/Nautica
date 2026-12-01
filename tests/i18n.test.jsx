@@ -49,6 +49,11 @@ test('hosted payment form collects contact details without card or UPI credentia
   expect(screen.queryByLabelText('Card number')).toBeNull();
   expect(screen.queryByLabelText('CVV')).toBeNull();
   expect(screen.queryByLabelText('UPI ID')).toBeNull();
+  fireEvent.click(
+    screen.getByRole('checkbox', {
+      name: 'I have read and accept the cancellation and refund policy for this booking.',
+    }),
+  );
   fireEvent.click(screen.getByRole('button', { name: /Pay with Razorpay/ }));
   expect(onPay).toHaveBeenCalledOnce();
   expect(onPay.mock.calls[0][0].name).toBe('Admin');

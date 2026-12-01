@@ -142,6 +142,7 @@ test('independent device sessions share accounts and seats, survive restart and 
       phone: account.phone,
       extras: ['safety'],
       payment: { type: 'upi', provider: 'GPay' },
+      policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
       requestKey: randomUUID(),
     };
     const competing = await Promise.all([

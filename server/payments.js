@@ -1,4 +1,5 @@
 /** @file Legacy SQLite payment adapter for isolated regression tests. */
+import { policyConsent, activeRefundPolicy } from './domain/policy-consent.js';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { ApiError, availability, validateBooking, createBooking } from './store.js';
 import { amounts, seatLayout } from '../src/domain/booking.js';
@@ -36,7 +37,13 @@ export function createPayments(
   }
   async function order(input, user) {
     if (!enabled) throw new ApiError(503, 'Online booking is currently unavailable.');
-    const data = { ...input, email: user.email, payment: { type: 'upi', provider: 'GPay' } };
+    const acceptance = policyConsent(input, activeRefundPolicy(), user);
+    const data = {
+      ...input,
+      email: user.email,
+      payment: { type: 'upi', provider: 'GPay' },
+      _policyAcceptance: acceptance,
+    };
     const prepared = validateBooking(data, user),
       amount = amounts(prepared.boat, prepared.extras).total;
     if (db.prepare('SELECT id FROM bookings WHERE request_key=?').get(input.requestKey))
@@ -148,7 +155,12 @@ export function createPayments(
         prepared = validateBooking(input, user);
       if (amounts(prepared.boat, prepared.extras).total !== row.amount)
         throw new ApiError(409, 'The fare changed before confirmation.');
-      return createBooking(db, input, mode, user, { attemptId: row.id, paymentId });
+      return createBooking(db, input, mode, user, {
+        attemptId: row.id,
+        paymentId,
+        policyAcceptance: input._policyAcceptance || null,
+        cancellationPolicy: input._policyAcceptance?.policy,
+      });
     } catch (error) {
       if (error instanceof ApiError && [400, 409].includes(error.status)) {
         db.prepare(

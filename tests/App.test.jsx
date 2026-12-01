@@ -18,6 +18,11 @@ async function startPayment() {
   });
   fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '+919876543210' } });
   fireEvent.click(screen.getByRole('button', { name: /Continue to payment/ }));
+  fireEvent.click(
+    screen.getByRole('checkbox', {
+      name: 'I have read and accept the cancellation and refund policy for this booking.',
+    }),
+  );
 }
 async function finishPayment() {
   await act(async () => {

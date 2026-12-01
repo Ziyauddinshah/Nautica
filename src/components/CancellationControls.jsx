@@ -50,6 +50,17 @@ export default function CancellationControls({ record, admin = false, onChanged 
   return (
     <section className="aftercare-panel" aria-label={t('Cancellation and refund')}>
       <h3>{t('Cancellation and refund')}</h3>
+      {record.policyAcceptance && (
+        <p className="subtitle">
+          {t('Accepted policy')}: {record.policyAcceptance.version} ·{' '}
+          {new Date(record.policyAcceptance.acceptedAt).toLocaleString(
+            locale === 'hi' ? 'hi-IN' : 'en-IN',
+          )}
+        </p>
+      )}
+      <a href="/refund-policy" target="_blank" rel="noopener noreferrer">
+        {t('Read the current cancellation and refund policy')}
+      </a>
       <p>
         {t('Submitting a cancellation request pauses boarding until it is reviewed or withdrawn.')}
       </p>

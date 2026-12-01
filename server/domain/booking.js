@@ -1,4 +1,5 @@
 /** @file Trip, boat, seat and price rules shared by this layer. */
+import { policyConsent, activeRefundPolicy } from './policy-consent.js';
 import { randomUUID } from 'node:crypto';
 import * as N from '../../src/domain/booking.js';
 import { ApiError, digest } from '../errors.js';
@@ -89,6 +90,13 @@ export function validateBooking(input, owner = null, catalog = N.boats) {
     extras,
     payment,
     ownerId: owner?.id || null,
+    policyAcceptance: input.policyAcceptance
+      ? {
+          accepted: input.policyAcceptance.accepted === true,
+          version: input.policyAcceptance.version,
+          cutoffHours: input.policyAcceptance.cutoffHours,
+        }
+      : null,
   };
   const hash = digest(JSON.stringify(canonical));
   return { boat, name, email, phone, extras, seats, payment, hash };
@@ -142,7 +150,12 @@ export function buildBookingRecord(
     serverConfirmed: true,
     emailStatus: 'requested',
   };
+  const acceptance = receipt?.attemptId
+    ? receipt.policyAcceptance || null
+    : policyConsent(input, activeRefundPolicy(), owner, new Date(createdAt));
   const record = {
+    policyAcceptance: acceptance,
+    cancellationPolicy: acceptance?.policy || receipt?.cancellationPolicy || activeRefundPolicy(),
     language: input.language === 'hi' ? 'hi' : 'en',
     id,
     status: 'confirmed',

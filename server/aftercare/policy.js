@@ -2,16 +2,8 @@
 import { refundView } from '../domain/refund-view.js';
 import { ApiError } from '../errors.js';
 import { journeyEnd } from '../domain/history.js';
-export function cancellationPolicy(env = process.env) {
-  const hours = Number(String(env.CANCELLATION_CUTOFF_HOURS ?? '').trim() || 24);
-  if (![0, 24].includes(hours)) throw new Error('CANCELLATION_CUTOFF_HOURS must be 0 or 24.');
-  return {
-    version: 'full-refund-v1',
-    cutoffHours: hours,
-    refundPercent: 100,
-    approvalRequired: true,
-  };
-}
+export { activeRefundPolicy as cancellationPolicy } from '../domain/policy-consent.js';
+import { activeRefundPolicy as cancellationPolicy } from '../domain/policy-consent.js';
 export function cancellationInfo(record, now = new Date()) {
   const saved = record.cancellationPolicy || cancellationPolicy(),
     policy = {

@@ -176,6 +176,7 @@ export default function BookingDialog({
     }
     const payload = {
       ...customer,
+      language: locale,
       boatId: boat.id,
       date: trip.date,
       slot: trip.slot,

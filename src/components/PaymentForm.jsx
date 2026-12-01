@@ -1,3 +1,5 @@
+import { refundPolicy } from '../domain/refund-policy.js';
+import { RefundPolicyContent } from './PublicInformation.jsx';
 /** @file React payment form view; authorization and authoritative state remain on the server. */
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useRef, useState } from 'react';
@@ -68,7 +70,7 @@ export default function PaymentForm({
   onBack,
   error,
   accountEmail,
-  cancellationPolicy = { cutoffHours: 24 },
+  cancellationPolicy = refundPolicy(),
   paymentMode = 'demo',
   phase = 'all',
 }) {
@@ -77,6 +79,8 @@ export default function PaymentForm({
   const app = draft.app;
   const [query, setQuery] = useState('');
   const [invalid, setInvalid] = useState(null);
+  const [acceptedVersion, setAcceptedVersion] = useState(null);
+  const policyKey = `${cancellationPolicy.version}:${cancellationPolicy.cutoffHours}`;
   const formRef = useRef(null);
   const patch = (key, value) => {
     onDraft({
@@ -96,7 +100,17 @@ export default function PaymentForm({
       formRef.current.elements.namedItem(problem[0])?.focus();
       return;
     }
+    if (phase !== 'details' && acceptedVersion !== policyKey) {
+      setInvalid(['policyAcceptance', 'Read and accept the current refund policy before booking.']);
+      formRef.current.elements.namedItem('policyAcceptance')?.focus();
+      return;
+    }
     onPay({
+      policyAcceptance: {
+        accepted: acceptedVersion === policyKey,
+        version: cancellationPolicy.version,
+        cutoffHours: cancellationPolicy.cutoffHours,
+      },
       name: draft.name.trim(),
       email: draft.email.trim(),
       phone: draft.phone.trim(),
@@ -415,6 +429,31 @@ export default function PaymentForm({
           </>
         )}
         <PriceBreakdown boat={boat} trip={trip} currency={currency} />
+        {phase !== 'details' && (
+          <section className="checkout-policy" aria-label={t('Cancellation and refund policy')}>
+            <details>
+              <summary>{t('Read the cancellation and refund policy')}</summary>
+              <RefundPolicyContent policy={cancellationPolicy} />
+            </details>
+            <a href="/refund-policy" target="_blank" rel="noopener noreferrer">
+              {t('Open policy in a new tab')}
+            </a>
+            <label className="policy-consent">
+              <input
+                type="checkbox"
+                name="policyAcceptance"
+                required
+                checked={acceptedVersion === policyKey}
+                aria-invalid={invalid?.[0] === 'policyAcceptance' || undefined}
+                onChange={(event) => {
+                  setAcceptedVersion(event.target.checked ? policyKey : null);
+                  setInvalid(null);
+                }}
+              />
+              {t('I have read and accept the cancellation and refund policy for this booking.')}
+            </label>
+          </section>
+        )}
         {(invalid || error) && (
           <p className="error" role="alert">
             {t(invalid?.[1] || error)}

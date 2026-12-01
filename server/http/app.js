@@ -1,4 +1,5 @@
 /** @file HTTP routing, request validation, session authorization and safe responses. */
+import { activeRefundPolicy } from '../domain/policy-consent.js';
 import { verificationRequest } from './verification-controller.js';
 import { fleetRequest } from './fleet-controller.js';
 import http from 'node:http';
@@ -243,7 +244,7 @@ export function createHttpApp({
         }
         if (req.method === 'GET' && url.pathname === '/api/payments/config')
           return send(200, {
-            cancellationPolicy: services.cancellations?.policy,
+            cancellationPolicy: services.cancellations?.policy || activeRefundPolicy(),
             mode: paymentMode,
             enabled:
               paymentMode === 'demo' || (paymentMode === 'razorpay' && Boolean(payments?.enabled)),

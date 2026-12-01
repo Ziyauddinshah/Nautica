@@ -1,3 +1,4 @@
+import { policyConsent } from '../domain/policy-consent.js';
 import { PaymentAttemptRepository } from '../repositories/queries/payment-attempts.js';
 /** @file Checkout validation, held-seat and provider-confirmation workflows using persistence repositories. */
 import { safeCheckoutPayload } from '../domain/payment-record.js';
@@ -52,6 +53,7 @@ export class PaymentAttemptService {
           };
         throw new ApiError(409, 'This payment attempt has expired. Start a new booking.');
       }
+      const acceptance = policyConsent(payload, repo.cancellations.policy, user);
       const trip = await repo.lockTrip(payload, session),
         booked = repo.occupied(trip, '', trip.touchedAt.getTime()),
         expires = trip.touchedAt.getTime() + 900000;
@@ -84,6 +86,7 @@ export class PaymentAttemptService {
         requestHash: prepared.hash,
         payload,
         cancellationPolicy: repo.cancellations.policy,
+        policyAcceptance: acceptance,
         boat: {
           id: prepared.boat.id,
           name: prepared.boat.name,
@@ -177,6 +180,7 @@ export class PaymentAttemptService {
             paymentId,
             provider,
             cancellationPolicy: current.cancellationPolicy,
+            policyAcceptance: current.policyAcceptance,
           },
           session,
         );

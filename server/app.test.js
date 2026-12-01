@@ -1,4 +1,5 @@
 /** @file Regression tests for app behavior using isolated fixtures. */
+import { activeRefundPolicy } from './domain/policy-consent.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -26,6 +27,7 @@ const input = (patch = {}) => ({
   phone: '+919876543210',
   extras: ['safety'],
   payment: { type: 'upi', provider: 'GPay' },
+  policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
   requestKey: randomUUID(),
   ...patch,
 });
@@ -301,7 +303,11 @@ test('production requires the configured HTTPS origin and disables demo bookings
     503,
   );
   const config = await call('/api/payments/config');
-  assert.deepEqual(config.data, { mode: 'disabled', enabled: false });
+  assert.deepEqual(config.data, {
+    mode: 'disabled',
+    enabled: false,
+    cancellationPolicy: activeRefundPolicy(),
+  });
   const health = await call('/api/health');
   assert.equal(health.status, 200);
   assert.match(health.headers.get('content-security-policy'), /object-src 'none'/);

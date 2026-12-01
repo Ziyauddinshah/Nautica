@@ -53,5 +53,11 @@ export function safeCheckoutPayload(input, email) {
     'language',
   ])
     if (input[key] !== undefined) result[key] = input[key];
+  if (input.policyAcceptance)
+    result.policyAcceptance = {
+      accepted: input.policyAcceptance.accepted === true,
+      version: input.policyAcceptance.version,
+      cutoffHours: input.policyAcceptance.cutoffHours,
+    };
   return { ...result, email, payment: { type: 'upi', provider: 'GPay' } };
 }

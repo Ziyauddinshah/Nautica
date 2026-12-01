@@ -31,6 +31,7 @@ function input(patch = {}) {
     phone: '+919876543210',
     extras: ['safety', 'snacks'],
     payment: { type: 'card', network: 'VISA', last4: '4242' },
+    policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
     requestKey: randomUUID(),
     ...patch,
   };

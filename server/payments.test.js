@@ -58,6 +58,7 @@ function fixture() {
     phone: '+919876543210',
     extras: ['safety'],
     language: 'hi',
+    policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
     requestKey: randomUUID(),
   };
   return {
@@ -125,6 +126,7 @@ test('late captured payments cannot steal seats; refund attention persists acros
       {
         ...f.input,
         email: f.other.email,
+        policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
         requestKey: randomUUID(),
         payment: { type: 'upi', provider: 'GPay' },
       },

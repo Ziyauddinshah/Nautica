@@ -31,6 +31,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [LOCAL_SETUP.md](../LOCAL_SETUP.md) | Local testing. |
 | [OWNER_VERIFICATION.md](../OWNER_VERIFICATION.md) | Boat-owner email, mobile and optional identity verification. |
 | [README.md](../README.md) | Nautica — React, Node and shared MongoDB. |
+| [REFUND_POLICY.md](../REFUND_POLICY.md) | Cancellation policy and booking acceptance. |
 | [SECURITY.md](../SECURITY.md) | Security reporting and maintenance. |
 | [SHARED_DATA.md](../SHARED_DATA.md) | Shared online data and SQLite migration. |
 | [UPLOAD_TROUBLESHOOTING.md](../UPLOAD_TROUBLESHOOTING.md) | Private uploads and admin safety checks. |
@@ -124,6 +125,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/domain/booking.js](../server/domain/booking.js) | Trip, boat, seat and price rules shared by this layer. |
 | [server/domain/history.js](../server/domain/history.js) | Booking/payment history filters and journey dates for authorized account views. |
 | [server/domain/payment-record.js](../server/domain/payment-record.js) | Pure validation and public data rules for payment record. |
+| [server/domain/policy-consent.js](../server/domain/policy-consent.js) | Strict policy consent validation and server-authored acceptance evidence. |
 | [server/domain/refund-view.js](../server/domain/refund-view.js) | Pure validation and public data rules for refund view. |
 | [server/domain/signature.js](../server/domain/signature.js) | Pure validation and public data rules for signature. |
 | [server/domain/sms.js](../server/domain/sms.js) | Pure validation and public data rules for sms. |
@@ -155,6 +157,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/payments.js](../server/payments.js) | Legacy SQLite payment adapter for isolated regression tests. |
 | [server/payments.test.js](../server/payments.test.js) | Regression tests for payments behavior using isolated fixtures. |
 | [server/persistence.test.js](../server/persistence.test.js) | Regression tests for persistence behavior using isolated fixtures. |
+| [server/policy-consent.test.js](../server/policy-consent.test.js) | Policy consent rejects bypasses and records only server-authored acceptance evidence. |
 | [server/privacy.test.js](../server/privacy.test.js) | Regression tests for privacy behavior using isolated fixtures. |
 | [server/recovery/snapshot.js](../server/recovery/snapshot.js) | Bounded encrypted MongoDB snapshots and exact BSON/index restoration verification. |
 | [server/repositories/delivery-records.js](../server/repositories/delivery-records.js) | Read-only recipient/booking lookups for delivery services; no notification policy. |
@@ -250,6 +253,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/OwnerVerification.jsx](../src/components/OwnerVerification.jsx) | React owner verification view; authorization and authoritative state remain on the server. |
 | [src/components/PaymentForm.jsx](../src/components/PaymentForm.jsx) | React payment form view; authorization and authoritative state remain on the server. |
 | [src/components/PaymentRecovery.jsx](../src/components/PaymentRecovery.jsx) | Read-only payment recovery: checks the owned attempt without creating another charge. |
+| [src/components/PublicInformation.jsx](../src/components/PublicInformation.jsx) | Central public policy and company information, using the live server policy and shared wording. |
 | [src/components/QrCode.jsx](../src/components/QrCode.jsx) | React qr code view; authorization and authoritative state remain on the server. |
 | [src/components/QuickBoatForm.jsx](../src/components/QuickBoatForm.jsx) | Minimal private boat draft form; operating details are completed before activation. |
 | [src/components/RefundAdministration.jsx](../src/components/RefundAdministration.jsx) | React refund administration view; authorization and authoritative state remain on the server. |
@@ -263,6 +267,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/domain/booking.js](../src/domain/booking.js) | Trip, boat, seat and price rules shared by this layer. |
 | [src/domain/fleet.js](../src/domain/fleet.js) | Boat registration fields, document requirements and review checklist. |
 | [src/domain/operations.js](../src/domain/operations.js) | Public UI constants and presentation rules for operations. |
+| [src/domain/refund-policy.js](../src/domain/refund-policy.js) | Public refund rules shared by checkout, policy pages and the server. Bump the version when wording or rules change. |
 | [src/hooks/useBackgroundRefresh.js](../src/hooks/useBackgroundRefresh.js) | Refreshes visible data periodically and on browser focus/reconnect. |
 | [src/hooks/useCustomerSession.js](../src/hooks/useCustomerSession.js) | Loads the customer session and clears legacy personal-data caches. |
 | [src/i18n/I18nProvider.jsx](../src/i18n/I18nProvider.jsx) | Provides English/Hindi language state and translated UI text. |
@@ -305,6 +310,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/passwordReset.test.jsx](../tests/passwordReset.test.jsx) | Regression tests for password reset behavior using isolated fixtures. |
 | [tests/privacy.test.jsx](../tests/privacy.test.jsx) | Regression tests for privacy behavior using isolated fixtures. |
 | [tests/publicationStatus.test.jsx](../tests/publicationStatus.test.jsx) | Private catalogue diagnostics explain missing approval and scans without changing eligibility. |
+| [tests/refundPolicy.test.jsx](../tests/refundPolicy.test.jsx) | Public policy consistency, bilingual information and explicit checkout consent. |
 | [tests/setup.js](../tests/setup.js) | Browser test setup support using synthetic data and fake API responses. |
 | [tests/sms.test.jsx](../tests/sms.test.jsx) | Regression tests for sms behavior using isolated fixtures. |
 | [tests/storage.test.js](../tests/storage.test.js) | Regression tests for storage behavior using isolated fixtures. |

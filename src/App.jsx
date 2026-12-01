@@ -1,3 +1,7 @@
+import RefundPolicyPage, {
+  PublicRefundPolicy,
+  CompanyInformation,
+} from './components/PublicInformation.jsx';
 import DisplayPreferences from './components/DisplayPreferences.jsx';
 import VerifyEmail, { EmailVerificationNotice } from './components/EmailVerification.jsx';
 /** @file Coordinates public booking screens, route selection and application UI state. */
@@ -185,6 +189,7 @@ export default function App({ resetToken = null, verificationToken = null }) {
     }
     openFlow(next, event.currentTarget);
   }
+  if (window.location.pathname.replace(/\/$/, '') === '/refund-policy') return <RefundPolicyPage />;
   if (['/owner', '/admin/fleet'].includes(window.location.pathname.replace(/\/$/, '')))
     return (
       <FleetPortal
@@ -581,9 +586,16 @@ export default function App({ resetToken = null, verificationToken = null }) {
             </div>
           ))}
         </section>
+        <CompanyInformation />
+        <PublicRefundPolicy />
       </main>
       <footer>
         <Brand />
+        <nav aria-label={t('Company and policies')}>
+          <a href="/#about-us">{t('About us')}</a>
+          <a href="/#our-vision">{t('Our vision and mission')}</a>
+          <a href="/refund-policy">{t('Cancellation and refund policy')}</a>
+        </nav>
         <span>{t('Find a little more horizon.')}</span>
         <small>{t('Group trip fares · Indicative conversion ₹83 / USD')}</small>
       </footer>

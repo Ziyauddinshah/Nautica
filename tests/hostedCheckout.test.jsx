@@ -82,6 +82,11 @@ test('dismissed hosted checkout checks the same attempt and recovers without cha
     fireEvent.click(screen.getByRole('button', { name: 'Choose seats for me' }));
     fireEvent.click(screen.getByRole('button', { name: /Continue to passenger details/ }));
     fireEvent.click(screen.getByRole('button', { name: /Continue to payment/ }));
+    fireEvent.click(
+      screen.getByRole('checkbox', {
+        name: 'I have read and accept the cancellation and refund policy for this booking.',
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: /Pay with Razorpay/ }));
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 2050));

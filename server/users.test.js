@@ -29,6 +29,7 @@ const booking = (patch = {}) => {
     phone: '+919876543210',
     extras: ['safety'],
     payment: { type: 'upi', provider: 'GPay' },
+    policyAcceptance: { accepted: true, version: 'full-refund-v2', cutoffHours: 24 },
     requestKey: randomUUID(),
     ...patch,
   };
