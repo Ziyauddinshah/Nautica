@@ -458,9 +458,7 @@ export default function App({ resetToken = null, verificationToken = null }) {
                 </button>
               ))}
             </div>
-            <span className="rate-note">
-              {t('Seat reservations \xB7 1 hour \xB7 Captain included')}
-            </span>
+            <span className="rate-note">{t('Seat reservations · 3 hours · Captain included')}</span>
           </div>
           <div className="fleet">
             {catalogLoading ? (
@@ -507,7 +505,7 @@ export default function App({ resetToken = null, verificationToken = null }) {
                     <div className="card-bottom">
                       <div className="price">
                         {t(N.money(boat.fare, currency, locale))}
-                        <small>{t('per group trip \xB7 1 hour')}</small>
+                        <small>{t('per group trip · 3 hours')}</small>
                       </div>
                       <button
                         className="primary book"

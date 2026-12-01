@@ -1,7 +1,7 @@
 /** @file Cancellation cutoff policy and departure-time calculations. */
 import { refundView } from '../domain/refund-view.js';
 import { ApiError } from '../errors.js';
-import { journeyEnd } from '../domain/history.js';
+import { journeyDeparture } from '../domain/history.js';
 export { activeRefundPolicy as cancellationPolicy } from '../domain/policy-consent.js';
 import { activeRefundPolicy as cancellationPolicy } from '../domain/policy-consent.js';
 export function cancellationInfo(record, now = new Date()) {
@@ -15,8 +15,7 @@ export function cancellationInfo(record, now = new Date()) {
       refundPercent: 100,
       approvalRequired: true,
     },
-    end = journeyEnd(record),
-    departure = end ? new Date(+end - 3600000) : null,
+    departure = journeyDeparture(record),
     deadline = departure ? new Date(+departure - policy.cutoffHours * 3600000) : null;
   const canRequest =
     record.status === 'confirmed' &&

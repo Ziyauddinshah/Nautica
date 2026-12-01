@@ -3810,3 +3810,54 @@ test('cancellation request, approval and provider-confirmed refund deliver disti
   assert.equal(sent.filter((message) => message.subject.startsWith('Refund confirmed')).length, 2);
   assert.equal(new Set(sent.map((message) => message.messageId)).size, sent.length);
 });
+
+test('three daily departures reuse seats independently and cancellation frees only its own trip', async () => {
+  const { a, b } = await fixture(),
+    user = (await a.registerUser(account())).user;
+  const inputs = slots.map((slot) =>
+    booking(user, { slot, date: localDate(new Date(Date.now() + 3 * 86400000)) }),
+  );
+  const passes = await Promise.all(
+    inputs.map((input, index) => (index % 2 ? a : b).createBooking(input, 'seats', user)),
+  );
+  assert.equal(new Set(passes.map((pass) => pass.id)).size, 3);
+  for (const input of inputs) assert.deepEqual((await b.availability(input)).bookedSeats, ['01']);
+  await assert.rejects(a.createBooking({ ...inputs[0], requestKey: randomUUID() }, 'seats', user), {
+    status: 409,
+  });
+  await a.cancellations.decide(passes[0].id, 'admin', {
+    action: 'cancel',
+    revision: 0,
+    reason: 'Operator cancellation for this departure only.',
+  });
+  assert.deepEqual((await b.availability(inputs[0])).bookedSeats, []);
+  assert.deepEqual((await b.availability(inputs[1])).bookedSeats, ['01']);
+  assert.deepEqual((await b.availability(inputs[2])).bookedSeats, ['01']);
+  const next = await b.nextJourney(user.id);
+  assert.equal((Date.parse(next.endsAt) - Date.parse(next.departureAt)) / 3600000, 3);
+});
+test('overlapping retired inventory blocks a new departure without moving existing passengers', async () => {
+  const { a, b } = await fixture(),
+    user = (await a.registerUser(account())).user;
+  const input = booking(user, { slot: slots[2] });
+  await a.c('inventory').insertOne({
+    _id: [input.boatId, input.date, 'Sunset · 5:00 PM'].join('|'),
+    boatId: input.boatId,
+    date: input.date,
+    slot: 'Sunset · 5:00 PM',
+    occupied: { '01': { bookingId: 'historical-booking' } },
+  });
+  const available = await b.availability(input);
+  assert.equal(available.scheduleConflict, true);
+  assert.equal(available.remaining, 0);
+  await assert.rejects(b.createBooking(input, 'seats', user), { status: 409 });
+  assert.equal((await b.availability({ ...input, slot: slots[1] })).scheduleConflict, false);
+  await a
+    .c('inventory')
+    .updateOne(
+      { _id: [input.boatId, input.date, 'Sunset · 5:00 PM'].join('|') },
+      { $set: { occupied: {} } },
+    );
+  assert.equal((await b.availability(input)).scheduleConflict, false);
+  assert.ok(await b.createBooking(input, 'seats', user));
+});

@@ -1,5 +1,30 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Seat reservations · 3 hours · Captain included': 'सीट आरक्षण · 3 घंटे · कप्तान शामिल',
+  'per group trip · 3 hours': 'प्रति समूह यात्रा · 3 घंटे',
+  'Trip 1 · 11:00 AM–2:00 PM': 'यात्रा 1 · सुबह 11:00–दोपहर 2:00',
+  'Trip 2 · 2:00 PM–5:00 PM': 'यात्रा 2 · दोपहर 2:00–शाम 5:00',
+  'Trip 3 · 5:00 PM–8:00 PM': 'यात्रा 3 · शाम 5:00–रात 8:00',
+  'guests · Seat reservation · {{hours}} hours': 'यात्री · सीट आरक्षण · {{hours}} घंटे',
+  'Daily boat trips': 'नाव की दैनिक यात्राएँ',
+  'Three daily trips · 3 hours each': 'तीन दैनिक यात्राएँ · प्रत्येक 3 घंटे',
+  'Times are local to the boarding pier. Seats are booked separately for each trip.':
+    'समय चढ़ने वाले घाट के स्थानीय समय के अनुसार हैं। हर यात्रा की सीटें अलग बुक होती हैं।',
+  'Checking seats…': 'सीटों की जाँच हो रही है…',
+  'Availability unavailable': 'उपलब्धता की जानकारी नहीं मिली',
+  Departed: 'प्रस्थान हो चुका है',
+  'Overlapping earlier booking': 'पहले की बुकिंग से समय टकरा रहा है',
+  '{{count}} seats remaining': '{{count}} सीटें शेष',
+  'Suggested trip': 'सुझाई गई यात्रा',
+  'Not enough seats for your group': 'आपके समूह के लिए पर्याप्त सीटें नहीं हैं',
+  'Suggestions prioritize a trip already filling, then the earliest available trip. You can choose any available trip.':
+    'सुझाव में पहले से भर रही यात्रा को प्राथमिकता दी जाती है, फिर सबसे पहले उपलब्ध यात्रा को। आप कोई भी उपलब्ध यात्रा चुन सकते हैं।',
+  'Choose one of the three daily trips.': 'तीन दैनिक यात्राओं में से एक चुनें।',
+  'This trip has already departed. Choose a later trip.':
+    'इस यात्रा का प्रस्थान हो चुका है। बाद की यात्रा चुनें।',
+  'This boat has an overlapping journey. Choose another trip.':
+    'इस नाव की किसी अन्य यात्रा से समय टकरा रहा है। दूसरी यात्रा चुनें।',
+
   'Cancellation request requires review': 'रद्दीकरण अनुरोध की समीक्षा आवश्यक है',
   'Cancellation request received': 'रद्दीकरण अनुरोध प्राप्त हुआ',
   'Cancellation confirmed': 'रद्दीकरण की पुष्टि हुई',

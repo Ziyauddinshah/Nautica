@@ -1,4 +1,6 @@
 /** @file Trip, boat, seat and price rules shared by this layer. */
+import { journeyDeparture } from './history.js';
+import { scheduleFor } from '../../src/domain/schedule.js';
 import { policyConsent, activeRefundPolicy } from './policy-consent.js';
 import { randomUUID } from 'node:crypto';
 import * as N from '../../src/domain/booking.js';
@@ -20,7 +22,7 @@ export function tripInfo(input, catalog = N.boats) {
   const boat = catalog.find((boat) => boat.id === input.boatId);
   if (
     !boat ||
-    !N.slots.includes(input.slot) ||
+    !scheduleFor(input.slot) ||
     typeof input.date !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}$/.test(input.date)
   )
@@ -170,4 +172,12 @@ export function buildBookingRecord(
     pass,
   };
   return record;
+}
+
+export function assertBookableDeparture(input, boat, historical = false, now = Date.now()) {
+  if (!historical && !N.slots.includes(input.slot))
+    throw new ApiError(400, 'Choose one of the three daily trips.');
+  const departure = journeyDeparture({ boat, trip: input });
+  if (!departure || +departure <= now)
+    throw new ApiError(409, 'This trip has already departed. Choose a later trip.');
 }

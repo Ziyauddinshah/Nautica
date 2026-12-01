@@ -1,10 +1,9 @@
 /** @file Booking/payment history filters and journey dates for authorized account views. */
 import { refundView } from './refund-view.js';
-import { slots, boats } from '../../src/domain/booking.js';
+import { tripSchedules, scheduleFor } from '../../src/domain/schedule.js';
+import { boats } from '../../src/domain/booking.js';
 import { ApiError } from '../errors.js';
-export const slotTimes = Object.fromEntries(
-  slots.map((slot, index) => [slot, ['05:30', '09:00', '17:00', '19:30'][index]]),
-);
+export const slotTimes = Object.fromEntries(tripSchedules.map((trip) => [trip.label, trip.start]));
 export const pierZones = {
   'Assi Ghat': 'Asia/Kolkata',
   'Dashashwamedh Ghat': 'Asia/Kolkata',
@@ -18,7 +17,7 @@ export const historyView = (query) => {
   return view;
 };
 export const boatZone = (boat) => pierZones[boat?.pier] || 'Asia/Kolkata';
-export function journeyEnd(record) {
+export function journeyDeparture(record) {
   const time = slotTimes[record.trip?.slot];
   if (!time || !/^\d{4}-\d{2}-\d{2}$/.test(record.trip?.date || '')) return null;
   const desired = Date.parse(record.trip.date + 'T' + time + ':00Z');
@@ -52,7 +51,11 @@ export function journeyEnd(record) {
     );
     instant += desired - local;
   }
-  return new Date(instant + 3600000);
+  return new Date(instant);
+}
+export function journeyEnd(record) {
+  const start = journeyDeparture(record);
+  return start ? new Date(+start + scheduleFor(record.trip.slot).hours * 3600000) : null;
 }
 export const activeJourney = (record, now = new Date()) =>
   record.status === 'confirmed' && journeyEnd(record)?.getTime() > now.getTime();

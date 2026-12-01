@@ -1,3 +1,5 @@
+import { overlappingSlots } from '../../src/domain/schedule.js';
+import { assertBookableDeparture } from '../domain/booking.js';
 import { policyConsent } from '../domain/policy-consent.js';
 import { AccountRepository, AccessRepository } from '../repositories/queries/accounts.js';
 import { EmailOtp } from './email-otp.js';
@@ -16,7 +18,7 @@ import { Cancellations } from './cancellations.js';
 import { OwnerVerification } from './owner-verification.js';
 import { BoatRegistry } from './fleet.js';
 import { saveBookingPayment } from './payment-records.js';
-import { historyView, journeyEnd, paymentRow } from '../domain/history.js';
+import { historyView, journeyEnd, journeyDeparture, paymentRow } from '../domain/history.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { ApiError, digest } from '../errors.js';
 import { tripInfo, validateBooking, buildBookingRecord } from '../domain/booking.js';
@@ -81,7 +83,7 @@ export class ApplicationService {
     const end = record && journeyEnd(record);
     let valid = Boolean(
       end &&
-        now >= +end - 5400000 &&
+        now >= +journeyDeparture(record) - 1800000 &&
         now <= +end &&
         record &&
         record.status === 'confirmed' &&
@@ -429,27 +431,44 @@ export class ApplicationService {
       .sort();
   }
   async lockTrip(input, session) {
-    return this.persistence.lockTripInventoryFindOneAndUpdate({
+    await this.persistence.lockBoatDay({ input, session });
+    const trip = await this.persistence.lockTripInventoryFindOneAndUpdate({
       input,
       session,
       tripId: tripKey(input),
     });
+    trip.scheduleConflict = await this.scheduleConflict(input, session);
+    return trip;
+  }
+  async scheduleConflict(input, session) {
+    const rows = await this.persistence.overlappingInventory({
+      input,
+      slots: overlappingSlots(input.slot),
+      session,
+    });
+    return rows.some((row) => this.occupied(row).length > 0);
   }
   async availability(input) {
-    const boat = tripInfo(input, [await this.fleet.bookable(input.boatId, input.date)]),
-      trip = await this.persistence.availabilityInventoryFindOne({
-        input,
-        tripId: tripKey(input),
-      }),
-      bookedSeats = this.occupied(trip);
+    const boat = tripInfo(input, [await this.fleet.bookable(input.boatId, input.date)]);
+    const trip = await this.persistence.availabilityInventoryFindOne({
+      input,
+      tripId: tripKey(input),
+    });
+    const scheduleConflict = await this.scheduleConflict(input);
+    const occupied = this.occupied(trip);
+    const bookedSeats = scheduleConflict ? seatLayout(boat).map((seat) => seat.id) : occupied;
+    const departure = journeyDeparture({ boat, trip: input });
     return {
       boatId: boat.id,
       date: input.date,
       slot: input.slot,
       bookedSeats,
-      heldSeats: bookedSeats.filter((seat) => !trip.occupied[seat].bookingId),
-      confirmedSeats: bookedSeats.filter((seat) => Boolean(trip.occupied[seat].bookingId)),
+      heldSeats: occupied.filter((seat) => !trip.occupied[seat].bookingId),
+      confirmedSeats: occupied.filter((seat) => Boolean(trip.occupied[seat].bookingId)),
       remaining: boat.capacity - bookedSeats.length,
+      scheduleConflict,
+      departureAt: departure?.toISOString() || null,
+      hasDeparted: !departure || +departure <= Date.now(),
     };
   }
   async createBooking(input, mode = 'seats', user, receipt = null, session = null) {
@@ -468,8 +487,11 @@ export class ApplicationService {
       return existing.pass;
     }
     if (!receipt?.attemptId) policyConsent(input, this.cancellations.policy, user);
+    assertBookableDeparture(input, boat, Boolean(receipt?.attemptId));
     const trip = await this.lockTrip(input, session),
       booked = this.occupied(trip, receipt?.attemptId, trip.touchedAt.getTime());
+    if (trip.scheduleConflict)
+      throw new ApiError(409, 'This boat has an overlapping journey. Choose another trip.');
     if ((mode === 'private' && booked.length) || prepared.seats.some((id) => booked.includes(id)))
       throw conflict(booked);
     const record = buildBookingRecord(input, mode, user, receipt, [boat]);
@@ -621,8 +643,8 @@ export class ApplicationService {
       const view = bookingView((await this.withPaymentRecords([record], session))[0]);
       return {
         ...view,
-        journeyState: +record.__ends - 3600000 <= +history.now ? 'in_progress' : 'upcoming',
-        departureAt: new Date(+record.__ends - 3600000).toISOString(),
+        journeyState: +journeyDeparture(record) <= +history.now ? 'in_progress' : 'upcoming',
+        departureAt: journeyDeparture(record).toISOString(),
         endsAt: record.__ends.toISOString(),
       };
     });
@@ -651,7 +673,7 @@ export class ApplicationService {
         view.journeyState =
           record.status !== 'confirmed' || !record.__ends || record.__ends <= history.now
             ? 'previous'
-            : record.__ends.getTime() - 3600000 <= history.now.getTime()
+            : +journeyDeparture(record) <= history.now.getTime()
               ? 'in_progress'
               : 'upcoming';
         bookings.push(view);

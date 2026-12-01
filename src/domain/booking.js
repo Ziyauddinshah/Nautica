@@ -1,7 +1,8 @@
 /** @file Trip, boat, seat and price rules shared by this layer. */
+import { dailyTrips } from './schedule.js';
 const piers = ['Assi Ghat', 'Dashashwamedh Ghat', 'Marina Bay', 'Lake Como'];
 const types = ['All vessels', 'Wooden boat', 'Motor yacht', 'Party pontoon', 'Speedboat'];
-const slots = ['Sunrise · 5:30 AM', 'Morning · 9:00 AM', 'Sunset · 5:00 PM', 'Evening · 7:30 PM'];
+const slots = dailyTrips.map((trip) => trip.label);
 const boats = [
   {
     id: 'b1',

@@ -4,7 +4,7 @@ import { PaymentAttemptRepository } from '../repositories/queries/payment-attemp
 import { safeCheckoutPayload } from '../domain/payment-record.js';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../errors.js';
-import { validateBooking } from '../domain/booking.js';
+import { validateBooking, assertBookableDeparture } from '../domain/booking.js';
 import { amounts, seatLayout } from '../../src/domain/booking.js';
 const refundMessage =
   'Payment received but seats could not be confirmed. Contact support for a refund.';
@@ -54,9 +54,12 @@ export class PaymentAttemptService {
         throw new ApiError(409, 'This payment attempt has expired. Start a new booking.');
       }
       const acceptance = policyConsent(payload, repo.cancellations.policy, user);
+      assertBookableDeparture(payload, boat);
       const trip = await repo.lockTrip(payload, session),
         booked = repo.occupied(trip, '', trip.touchedAt.getTime()),
         expires = trip.touchedAt.getTime() + 900000;
+      if (trip.scheduleConflict)
+        throw new ApiError(409, 'This boat has an overlapping journey. Choose another trip.');
       if (
         (mode === 'private' && booked.length) ||
         prepared.seats.some((seat) => booked.includes(seat))

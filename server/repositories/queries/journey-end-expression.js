@@ -1,4 +1,5 @@
 /** @file MongoDB expression for the same journey end instant as the pure domain model. */
+import { tripSchedules } from '../../../src/domain/schedule.js';
 import { pierZones, slotTimes } from '../../domain/history.js';
 export function journeyEndExpression() {
   const zone = {
@@ -30,7 +31,15 @@ export function journeyEndExpression() {
         },
       },
       unit: 'hour',
-      amount: 1,
+      amount: {
+        $switch: {
+          branches: tripSchedules.map((trip) => ({
+            case: { $eq: ['$trip.slot', trip.label] },
+            then: trip.hours,
+          })),
+          default: 1,
+        },
+      },
     },
   };
 }

@@ -1,3 +1,4 @@
+import TripSlotPicker from './TripSlotPicker.jsx';
 import DisplayPreferences from './DisplayPreferences.jsx';
 import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file React booking dialog view; authorization and authoritative state remain on the server. */
@@ -96,7 +97,8 @@ export default function BookingDialog({
         if (!current) return;
         setBooked(result.bookedSeats);
         setHeld(result.heldSeats || []);
-        setAvailabilityState('ready');
+        setAvailabilityState(result.hasDeparted ? 'error' : 'ready');
+        if (result.hasDeparted) setError('This trip has already departed. Choose a later trip.');
         setTrip((previous) => {
           const seats = previous.seats.filter((seat) => !result.bookedSeats.includes(seat));
           return seats.length === previous.seats.length
@@ -310,6 +312,19 @@ export default function BookingDialog({
             </h2>
             <p className="subtitle">{t('A few thoughtful touches for a memorable trip.')}</p>
             <TripSummary boat={boat} trip={trip} />
+            <TripSlotPicker
+              boat={boat}
+              trip={trip}
+              onChange={(slot) => {
+                if (slot === trip.slot) return;
+                setAvailabilityState('loading');
+                setBooked([]);
+                setHeld([]);
+                setError('');
+                setTrip((previous) => ({ ...previous, slot, seats: [] }));
+                requestKey.current = crypto.randomUUID();
+              }}
+            />
             <SeatMap
               boat={boat}
               guests={trip.guests}

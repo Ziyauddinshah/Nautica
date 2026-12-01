@@ -19,8 +19,8 @@ test('24-hour cancellation boundary uses boarding-pier time and preserves a book
       slot: slots[0],
     },
   };
-  assert.equal(cancellationInfo(record, new Date('2026-12-31T00:00:00Z')).canRequest, true);
-  assert.equal(cancellationInfo(record, new Date('2026-12-31T00:00:00.001Z')).canRequest, false);
+  assert.equal(cancellationInfo(record, new Date('2026-12-31T05:30:00Z')).canRequest, true);
+  assert.equal(cancellationInfo(record, new Date('2026-12-31T05:30:00.001Z')).canRequest, false);
   assert.equal(
     cancellationInfo(
       {

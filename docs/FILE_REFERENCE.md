@@ -25,6 +25,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [COMMERCIAL_LAUNCH.md](../COMMERCIAL_LAUNCH.md) | Multi-server commercial launch. |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Working on Nautica. |
 | [CREDENTIAL_SECURITY.md](../CREDENTIAL_SECURITY.md) | Customer credential hardening. |
+| [DAILY_TRIP_SCHEDULE.md](../DAILY_TRIP_SCHEDULE.md) | Daily three-hour boat trips. |
 | [Dockerfile](../Dockerfile) | Production application image build; no production secrets belong in image layers. |
 | [EMAIL_VERIFICATION_CODES.md](../EMAIL_VERIFICATION_CODES.md) | Verify email on the page, then verify the owner's mobile. |
 | [FLEET_REGISTRATION.md](../FLEET_REGISTRATION.md) | Boat registration — India / Varanasi. |
@@ -263,6 +264,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/ResetPassword.jsx](../src/components/ResetPassword.jsx) | React reset password view; authorization and authoritative state remain on the server. |
 | [src/components/ScanStatus.jsx](../src/components/ScanStatus.jsx) | Safety scan state uses text and symbols as well as theme-aware colors. |
 | [src/components/SeatMap.jsx](../src/components/SeatMap.jsx) | React seat map view; authorization and authoritative state remain on the server. |
+| [src/components/TripSlotPicker.jsx](../src/components/TripSlotPicker.jsx) | Live daily-trip choices help guests find seats and consolidate demand without changing fares. |
 | [src/components/TripSummary.jsx](../src/components/TripSummary.jsx) | React trip summary view; authorization and authoritative state remain on the server. |
 | [src/components/UpcomingJourney.jsx](../src/components/UpcomingJourney.jsx) | Nearest owned journey shortcut with pier directions and current boarding-pass access. |
 | [src/domain/boardingPass.js](../src/domain/boardingPass.js) | Public UI constants and presentation rules for boardingPass. |
@@ -270,6 +272,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/domain/fleet.js](../src/domain/fleet.js) | Boat registration fields, document requirements and review checklist. |
 | [src/domain/operations.js](../src/domain/operations.js) | Public UI constants and presentation rules for operations. |
 | [src/domain/refund-policy.js](../src/domain/refund-policy.js) | Public refund rules shared by checkout, policy pages and the server. Bump the version when wording or rules change. |
+| [src/domain/schedule.js](../src/domain/schedule.js) | Three non-overlapping daily trips; retired schedules remain readable for existing bookings. |
 | [src/hooks/useBackgroundRefresh.js](../src/hooks/useBackgroundRefresh.js) | Refreshes visible data periodically and on browser focus/reconnect. |
 | [src/hooks/useCustomerSession.js](../src/hooks/useCustomerSession.js) | Loads the customer session and clears legacy personal-data caches. |
 | [src/i18n/I18nProvider.jsx](../src/i18n/I18nProvider.jsx) | Provides English/Hindi language state and translated UI text. |
@@ -320,6 +323,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/synchronization.test.jsx](../tests/synchronization.test.jsx) | Regression tests for synchronization behavior using isolated fixtures. |
 | [tests/theme.test.jsx](../tests/theme.test.jsx) | Appearance preferences follow system changes, persist explicit choices and tolerate unavailable storage. |
 | [tests/travelExperience.test.jsx](../tests/travelExperience.test.jsx) | Journey shortcuts, cancellation confirmation, listing privacy and keyboard access. |
+| [tests/tripSchedule.test.jsx](../tests/tripSchedule.test.jsx) | Daily trip suggestions use live availability and never force a customer's choice. |
 | [tests/uploads.test.jsx](../tests/uploads.test.jsx) | Bounded file reading, safe upload failures and explicit document readiness. |
 
 <!-- prettier-ignore-end -->

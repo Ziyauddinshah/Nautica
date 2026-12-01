@@ -48,7 +48,7 @@ describe('React booking flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /Seat 04,/ }));
     fireEvent.click(screen.getByRole('button', { name: /Seat 05,/ }));
     expect(
-      within(screen.getByRole('dialog')).getAllByRole('button', { pressed: true }),
+      within(screen.getByRole('dialog')).getAllByRole('button', { pressed: true, name: /^Seat/ }),
     ).toHaveLength(2);
     fireEvent.click(first);
     expect(first.getAttribute('aria-pressed')).toBe('false');

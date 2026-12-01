@@ -333,6 +333,21 @@ export class AccountRepository extends MongoQueryRepository {
       },
     );
   }
+  lockBoatDay({ input, session }) {
+    return this.collection('maintenance').updateOne(
+      { _id: 'boat-day:' + input.boatId + ':' + input.date },
+      { $inc: { version: 1 } },
+      { upsert: true, session },
+    );
+  }
+  overlappingInventory({ input, slots, session }) {
+    return this.collection('inventory')
+      .find(
+        { _id: { $in: slots.map((slot) => [input.boatId, input.date, slot].join('|')) } },
+        { ...(session ? { session } : {}) },
+      )
+      .toArray();
+  }
   lockTripInventoryFindOneAndUpdate({ input, session, tripId }) {
     return this.collection('inventory').findOneAndUpdate(
       {

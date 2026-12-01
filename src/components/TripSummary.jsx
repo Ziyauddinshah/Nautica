@@ -1,3 +1,4 @@
+import { scheduleFor } from '../domain/schedule.js';
 /** @file React trip summary view; authorization and authoritative state remain on the server. */
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { amounts, extras, money, seatText } from '../domain/booking.js';
@@ -11,7 +12,10 @@ export function TripSummary({ boat, trip }) {
         <br />
         {t(trip.date)} · {t(trip.slot)}
         <br />
-        {t(trip.guests)} {t('guests \xB7 Seat reservation \xB7 1 hour')}
+        {t(trip.guests)}{' '}
+        {t('guests · Seat reservation · {{hours}} hours', {
+          hours: scheduleFor(trip.slot)?.hours || 3,
+        })}
         <br />
         {t('Seats:')} {t(seatText(boat, trip.seats))}
       </p>

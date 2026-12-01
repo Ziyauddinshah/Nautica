@@ -1,5 +1,11 @@
 # Nautica — React, Node and shared MongoDB
 
+## Three daily boat trips
+
+Each boat has trips at **11 AM–2 PM, 2 PM–5 PM and 5 PM–8 PM**, with separate
+seat inventory and live suggestions for available departures. See
+[DAILY_TRIP_SCHEDULE.md](DAILY_TRIP_SCHEDULE.md) for operating and rollout details.
+
 ## Admin work queues
 
 The admin dashboard separates new bookings, refund requests, fleet approvals and
@@ -157,7 +163,7 @@ policies, live provider acceptance checks and hosting still need operator setup.
 
 At `/account`, customers can open Upcoming journeys, Previous bookings, all
 Booking history and Payment history. Upcoming includes a trip currently in
-progress until its one-hour journey ends. Classification uses the boarding
+progress until its scheduled journey ends (three hours for current departures). Classification uses the boarding
 pier’s local time zone (India, Singapore or Lake Como/Rome), independent of the
 application host’s time zone. Cancelled bookings appear with previous bookings.
 
