@@ -3228,3 +3228,19 @@ footer nav {
 .owner-application .primary {
   margin-top: 20px;
 }
+
+.listing-editor textarea {
+  width: 100%;
+  min-height: 100px;
+}
+.listing-editor dd {
+  margin: 6px 0 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.listing-review-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}

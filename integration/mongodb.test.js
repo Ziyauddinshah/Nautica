@@ -3967,3 +3967,125 @@ test('owner application HTTP uses the authenticated account and rejects unauthen
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('owners stage safe listing edits and photos during booked trips without changing the live listing until reviewed', async () => {
+  const { a, b } = await fixture(),
+    owner = (await a.registerUser(account())).user,
+    actor = { role: 'owner', id: owner.id },
+    admin = { role: 'admin', id: 'listing-reviewer' };
+  await verifiedFixture(a, owner.id);
+  let boat = await documented(a, actor);
+  boat = await a.fleet.submit(boat.id, actor, { revision: boat.revision, declaration: true });
+  boat = await b.fleet.review(boat.id, admin, { ...fleetReview, revision: boat.revision });
+  const buyer = (await a.registerUser(account())).user;
+  const input = booking(buyer, { boatId: boat.id });
+  const pass = await a.createBooking(input, 'seats', buyer);
+  const before = (await a.fleet.catalog()).boats.find((row) => row.id === boat.id);
+  const sharp = (await import('sharp')).default;
+  const png = await sharp({ create: { width: 30, height: 20, channels: 3, background: '#4488aa' } })
+    .png()
+    .toBuffer();
+  boat = await a.fleet.stageListing(boat.id, actor, {
+    revision: boat.revision,
+    details: {
+      description: 'New customer-facing description of this boat.',
+      fare: 1,
+      capacity: 60,
+      registrationNumber: 'FORGED',
+    },
+    photo: {
+      data: png.toString('base64'),
+      mime: 'image/png',
+      alt: 'Boat resting beside the local pier',
+      consent: true,
+    },
+  });
+  assert.equal(boat.status, 'approved');
+  assert.equal(boat.details.description, before.description);
+  assert.equal(boat.details.fare, before.fare);
+  assert.equal(boat.pendingListing.details.fare, undefined);
+  assert.equal(boat.pendingListing.photoScanStatus, 'quarantined');
+  assert.ok(!JSON.stringify(boat.pendingListing).includes('data'));
+  assert.equal((await b.adminActivity()).fleetApprovals, 1);
+  assert.ok(
+    (await b.fleet.list(admin, { status: 'pending' })).boats.some((row) => row.id === boat.id),
+  );
+  await assert.rejects(a.fleet.privatePhoto(boat.id, actor, true), { status: 404 });
+  await assert.rejects(
+    a.fleet.reviewListing(boat.id, actor, {
+      revision: boat.revision,
+      action: 'approve',
+      notes: 'Attempted self approval.',
+    }),
+    { status: 403 },
+  );
+  await assert.rejects(
+    b.fleet.reviewListing(boat.id, admin, {
+      revision: boat.revision,
+      action: 'approve',
+      notes: 'Review before photo scan.',
+    }),
+    { status: 409 },
+  );
+  assert.deepEqual((await b.availability(input)).bookedSeats, ['01']);
+  assert.equal(
+    (await b.fleet.catalog()).boats.find((row) => row.id === boat.id).description,
+    before.description,
+  );
+  await assert.rejects(a.fleet.scanListing(boat.id, actor, { revision: boat.revision }), {
+    status: 403,
+  });
+  b.fleet.scan = async () => {
+    throw new ApiError(503, 'Scanner unavailable');
+  };
+  await assert.rejects(b.fleet.scanListing(boat.id, admin, { revision: boat.revision }), {
+    status: 503,
+  });
+  const oldRevision = boat.revision;
+  boat = await a.fleet.stageListing(boat.id, actor, { revision: boat.revision, details: {} });
+  await assert.rejects(b.fleet.scanListing(boat.id, admin, { revision: oldRevision }), {
+    status: 409,
+  });
+  b.fleet.scan = async () => 'clean';
+  boat = await b.fleet.scanListing(boat.id, admin, { revision: boat.revision });
+  assert.ok((await a.fleet.privatePhoto(boat.id, actor, true)).length);
+  boat = await b.fleet.reviewListing(boat.id, admin, {
+    revision: boat.revision,
+    action: 'approve',
+    notes: 'Photo and descriptions manually reviewed.',
+  });
+  const published = (await a.fleet.catalog()).boats.find((row) => row.id === boat.id);
+  assert.equal(published.description, 'New customer-facing description of this boat.');
+  assert.equal(published.fare, before.fare);
+  assert.equal(published.capacity, before.capacity);
+  assert.equal(boat.pendingListing, null);
+  assert.ok(published.photoUrl);
+  assert.equal(
+    (await a.c('bookings').findOne({ _id: pass.id })).boat.description,
+    before.description,
+  );
+  assert.deepEqual((await b.availability(input)).bookedSeats, ['01']);
+  assert.equal((await b.adminActivity()).fleetApprovals, 0);
+  const other = (await a.registerUser(account())).user;
+  await assert.rejects(
+    a.fleet.stageListing(
+      boat.id,
+      { role: 'owner', id: other.id },
+      { revision: boat.revision, details: {} },
+    ),
+    { status: 404 },
+  );
+  boat = await a.fleet.stageListing(boat.id, actor, {
+    revision: boat.revision,
+    details: { description: 'This proposed update will be rejected.' },
+  });
+  boat = await b.fleet.reviewListing(boat.id, admin, {
+    revision: boat.revision,
+    action: 'reject',
+    notes: 'Please correct the proposed description.',
+  });
+  assert.equal(boat.status, 'approved');
+  assert.equal(boat.details.description, published.description);
+  assert.equal(boat.listingReview.status, 'rejected');
+  assert.match(boat.listingReview.notes, /correct/);
+});

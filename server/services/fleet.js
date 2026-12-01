@@ -1,3 +1,4 @@
+import { ListingUpdates } from './listing-updates.js';
 import { assistanceReasons, boatDocumentTypes } from '../../src/domain/fleet.js';
 import { FleetRepository } from '../repositories/queries/fleet.js';
 import { listingPhoto } from '../fleet/photo.js';
@@ -35,6 +36,7 @@ export class BoatRegistry {
       repository.repositories?.fleet || new FleetRepository(repository.database || repository);
     this.repo = repository;
     this.scan = scan;
+    this.listings = new ListingUpdates(this);
   }
   async audit(boat, actor, action, session, extra = {}) {
     await this.persistence.auditBoatAuditInsertOne({
@@ -342,11 +344,20 @@ export class BoatRegistry {
       photo,
     );
   }
-  async privatePhoto(id, actor) {
+  async stageListing(id, actor, input) {
+    return this.listings.stage(id, actor, input);
+  }
+  async scanListing(id, actor, input) {
+    return this.listings.scan(id, actor, input);
+  }
+  async reviewListing(id, actor, input) {
+    return this.listings.review(id, actor, input);
+  }
+  async privatePhoto(id, actor, pending = false) {
     const boat = await this.load(id, actor);
-    if (!boat.coverPhoto || boat.coverPhoto.scanStatus !== 'clean')
-      throw new ApiError(404, 'Photo not found.');
-    return Buffer.from(boat.coverPhoto.data, 'base64');
+    const photo = pending ? boat.pendingListing?.photo : boat.coverPhoto;
+    if (!photo || photo.scanStatus !== 'clean') throw new ApiError(404, 'Photo not found.');
+    return Buffer.from(photo.data, 'base64');
   }
   async publicPhoto(id) {
     try {
@@ -398,6 +409,8 @@ export class BoatRegistry {
         this.recordAssistance(boat, actor);
         if (photo) boat.coverPhoto = photo;
         boat.details = details;
+        boat.pendingListing = null;
+        boat.listingReview = null;
         boat.status = 'draft';
         boat.revision++;
         boat.review = null;

@@ -931,7 +931,7 @@ export class AccountRepository extends MongoQueryRepository {
       { session },
     );
     const fleetApprovals = await this.collection('boats').countDocuments(
-      { status: 'pending' },
+      { $or: [{ status: 'pending' }, { status: 'approved', pendingListing: { $type: 'object' } }] },
       { session },
     );
     const receipts = await this.collection('payments').countDocuments(

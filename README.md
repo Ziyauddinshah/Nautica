@@ -1,5 +1,11 @@
 # Nautica — React, Node and shared MongoDB
 
+## Owner listing maintenance
+
+Owners can propose photos and public information updates while their current
+approved listing stays online, and renew documents through the existing review
+flow. See [OWNER_LISTING_UPDATES.md](OWNER_LISTING_UPDATES.md).
+
 ## Customer and boat-owner access
 
 One account can book trips and apply to become a boat owner. Applicants manage

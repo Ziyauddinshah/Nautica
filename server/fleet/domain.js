@@ -273,6 +273,23 @@ export function privateBoat(boat, actor, requiresCleanScan = false) {
     photoScanStatus: boat.coverPhoto?.scanStatus || (boat.coverPhoto ? 'quarantined' : null),
     photoAlt: boat.coverPhoto?.alt || '',
     documents: boat.documents || {},
+    listingReview: boat.listingReview
+      ? {
+          status: boat.listingReview.status,
+          at: boat.listingReview.at,
+          notes: boat.listingReview.notes,
+        }
+      : null,
+    pendingListing: boat.pendingListing
+      ? {
+          id: boat.pendingListing.id,
+          details: boat.pendingListing.details,
+          requestedAt: boat.pendingListing.requestedAt,
+          hasPhoto: Boolean(boat.pendingListing.photo),
+          photoScanStatus: boat.pendingListing.photo?.scanStatus || null,
+          photoAlt: boat.pendingListing.photo?.alt || '',
+        }
+      : null,
     pendingDocuments: Object.fromEntries(
       Object.entries(boat.pendingDocuments || {}).map(([key, value]) => {
         const doc = {

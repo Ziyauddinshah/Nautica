@@ -1,3 +1,4 @@
+import OwnerListingEditor from './OwnerListingEditor.jsx';
 import OwnerBookings from './OwnerBookings.jsx';
 import AmenityPicker from './AmenityPicker.jsx';
 import QuickBoatForm from './QuickBoatForm.jsx';
@@ -185,10 +186,14 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
   async function mutate(action, body) {
     const path = base + '/' + boat.id + (action ? '/' + action : ''),
       payload = { ...body, revision: boat.revision };
-    const result = ['documents', 'photos', 'scan'].includes(action)
+    const result = ['documents', 'photos', 'scan', 'listing', 'listing-scan'].includes(action)
       ? await uploadRequest(path, payload)
       : await request(path, { method: 'POST', body: payload });
     setBoat(result.boat);
+    if (action === 'listing-review')
+      setReviewNotice(
+        body.action === 'approve' ? 'Listing changes approved' : 'Listing changes rejected',
+      );
     if (action === 'review' && body.action === 'approve')
       setReviewNotice('Boat approved. Confirmation emails queued for the owner and admin.');
     setDetails(result.boat.details);
@@ -382,6 +387,16 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                         {t('Status')}: <strong>{t(boat.status)}</strong> · {t('Revision')}:{' '}
                         {boat.revision}
                       </p>
+                    )}
+                    {boat?.status === 'approved' && (!admin || boat.pendingListing) && (
+                      <OwnerListingEditor
+                        key={boat.id + ':' + boat.revision}
+                        boat={boat}
+                        admin={admin}
+                        busy={busy}
+                        base={base}
+                        onAction={(action, input) => run(() => mutate(action, input))}
+                      />
                     )}
                     {boat?.hasPhoto && (
                       <figure>

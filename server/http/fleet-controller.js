@@ -41,12 +41,16 @@ export async function fleetRequest({
     }
   }
   const match = path.match(
-    /^\/(BT-[A-F0-9]{16})(?:\/(documents|submit|withdraw|review|owner|renewals|photos|scan|assistance|document-metadata)(?:\/([a-f0-9-]{36}))?)?$/,
+    /^\/(BT-[A-F0-9]{16})(?:\/(documents|submit|withdraw|review|owner|renewals|photos|scan|assistance|document-metadata|listing|listing-scan|listing-review)(?:\/([a-f0-9-]{36}))?)?$/,
   );
   if (!match) return false;
   const [, id, action, documentId] = match;
   if (req.method === 'GET' && action === 'photos' && !documentId) {
-    const bytes = await services.fleet.privatePhoto(id, actor);
+    const bytes = await services.fleet.privatePhoto(
+      id,
+      actor,
+      url.searchParams.get('pending') === '1',
+    );
     res.writeHead(200, {
       'Content-Type': 'image/jpeg',
       'Content-Length': bytes.length,
@@ -78,11 +82,16 @@ export async function fleetRequest({
   }
   if (req.method !== 'POST' || documentId) return false;
   await throttle(req, 'fleet-write', actor.id);
-  const input = await body(['documents', 'photos'].includes(action) ? 8 * 1024 * 1024 : 16384);
+  const input = await body(
+    ['documents', 'photos', 'listing'].includes(action) ? 8 * 1024 * 1024 : 16384,
+  );
   if (!input || typeof input !== 'object' || Array.isArray(input))
     throw new ApiError(400, 'Invalid boat request.');
   const method =
     {
+      listing: 'stageListing',
+      'listing-scan': 'scanListing',
+      'listing-review': 'reviewListing',
       'document-metadata': 'completeDocumentMetadata',
       assistance: 'requestAssistance',
       scan: 'scanFile',

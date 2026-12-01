@@ -2,6 +2,13 @@ import { randomUUID } from 'node:crypto';
 /** @file fleet persistence operations; only this tier constructs and executes MongoDB queries. */
 import { MongoQueryRepository } from './base.js';
 export class FleetRepository extends MongoQueryRepository {
+  saveListing({ id, changes, session }) {
+    return this.collection('boats').updateOne(
+      { _id: id },
+      { $set: changes, $inc: { bookingFence: 1 } },
+      { session },
+    );
+  }
   saveDocumentMetadata({ id, boat, session }) {
     return this.collection('boats').updateOne(
       { _id: id },
@@ -155,7 +162,11 @@ export class FleetRepository extends MongoQueryRepository {
       filter['assistance.status'] = 'requested';
       filter.status = { $in: ['draft', 'rejected', 'pending'] };
     }
-    if (pending) filter.status = 'pending';
+    if (pending)
+      filter.$or = [
+        { status: 'pending' },
+        { status: 'approved', pendingListing: { $type: 'object' } },
+      ];
     return this.collection('boats')
       .find(filter, {
         session,
@@ -179,7 +190,11 @@ export class FleetRepository extends MongoQueryRepository {
       filter['assistance.status'] = 'requested';
       filter.status = { $in: ['draft', 'rejected', 'pending'] };
     }
-    if (pending) filter.status = 'pending';
+    if (pending)
+      filter.$or = [
+        { status: 'pending' },
+        { status: 'approved', pendingListing: { $type: 'object' } },
+      ];
     return this.collection('boats').countDocuments(filter, {
       session,
     });
@@ -273,6 +288,8 @@ export class FleetRepository extends MongoQueryRepository {
           details,
           registrationKey: boat.registrationKey,
           registrationStage: boat.registrationStage || 'complete',
+          pendingListing: null,
+          listingReview: null,
           assistedBy: boat.assistedBy || [],
           ...(photo
             ? {

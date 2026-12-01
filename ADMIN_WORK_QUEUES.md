@@ -9,7 +9,8 @@ separate the work, with counts from the shared MongoDB database:
   captured payments without bookings that need refund approval. The booking
   table is restricted to requested cancellations. Refund administration and
   payment-attention actions appear only in this section.
-- **Fleet approval requests:** submitted boats with `pending` status. Open
+- **Fleet approval requests:** submitted boats with `pending` status and approved boats with pending public
+  listing edits. Open
   **Review boat** to go directly to its existing document/approval screen.
   Drafts, rejected boats and assistance requests remain in the full fleet portal.
 - **Payments received:** durable INR receipt records for real payments, including

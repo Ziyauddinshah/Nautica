@@ -1,5 +1,33 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Listing changes approved': 'लिस्टिंग बदलाव स्वीकृत हुए',
+  'Listing changes rejected': 'लिस्टिंग बदलाव अस्वीकार हुए',
+  'Update customer-facing listing': 'ग्राहकों को दिखने वाली जानकारी बदलें',
+  'Update your photo, description, amenities and boarding information without taking the current listing offline. Changes become public after admin review.':
+    'मौजूदा लिस्टिंग बंद किए बिना फोटो, विवरण, सुविधाएँ और बोर्डिंग जानकारी बदलें। एडमिन समीक्षा के बाद बदलाव सार्वजनिक होंगे।',
+  'Listing changes awaiting review': 'लिस्टिंग बदलाव समीक्षा की प्रतीक्षा में हैं',
+  'Send listing changes for review': 'लिस्टिंग बदलाव समीक्षा के लिए भेजें',
+  'Proposed photo': 'प्रस्तावित फोटो',
+  'Proposed public details': 'प्रस्तावित सार्वजनिक विवरण',
+  'Scan proposed photo': 'प्रस्तावित फोटो स्कैन करें',
+  'Publish listing changes': 'लिस्टिंग बदलाव प्रकाशित करें',
+  'Reject listing changes': 'लिस्टिंग बदलाव अस्वीकार करें',
+  'Use the document renewal section below to replace certificates. Pricing, capacity and registration identity require the full registration review.':
+    'प्रमाणपत्र बदलने के लिए नीचे दस्तावेज़ नवीनीकरण अनुभाग उपयोग करें। किराया, क्षमता और पंजीकरण पहचान के लिए पूर्ण पंजीकरण समीक्षा आवश्यक है।',
+  'Boats and listing changes awaiting review':
+    'नावें और लिस्टिंग बदलाव समीक्षा की प्रतीक्षा में हैं',
+  'Only the boat owner may propose listing updates.':
+    'केवल नाव मालिक लिस्टिंग बदलाव प्रस्तावित कर सकते हैं।',
+  'Use the registration draft to edit an unapproved boat.':
+    'अस्वीकृत या ड्राफ्ट नाव बदलने के लिए पंजीकरण ड्राफ्ट उपयोग करें।',
+  'Pending listing photo not found.': 'प्रस्तावित लिस्टिंग फोटो नहीं मिली।',
+  'The listing request changed. Reload before reviewing.':
+    'लिस्टिंग अनुरोध बदल गया है। समीक्षा से पहले फिर लोड करें।',
+  'No approved listing update is awaiting review.':
+    'किसी स्वीकृत नाव की लिस्टिंग समीक्षा लंबित नहीं है।',
+  'Run a clean safety scan before publishing this photo.':
+    'यह फोटो प्रकाशित करने से पहले सुरक्षित स्कैन पूरा करें।',
+
   'Become a boat owner': 'नाव मालिक बनने के लिए आवेदन करें',
   'Owner dashboard': 'नाव मालिक डैशबोर्ड',
   'My owner application': 'मेरा नाव मालिक आवेदन',

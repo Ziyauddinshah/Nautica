@@ -12,7 +12,13 @@ const queues = [
     'refundRequests',
     '↩',
   ],
-  ['fleet', 'Fleet approval requests', 'Submitted boats awaiting approval', 'fleetApprovals', '⚓'],
+  [
+    'fleet',
+    'Fleet approval requests',
+    'Boats and listing changes awaiting review',
+    'fleetApprovals',
+    '⚓',
+  ],
   ['payments', 'Payments received', 'Real receipts; demo payments excluded', 'receipts', '₹'],
 ];
 export default function AdminActivity({ view, onView, refresh, onExpired }) {
@@ -116,7 +122,7 @@ export default function AdminActivity({ view, onView, refresh, onExpired }) {
           <p>
             {t(
               view === 'fleet'
-                ? 'Submitted boats awaiting approval'
+                ? 'Boats and listing changes awaiting review'
                 : 'Amounts are gross receipts in INR, not net revenue. Refund status is shown separately; demo payments are excluded.',
             )}
           </p>
