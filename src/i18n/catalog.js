@@ -1,5 +1,24 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Save complete registration details before submitting for review.':
+    'समीक्षा के लिए जमा करने से पहले पंजीकरण का पूरा विवरण सहेजें।',
+  'Save complete registration details': 'पंजीकरण का पूरा विवरण सहेजें',
+  'Registration review workflow': 'पंजीकरण समीक्षा प्रक्रिया',
+  'Draft: submission is required before approval':
+    'ड्राफ्ट: स्वीकृति से पहले समीक्षा के लिए जमा करना आवश्यक है',
+  'Complete and save the full boat registration details.':
+    'नाव के पंजीकरण का पूरा विवरण भरें और सहेजें।',
+  'Upload required documents and complete their review details.':
+    'आवश्यक दस्तावेज़ अपलोड करें और उनका समीक्षा विवरण पूरा करें।',
+  'Accept the authorization declaration and submit for admin review.':
+    'अधिकृत होने की घोषणा स्वीकार करें और एडमिन समीक्षा के लिए जमा करें।',
+  'A different administrator verifies and approves the pending submission.':
+    'दूसरा एडमिन लंबित आवेदन का सत्यापन कर स्वीकृति देता है।',
+  'Go to registration details': 'पंजीकरण विवरण पर जाएँ',
+  'Go to submission checklist': 'जमा करने की जाँच सूची पर जाएँ',
+  'An assistance request does not submit the boat. Any admin who edits or submits it cannot approve it.':
+    'सहायता अनुरोध से नाव समीक्षा के लिए जमा नहीं होती। विवरण बदलने या जमा करने वाला एडमिन इसे स्वीकृति नहीं दे सकता।',
+
   'Submit boat photo for review': 'समीक्षा के लिए नाव की फोटो जमा करें',
   'Owners may submit boat photos and replacements for expired documents only. Photos become public only after admin verification and approval.':
     'मालिक केवल नाव की फोटो और समाप्त दस्तावेज़ों के बदले नए दस्तावेज़ जमा कर सकते हैं। एडमिन सत्यापन और स्वीकृति के बाद ही फोटो सार्वजनिक होगी।',

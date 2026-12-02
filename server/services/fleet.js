@@ -728,6 +728,8 @@ export class BoatRegistry {
         throw new ApiError(403, 'Only the submitting owner or admin may submit.');
       if (!['draft', 'rejected'].includes(boat.status))
         throw new ApiError(409, 'Boat is not ready for submission.');
+      if (boat.registrationStage === 'basic')
+        throw new ApiError(409, 'Save complete registration details before submitting for review.');
       await this.repo.verification.require(boat.ownerId, session);
       boatDetails(boat.details);
       this.recordAssistance(boat, actor);

@@ -408,6 +408,43 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                         {boat.revision}
                       </p>
                     )}
+                    {admin && boat && ['draft', 'rejected'].includes(boat.status) && (
+                      <section
+                        className="aftercare-panel"
+                        aria-label={t('Registration review workflow')}
+                      >
+                        <h3>{t('Draft: submission is required before approval')}</h3>
+                        <ol>
+                          <li>{t('Complete and save the full boat registration details.')}</li>
+                          <li>
+                            {t('Upload required documents and complete their review details.')}
+                          </li>
+                          <li>
+                            {t('Accept the authorization declaration and submit for admin review.')}
+                          </li>
+                          <li>
+                            {t(
+                              'A different administrator verifies and approves the pending submission.',
+                            )}
+                          </li>
+                        </ol>
+                        {canEdit && (
+                          <>
+                            <a className="outline" href="#registration-details">
+                              {t('Go to registration details')}
+                            </a>{' '}
+                            <a className="outline" href="#submit-review">
+                              {t('Go to submission checklist')}
+                            </a>
+                          </>
+                        )}
+                        <p>
+                          {t(
+                            'An assistance request does not submit the boat. Any admin who edits or submits it cannot approve it.',
+                          )}
+                        </p>
+                      </section>
+                    )}
                     {ownerMaintenance(boat) && (!admin || boat.pendingListing) && (
                       <OwnerListingEditor
                         key={boat.id + ':' + boat.revision}
@@ -487,6 +524,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                     )}
                     {(creating || editable) && !quickActive && (
                       <form
+                        id="registration-details"
                         className="fleet-details"
                         onSubmit={(e) => {
                           e.preventDefault();
@@ -764,7 +802,13 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                             (!admin && !ownerVerified && boat?.registrationStage !== 'basic')
                           }
                         >
-                          {t(creating ? 'Create draft' : 'Save details as draft')}
+                          {t(
+                            creating
+                              ? 'Create draft'
+                              : admin && boat?.registrationStage === 'basic'
+                                ? 'Save complete registration details'
+                                : 'Save details as draft',
+                          )}
                         </button>
                       </form>
                     )}
@@ -1176,50 +1220,57 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                             </form>
                           )}
                         </details>
-                        {canEdit &&
-                          boat.registrationStage !== 'basic' &&
-                          ['draft', 'rejected'].includes(boat.status) && (
-                            <form
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                run(() =>
-                                  mutate('submit', {
-                                    declaration,
-                                  }),
-                                );
-                              }}
-                            >
-                              <section aria-label={t('Submission checklist')}>
-                                <h4>{t('Before submitting for review')}</h4>
-                                <p>
+                        {canEdit && ['draft', 'rejected'].includes(boat.status) && (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              run(() =>
+                                mutate('submit', {
+                                  declaration,
+                                }),
+                              );
+                            }}
+                          >
+                            <section id="submit-review" aria-label={t('Submission checklist')}>
+                              {boat.registrationStage === 'basic' && (
+                                <p className="demo-note">
                                   {t(
-                                    'The boat photo is optional. All required documents must be saved and valid.',
+                                    'Save complete registration details before submitting for review.',
                                   )}
                                 </p>
-                                {documentIssues.length > 0 ? (
-                                  <ul>
-                                    {documentIssues.map((issue) => (
-                                      <li key={issue.id}>
-                                        {t(
-                                          issue.reason === 'missing'
-                                            ? 'Missing: {{document}}'
-                                            : issue.reason === 'metadata'
-                                              ? 'Admin must complete document details: {{document}}'
-                                              : issue.reason === 'scan'
-                                                ? 'Safety scan required: {{document}}'
-                                                : 'Check expiry: {{document}}',
-                                          { document: t(issue.label) },
-                                        )}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                ) : (
-                                  <p>{t('Required documents are ready.')}</p>
+                              )}
+                              <h4>{t('Before submitting for review')}</h4>
+                              <p>
+                                {t(
+                                  'The boat photo is optional. All required documents must be saved and valid.',
                                 )}
-                                <p role="status">
-                                  {t(
-                                    busy
-                                      ? 'Wait for the current action to finish.'
+                              </p>
+                              {documentIssues.length > 0 ? (
+                                <ul>
+                                  {documentIssues.map((issue) => (
+                                    <li key={issue.id}>
+                                      {t(
+                                        issue.reason === 'missing'
+                                          ? 'Missing: {{document}}'
+                                          : issue.reason === 'metadata'
+                                            ? 'Admin must complete document details: {{document}}'
+                                            : issue.reason === 'scan'
+                                              ? 'Safety scan required: {{document}}'
+                                              : 'Check expiry: {{document}}',
+                                        { document: t(issue.label) },
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p>{t('Required documents are ready.')}</p>
+                              )}
+                              <p role="status">
+                                {t(
+                                  busy
+                                    ? 'Wait for the current action to finish.'
+                                    : boat.registrationStage === 'basic'
+                                      ? 'Save complete registration details before submitting for review.'
                                       : !admin && !ownerVerified
                                         ? 'Verify your email and mobile before submitting.'
                                         : !declaration
@@ -1227,33 +1278,34 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                                           : documentIssues.length
                                             ? 'Complete the document checklist above.'
                                             : 'Ready to submit for admin review.',
-                                  )}
-                                </p>
-                              </section>
-                              <label className="fleet-check">
-                                <input
-                                  type="checkbox"
-                                  required
-                                  checked={declaration}
-                                  onChange={(e) => setDeclaration(e.target.checked)}
-                                />
-                                {t(
-                                  'I am authorized to operate this boat. Details and documents are authentic, current and match the actual boat.',
                                 )}
-                              </label>
-                              <button
-                                className="primary"
-                                disabled={
-                                  busy ||
-                                  !declaration ||
-                                  (!admin && !ownerVerified) ||
-                                  documentIssues.length > 0
-                                }
-                              >
-                                {t('Submit for admin review')}
-                              </button>
-                            </form>
-                          )}
+                              </p>
+                            </section>
+                            <label className="fleet-check">
+                              <input
+                                type="checkbox"
+                                required
+                                checked={declaration}
+                                onChange={(e) => setDeclaration(e.target.checked)}
+                              />
+                              {t(
+                                'I am authorized to operate this boat. Details and documents are authentic, current and match the actual boat.',
+                              )}
+                            </label>
+                            <button
+                              className="primary"
+                              disabled={
+                                busy ||
+                                boat.registrationStage === 'basic' ||
+                                !declaration ||
+                                (!admin && !ownerVerified) ||
+                                documentIssues.length > 0
+                              }
+                            >
+                              {t('Submit for admin review')}
+                            </button>
+                          </form>
+                        )}
                         {boat.status === 'pending' && (
                           <button disabled={busy} onClick={() => run(() => mutate('withdraw', {}))}>
                             {t('Withdraw submission')}

@@ -121,3 +121,26 @@ Regression tests cover private quick drafts, cross-server persistence, assistanc
 permissions, verified activation, independent review, legal identity conflicts,
 legacy completion, stale notices and preset/custom amenities. Tests do not send
 live email or arrange real inspections.
+
+## Assisted draft: missing submit or approve actions
+
+An assistance request is not a review submission. A quick registration stays
+`registrationStage: basic` until its full details are explicitly saved.
+
+The admin fleet screen now shows the review workflow and jump links on drafts.
+**Submit for admin review** stays visible for an authorized submitter even on a
+basic draft, with its blocking reason beside the checklist. To proceed:
+
+1. As the assisting admin, open the boat and complete the full registration form.
+   Select **Save complete registration details**. This advances the stage to
+   `complete`; uploading documents or a photo alone does not do that.
+2. Complete document metadata and validity checks, accept the authorization
+   declaration, then select **Submit for admin review**. The boat becomes Pending.
+3. Sign in as an independent admin, refresh/select the Pending boat, complete the
+   authority-verification checklist and notes, then select **Approve vessel**.
+
+Approval controls are unavailable on a Draft. Any admin who edited or submitted
+this boat is excluded from approving it. The independent reviewer should avoid
+editing the draft if they intend to approve it. Backend checks enforce the same
+sequence and do not accept a still-basic registration for submission. Contact
+proof, current documents, required clean scans and manual verification still apply.

@@ -336,3 +336,80 @@ test('admin scan releases a quarantined file using the current revision before a
   });
   expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(false);
 });
+
+test('assisting admin sees a visible submit action, completes a basic draft and hands pending review to another admin', async () => {
+  let username = 'assisting-admin';
+  let current = {
+    ...draft,
+    registrationStage: 'basic',
+    createdBy: 'owner:owner',
+    assistance: { status: 'requested' },
+    documents: Object.fromEntries(
+      boatDocumentTypes.map((type) => [
+        type.id,
+        {
+          id: type.id,
+          category: type.id,
+          scanStatus: 'clean',
+          expiresOn: type.expiring ? '2099-12-31' : null,
+        },
+      ]),
+    ),
+  };
+  let submitted, approved;
+  vi.mocked(fetch).mockImplementation(async (path, options = {}) => {
+    if (path === '/api/admin/session') return json({ username });
+    if (options.method === 'POST') {
+      const payload = JSON.parse(options.body);
+      if (path.endsWith('/submit')) {
+        submitted = payload;
+        current = { ...current, status: 'pending', revision: current.revision + 1 };
+      } else if (path.endsWith('/review')) {
+        approved = payload;
+        current = { ...current, status: 'approved', revision: current.revision + 1 };
+      } else
+        current = {
+          ...current,
+          details: payload.details,
+          registrationStage: 'complete',
+          assistedBy: ['assisting-admin'],
+          revision: current.revision + 1,
+        };
+      return json({ boat: current });
+    }
+    return path.includes('BT-') ? json({ boat: current }) : json({ boats: [current], total: 1 });
+  });
+  const first = render(<FleetPortal admin />);
+  fireEvent.click(await screen.findByRole('button', { name: /Ganges Dawn.*draft/ }));
+  const submit = await screen.findByRole('button', { name: 'Submit for admin review' });
+  expect(submit.disabled).toBe(true);
+  expect(screen.getByRole('region', { name: 'Registration review workflow' })).toBeTruthy();
+  fireEvent.submit(
+    screen.getByRole('button', { name: 'Save complete registration details' }).closest('form'),
+  );
+  await screen.findByRole('button', { name: 'Save details as draft' });
+  fireEvent.click(
+    screen.getByLabelText(
+      'I am authorized to operate this boat. Details and documents are authentic, current and match the actual boat.',
+    ),
+  );
+  expect(screen.getByRole('button', { name: 'Submit for admin review' }).disabled).toBe(false);
+  fireEvent.submit(screen.getByRole('button', { name: 'Submit for admin review' }).closest('form'));
+  await screen.findByText('A different administrator must review this submission.');
+  expect(submitted.declaration).toBe(true);
+  expect(screen.queryByRole('button', { name: 'Approve vessel' })).toBeNull();
+  first.unmount();
+  username = 'independent-admin';
+  render(<FleetPortal admin />);
+  fireEvent.click(await screen.findByRole('button', { name: /Ganges Dawn.*pending/ }));
+  await screen.findByRole('heading', { name: 'Authority verification' });
+  for (const [, label] of fleetChecks) fireEvent.click(screen.getByLabelText(label));
+  fireEvent.change(screen.getByLabelText('Review notes / verified authority references'), {
+    target: { value: 'Boat, documents and authority independently verified.' },
+  });
+  const approve = screen.getByRole('button', { name: 'Approve vessel' });
+  expect(approve.disabled).toBe(false);
+  fireEvent.submit(approve.closest('form'));
+  await waitFor(() => expect(approved?.action).toBe('approve'));
+  expect(fleetChecks.every(([key]) => approved.checks[key] === true)).toBe(true);
+});

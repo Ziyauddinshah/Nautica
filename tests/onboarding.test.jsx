@@ -79,7 +79,10 @@ test('an owner can save basic registration without documents or contact proof an
   fireEvent.submit(assistance.closest('form'));
   await screen.findByText('Verification pending — our team will help you activate your boat.');
   expect(help.revision).toBe(1);
-  expect(screen.queryByRole('button', { name: 'Submit for admin review' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Submit for admin review' }).disabled).toBe(true);
+  expect(
+    screen.getAllByText('Save complete registration details before submitting for review.').length,
+  ).toBeGreaterThan(0);
 });
 
 test('admin completes certificate metadata only after scanning, using the selected document identity', async () => {
