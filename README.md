@@ -2,9 +2,9 @@
 
 ## Owner listing maintenance
 
-Owners can propose photos and public information updates while their current
-approved listing stays online, and renew documents through the existing review
-flow. See [OWNER_LISTING_UPDATES.md](OWNER_LISTING_UPDATES.md).
+Owners can submit boat photos and replace expired certificates. The admin must
+verify and approve submissions before they become active. Other boat information
+is read-only for owners after registration review. See [OWNER_LISTING_UPDATES.md](OWNER_LISTING_UPDATES.md).
 
 ## Customer and boat-owner access
 

@@ -1,3 +1,4 @@
+import { ownerMaintenance, expiredDocumentCategories } from '../../src/domain/owner-maintenance.js';
 import { ListingUpdates } from './listing-updates.js';
 import { assistanceReasons, boatDocumentTypes } from '../../src/domain/fleet.js';
 import { FleetRepository } from '../repositories/queries/fleet.js';
@@ -332,6 +333,8 @@ export class BoatRegistry {
     this.checkRevision(initial, input.revision);
     if (!this.canSubmit(initial, actor))
       throw new ApiError(403, 'Only the submitting owner or admin may upload listing photos.');
+    if (actor.role === 'owner' && ownerMaintenance(initial))
+      return this.stageListing(id, actor, { revision: input.revision, photo: input });
     const photo = await listingPhoto(input);
     return this.update(
       id,
@@ -378,6 +381,11 @@ export class BoatRegistry {
       return await this.repo.transaction(async (session) => {
         const boat = await this.load(id, actor, session);
         this.checkRevision(boat, input.revision);
+        if (actor.role === 'owner' && ownerMaintenance(boat))
+          throw new ApiError(
+            403,
+            'Owners may upload photos and expired documents only. Contact an admin for other changes.',
+          );
         if (!this.canSubmit(boat, actor))
           throw new ApiError(403, 'Only the submitting owner or admin may edit boat details.');
         if (!['draft', 'rejected', 'approved', 'suspended'].includes(boat.status))
@@ -438,7 +446,7 @@ export class BoatRegistry {
     this.checkRevision(initial, input.revision);
     if (!this.canSubmit(initial, actor))
       throw new ApiError(403, 'Only the submitting owner or admin may upload documents.');
-    if (initial.status === 'approved' && input.declaration !== true)
+    if (ownerMaintenance(initial) && input.declaration !== true)
       throw new ApiError(400, 'Accept the authenticity declaration for document renewal.');
     const metadataPending = input.metadataPending === true;
     if (
@@ -483,7 +491,17 @@ export class BoatRegistry {
       if (boat.registrationStage !== 'basic' && boat.assistance?.status !== 'requested')
         await this.repo.verification.require(boat.ownerId, session);
       this.recordAssistance(boat, actor);
-      const renewal = boat.status === 'approved';
+      if (actor.role === 'owner' && ownerMaintenance(boat)) {
+        if (
+          !expiredDocumentCategories(boat, indiaDate()).some(
+            (type) => type.id === metadata.category,
+          )
+        )
+          throw new ApiError(403, 'Owners may replace expired documents only.');
+        if (!metadata.expiresOn || metadata.expiresOn < indiaDate())
+          throw new ApiError(400, 'The replacement document must be currently valid.');
+      }
+      const renewal = ownerMaintenance(boat);
       if (!renewal) await this.mutable(boat, session);
       const stored = await this.persistence.uploadBoatDocumentsAggregate({
         id,
@@ -593,8 +611,8 @@ export class BoatRegistry {
       if (!Object.keys(pending).length)
         throw new ApiError(409, 'No document renewals are awaiting review.');
       if (input.action === 'approve') {
-        if (boat.status !== 'approved')
-          throw new ApiError(409, 'Only approved boats can publish document renewals.');
+        if (!ownerMaintenance(boat))
+          throw new ApiError(409, 'Only reviewed boats can approve document replacements.');
         if (Object.values(pending).some((doc) => doc.uploadedBy === actorKey(actor)))
           throw new ApiError(403, 'A different administrator must review this submission.');
         await this.repo.verification.require(boat.ownerId, session);

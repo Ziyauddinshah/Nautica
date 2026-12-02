@@ -32,7 +32,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [JOURNEY_LISTING_ACCESSIBILITY.md](../JOURNEY_LISTING_ACCESSIBILITY.md) | Journey shortcuts, cancellation preview and accessible boat listings. |
 | [LOCAL_SETUP.md](../LOCAL_SETUP.md) | Local testing. |
 | [OWNER_ACCESS.md](../OWNER_ACCESS.md) | Customer and boat-owner access. |
-| [OWNER_LISTING_UPDATES.md](../OWNER_LISTING_UPDATES.md) | Maintaining an owner's boat listing. |
+| [OWNER_LISTING_UPDATES.md](../OWNER_LISTING_UPDATES.md) | Owner maintenance: photos and expired certificates only. |
 | [OWNER_VERIFICATION.md](../OWNER_VERIFICATION.md) | Boat-owner email, mobile and optional identity verification. |
 | [README.md](../README.md) | Nautica — React, Node and shared MongoDB. |
 | [REFUND_POLICY.md](../REFUND_POLICY.md) | Cancellation policy and booking acceptance. |
@@ -178,6 +178,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/repositories/queries/cancellations.js](../server/repositories/queries/cancellations.js) | cancellations persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/email-otp.js](../server/repositories/queries/email-otp.js) | emailOtp persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/email-proof.js](../server/repositories/queries/email-proof.js) | emailProof persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/fleet-review-filter.js](../server/repositories/queries/fleet-review-filter.js) | Private admin queue includes initial approvals and staged maintenance submissions. |
 | [server/repositories/queries/fleet.js](../server/repositories/queries/fleet.js) | fleet persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/journey-end-expression.js](../server/repositories/queries/journey-end-expression.js) | MongoDB expression for the same journey end instant as the pure domain model. |
 | [server/repositories/queries/notices.js](../server/repositories/queries/notices.js) | notices persistence operations; only this tier constructs and executes MongoDB queries. |
@@ -278,8 +279,8 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/domain/boardingPass.js](../src/domain/boardingPass.js) | Public UI constants and presentation rules for boardingPass. |
 | [src/domain/booking.js](../src/domain/booking.js) | Trip, boat, seat and price rules shared by this layer. |
 | [src/domain/fleet.js](../src/domain/fleet.js) | Boat registration fields, document requirements and review checklist. |
-| [src/domain/listing-fields.js](../src/domain/listing-fields.js) | Owner-editable public presentation fields; legal identity, fares and capacity are excluded. |
 | [src/domain/operations.js](../src/domain/operations.js) | Public UI constants and presentation rules for operations. |
+| [src/domain/owner-maintenance.js](../src/domain/owner-maintenance.js) | Maintenance of reviewed boats is limited to photos and already-expired certificates. |
 | [src/domain/refund-policy.js](../src/domain/refund-policy.js) | Public refund rules shared by checkout, policy pages and the server. Bump the version when wording or rules change. |
 | [src/domain/schedule.js](../src/domain/schedule.js) | Three non-overlapping daily trips; retired schedules remain readable for existing bookings. |
 | [src/hooks/useBackgroundRefresh.js](../src/hooks/useBackgroundRefresh.js) | Refreshes visible data periodically and on browser focus/reconnect. |

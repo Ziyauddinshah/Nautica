@@ -1,3 +1,4 @@
+import { fleetReviewFilter } from './fleet-review-filter.js';
 import { journeyEndExpression } from './journey-end-expression.js';
 import { digest } from '../../errors.js';
 /** @file accounts persistence operations; only this tier constructs and executes MongoDB queries. */
@@ -930,10 +931,9 @@ export class AccountRepository extends MongoQueryRepository {
       { 'cancellation.status': 'requested' },
       { session },
     );
-    const fleetApprovals = await this.collection('boats').countDocuments(
-      { $or: [{ status: 'pending' }, { status: 'approved', pendingListing: { $type: 'object' } }] },
-      { session },
-    );
+    const fleetApprovals = await this.collection('boats').countDocuments(fleetReviewFilter(), {
+      session,
+    });
     const receipts = await this.collection('payments').countDocuments(
       this.receivedPaymentFilter(),
       { session },

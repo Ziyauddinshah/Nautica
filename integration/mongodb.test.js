@@ -918,7 +918,7 @@ test('boat registry enforces ownership, complete documentation, independent admi
   assert.equal(pass.boat.name, boat.details.name);
   await assert.rejects(
     a.fleet.update(boat.id, actor, { revision: boat.revision, details: boat.details }),
-    { status: 409 },
+    { status: 403 },
   );
   boat = await a.fleet.review(boat.id, reviewer, {
     action: 'suspend',
@@ -982,7 +982,7 @@ test('a captured payment after fleet suspension enters refund attention instead 
     order = await payments.order(input, user);
   await assert.rejects(
     b.fleet.update(boat.id, actor, { revision: boat.revision, details: boat.details }),
-    { status: 409 },
+    { status: 403 },
   );
   await b.fleet.review(boat.id, reviewer, {
     action: 'suspend',
@@ -1051,7 +1051,7 @@ test('fleet HTTP routes protect documents, roles and same-origin writes', async 
     await new Promise((resolve) => server.close(resolve));
   }
 });
-test('a concurrent owner edit and booking cannot both commit against the same approval', async () => {
+test('owner general edits are forbidden while a concurrent booking can proceed', async () => {
   const { a, b } = await fixture(),
     user = (await a.registerUser(account())).user,
     actor = { role: 'owner', id: user.id },
@@ -1067,10 +1067,11 @@ test('a concurrent owner edit and booking cannot both commit against the same ap
     }),
   ]);
   assert.equal(outcomes.filter((result) => result.status === 'fulfilled').length, 1);
-  assert.equal(outcomes.find((result) => result.status === 'rejected').reason.status, 409);
+  assert.equal(outcomes.find((result) => result.status === 'rejected').reason.status, 403);
   const saved = await b.fleet.detail(boat.id, actor),
     booked = await a.c('bookings').countDocuments({ 'boat.id': boat.id });
-  assert.equal(saved.status, booked ? 'approved' : 'draft');
+  assert.equal(saved.status, 'approved');
+  assert.equal(booked, 1);
 });
 
 async function verifiedFixture(repo, id) {
@@ -1439,12 +1440,15 @@ test('cancellation requests keep seats until approval, enforce ownership/cutoff 
     { status: 400 },
   );
   const soon = await a.createBooking(booking(user, { seats: ['03'] }), 'seats', user);
-  await a
-    .c('bookings')
-    .updateOne(
-      { _id: soon.id },
-      { $set: { cancellationPolicy: { version: 'test', cutoffHours: 1000 } } },
-    );
+  await a.c('bookings').updateOne(
+    { _id: soon.id },
+    {
+      $set: {
+        cancellationPolicy: { version: 'test', cutoffHours: 24 },
+        'trip.date': localDate(),
+      },
+    },
+  );
   await assert.rejects(
     a.cancellations.request(soon.id, user, {
       reason: 'Please cancel this journey.',
@@ -2011,11 +2015,18 @@ test('document renewals can be staged with upcoming bookings and only an indepen
   await assert.rejects(a.fleet.upload(boat.id, actor, { ...payload, declaration: false }), {
     status: 400,
   });
+  await assert.rejects(a.fleet.upload(boat.id, actor, payload), { status: 403 });
+  await a
+    .c('boats')
+    .updateOne(
+      { _id: boat.id },
+      { $set: { 'documents.insurance.expiresOn': reminderDate(new Date(Date.now() - 86400000)) } },
+    );
   boat = await a.fleet.upload(boat.id, actor, payload);
   assert.equal(boat.status, 'approved');
   assert.equal(boat.documents.insurance.id, oldId);
   assert.notEqual(boat.pendingDocuments.insurance.id, oldId);
-  assert.ok((await b.fleet.catalog()).boats.some((item) => item.id === boat.id));
+  assert.ok(!(await b.fleet.catalog()).boats.some((item) => item.id === boat.id));
   assert.equal((await b.userBooking(user.id, pass.id)).status, 'confirmed');
   await assert.rejects(
     b.fleet.reviewRenewals(boat.id, actor, { ...fleetReview, revision: boat.revision }),
@@ -2046,6 +2057,7 @@ test('document renewals can be staged with upcoming bookings and only an indepen
   });
   assert.equal(boat.documents.insurance.id, newId);
   assert.equal(Object.keys(boat.pendingDocuments).length, 0);
+  assert.ok((await b.fleet.catalog()).boats.some((item) => item.id === boat.id));
   assert.equal((await b.userBooking(user.id, pass.id)).status, 'confirmed');
   assert.ok(!JSON.stringify(await b.fleet.catalog()).includes('RENEWED-INSURANCE'));
 });
@@ -2716,9 +2728,9 @@ test('reviewed listing photos stay private until approval and journey shortcuts 
     await new Promise((resolve) => server.close(resolve));
   }
 
-  await assert.rejects(a.fleet.uploadPhoto(boat.id, actor, { ...photo, revision: boat.revision }), {
-    status: 409,
-  });
+  boat = await a.fleet.uploadPhoto(boat.id, actor, { ...photo, revision: boat.revision });
+  assert.equal(boat.status, 'approved');
+  assert.equal(boat.pendingListing.photoScanStatus, 'quarantined');
   await a.fleet.review(
     boat.id,
     { role: 'admin', id: 'photo-reviewer' },
@@ -3985,21 +3997,25 @@ test('owners stage safe listing edits and photos during booked trips without cha
   const png = await sharp({ create: { width: 30, height: 20, channels: 3, background: '#4488aa' } })
     .png()
     .toBuffer();
-  boat = await a.fleet.stageListing(boat.id, actor, {
-    revision: boat.revision,
-    details: {
-      description: 'New customer-facing description of this boat.',
-      fare: 1,
-      capacity: 60,
-      registrationNumber: 'FORGED',
-    },
-    photo: {
-      data: png.toString('base64'),
-      mime: 'image/png',
-      alt: 'Boat resting beside the local pier',
-      consent: true,
-    },
-  });
+  const photo = {
+    data: png.toString('base64'),
+    mime: 'image/png',
+    alt: 'Boat resting beside the local pier',
+    consent: true,
+  };
+  await assert.rejects(
+    a.fleet.stageListing(boat.id, actor, {
+      revision: boat.revision,
+      photo,
+      details: { description: 'An unauthorized information change.' },
+    }),
+    { status: 403 },
+  );
+  await assert.rejects(
+    a.fleet.update(boat.id, actor, { revision: boat.revision, details: boat.details }),
+    { status: 403 },
+  );
+  boat = await a.fleet.uploadPhoto(boat.id, actor, { revision: boat.revision, ...photo });
   assert.equal(boat.status, 'approved');
   assert.equal(boat.details.description, before.description);
   assert.equal(boat.details.fare, before.fare);
@@ -4042,23 +4058,33 @@ test('owners stage safe listing edits and photos during booked trips without cha
     status: 503,
   });
   const oldRevision = boat.revision;
-  boat = await a.fleet.stageListing(boat.id, actor, { revision: boat.revision, details: {} });
+  boat = await a.fleet.stageListing(boat.id, actor, { revision: boat.revision, photo });
   await assert.rejects(b.fleet.scanListing(boat.id, admin, { revision: oldRevision }), {
     status: 409,
   });
   b.fleet.scan = async () => 'clean';
   boat = await b.fleet.scanListing(boat.id, admin, { revision: boat.revision });
   assert.ok((await a.fleet.privatePhoto(boat.id, actor, true)).length);
+  await assert.rejects(
+    b.fleet.reviewListing(boat.id, admin, {
+      revision: boat.revision,
+      action: 'approve',
+      notes: 'A scan alone is insufficient.',
+    }),
+    { status: 400 },
+  );
   boat = await b.fleet.reviewListing(boat.id, admin, {
     revision: boat.revision,
     action: 'approve',
-    notes: 'Photo and descriptions manually reviewed.',
+    notes: 'Boat photo verified and manually reviewed.',
+    verified: true,
   });
   const published = (await a.fleet.catalog()).boats.find((row) => row.id === boat.id);
-  assert.equal(published.description, 'New customer-facing description of this boat.');
+  assert.equal(published.description, before.description);
   assert.equal(published.fare, before.fare);
   assert.equal(published.capacity, before.capacity);
   assert.equal(boat.pendingListing, null);
+  assert.equal((await a.c('boats').findOne({ _id: boat.id })).listingReview.verified, true);
   assert.ok(published.photoUrl);
   assert.equal(
     (await a.c('bookings').findOne({ _id: pass.id })).boat.description,
@@ -4071,13 +4097,13 @@ test('owners stage safe listing edits and photos during booked trips without cha
     a.fleet.stageListing(
       boat.id,
       { role: 'owner', id: other.id },
-      { revision: boat.revision, details: {} },
+      { revision: boat.revision, photo },
     ),
     { status: 404 },
   );
   boat = await a.fleet.stageListing(boat.id, actor, {
     revision: boat.revision,
-    details: { description: 'This proposed update will be rejected.' },
+    photo,
   });
   boat = await b.fleet.reviewListing(boat.id, admin, {
     revision: boat.revision,
@@ -4088,4 +4114,46 @@ test('owners stage safe listing edits and photos during booked trips without cha
   assert.equal(boat.details.description, published.description);
   assert.equal(boat.listingReview.status, 'rejected');
   assert.match(boat.listingReview.notes, /correct/);
+});
+
+test('expired document approval does not reactivate a suspended boat', async () => {
+  const { a, b } = await fixture(),
+    user = (await a.registerUser(account())).user;
+  const actor = { role: 'owner', id: user.id },
+    admin = { role: 'admin', id: 'renewal-reviewer' };
+  let boat = await documented(a, actor);
+  boat = await a.fleet.submit(boat.id, actor, { revision: boat.revision, declaration: true });
+  boat = await a.fleet.review(boat.id, admin, { ...fleetReview, revision: boat.revision });
+  await a.c('boats').updateOne(
+    { _id: boat.id },
+    {
+      $set: {
+        status: 'suspended',
+        'documents.insurance.expiresOn': reminderDate(new Date(Date.now() - 86400000)),
+      },
+    },
+  );
+  boat = await a.fleet.upload(boat.id, actor, {
+    revision: boat.revision,
+    category: 'insurance',
+    number: 'VALID-REPLACEMENT',
+    issuer: 'Reviewed insurance issuer',
+    issuedOn: reminderDate(),
+    expiresOn: reminderDate(new Date(Date.now() + 365 * 86400000)),
+    declaration: true,
+    mime: 'application/pdf',
+    data: pdf.toString('base64'),
+  });
+  assert.equal(boat.status, 'suspended');
+  assert.equal((await b.adminActivity()).fleetApprovals, 1);
+  b.fleet.scan = async () => 'clean';
+  boat = await b.fleet.scanFile(boat.id, admin, {
+    revision: boat.revision,
+    target: 'document',
+    documentId: boat.pendingDocuments.insurance.id,
+  });
+  boat = await b.fleet.reviewRenewals(boat.id, admin, { ...fleetReview, revision: boat.revision });
+  assert.equal(boat.status, 'suspended');
+  assert.equal(boat.documents.insurance.number, 'VALID-REPLACEMENT');
+  assert.ok(!(await a.fleet.catalog()).boats.some((row) => row.id === boat.id));
 });

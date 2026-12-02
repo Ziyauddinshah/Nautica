@@ -1,3 +1,8 @@
+import {
+  ownerMaintenance,
+  expiredDocumentCategories,
+  maintenanceDay,
+} from '../domain/owner-maintenance.js';
 import OwnerListingEditor from './OwnerListingEditor.jsx';
 import OwnerBookings from './OwnerBookings.jsx';
 import AmenityPicker from './AmenityPicker.jsx';
@@ -231,8 +236,23 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
     ['draft', 'rejected'].includes(boat.status) &&
     (boat.registrationStage === 'basic' || boat.assistance?.status === 'requested');
   const quickActive = !admin && !showDetailed && (creating || boat?.registrationStage === 'basic');
+  const maintenance = !admin && ownerMaintenance(boat);
+  const maintenanceDate = maintenanceDay();
+  const uploadCategories = maintenance
+    ? expiredDocumentCategories(boat, maintenanceDate)
+    : boatDocumentTypes;
   const editable =
-    canEdit && boat && ['draft', 'rejected', 'approved', 'suspended'].includes(boat.status);
+    canEdit &&
+    boat &&
+    !maintenance &&
+    ['draft', 'rejected', 'approved', 'suspended'].includes(boat.status);
+  const canUploadDocuments = editable || (maintenance && uploadCategories.length > 0);
+  useEffect(() => {
+    if (maintenance && !uploadCategories.some((type) => type.id === upload.category)) {
+      const category = uploadCategories[0]?.id || '';
+      if (upload.category !== category) setUpload((previous) => ({ ...previous, category }));
+    }
+  }, [maintenance, boat?.id, boat?.revision, maintenanceDate, upload.category]);
   return (
     <>
       <header className="header">
@@ -388,7 +408,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                         {boat.revision}
                       </p>
                     )}
-                    {boat?.status === 'approved' && (!admin || boat.pendingListing) && (
+                    {ownerMaintenance(boat) && (!admin || boat.pendingListing) && (
                       <OwnerListingEditor
                         key={boat.id + ':' + boat.revision}
                         boat={boat}
@@ -1010,7 +1030,14 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                               );
                             })}
                           </ul>
-                          {editable && (
+                          {maintenance && !uploadCategories.length && (
+                            <p>
+                              {t(
+                                'No expired documents need replacement. Contact an admin for other document changes.',
+                              )}
+                            </p>
+                          )}
+                          {canUploadDocuments && (
                             <form
                               aria-busy={uploadKind === 'documents'}
                               className="fleet-details"
@@ -1050,7 +1077,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                                     })
                                   }
                                 >
-                                  {boatDocumentTypes.map((type) => (
+                                  {uploadCategories.map((type) => (
                                     <option key={type.id} value={type.id}>
                                       {t(type.label)}
                                     </option>
@@ -1120,7 +1147,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                                   onChange={(e) => setFile(e.target.files[0])}
                                 />
                               </label>
-                              {boat.status === 'approved' && (
+                              {ownerMaintenance(boat) && (
                                 <label className="fleet-check">
                                   <input
                                     type="checkbox"
@@ -1136,9 +1163,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                               )}
                               <button
                                 disabled={
-                                  busy ||
-                                  !file ||
-                                  (boat.status === 'approved' && !renewalDeclaration)
+                                  busy || !file || (ownerMaintenance(boat) && !renewalDeclaration)
                                 }
                               >
                                 {t(

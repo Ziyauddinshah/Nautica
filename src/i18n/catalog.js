@@ -1,5 +1,26 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Submit boat photo for review': 'समीक्षा के लिए नाव की फोटो जमा करें',
+  'Owners may submit boat photos and replacements for expired documents only. Photos become public only after admin verification and approval.':
+    'मालिक केवल नाव की फोटो और समाप्त दस्तावेज़ों के बदले नए दस्तावेज़ जमा कर सकते हैं। एडमिन सत्यापन और स्वीकृति के बाद ही फोटो सार्वजनिक होगी।',
+  'I verified this photo shows the correct boat and contains no private information.':
+    'मैंने सत्यापित किया है कि फोटो सही नाव की है और उसमें निजी जानकारी नहीं है।',
+  'Only expired certificates can be replaced below. Contact an admin to change other boat information.':
+    'नीचे केवल समाप्त प्रमाणपत्र बदले जा सकते हैं। अन्य नाव जानकारी बदलने के लिए एडमिन से संपर्क करें।',
+  'No expired documents need replacement. Contact an admin for other document changes.':
+    'बदलने के लिए कोई समाप्त दस्तावेज़ नहीं है। अन्य दस्तावेज़ बदलावों के लिए एडमिन से संपर्क करें।',
+  'Owners may submit photos only. Contact an admin to change boat information.':
+    'मालिक केवल फोटो जमा कर सकते हैं। नाव की जानकारी बदलने के लिए एडमिन से संपर्क करें।',
+  'Choose a boat photo to submit for review.': 'समीक्षा के लिए जमा करने हेतु नाव की फोटो चुनें।',
+  'Verify the boat photo before approving publication.':
+    'प्रकाशन स्वीकृत करने से पहले नाव की फोटो सत्यापित करें।',
+  'Owners may upload photos and expired documents only. Contact an admin for other changes.':
+    'मालिक केवल फोटो और समाप्त दस्तावेज़ अपलोड कर सकते हैं। अन्य बदलावों के लिए एडमिन से संपर्क करें।',
+  'Owners may replace expired documents only.': 'मालिक केवल समाप्त दस्तावेज़ बदल सकते हैं।',
+  'The replacement document must be currently valid.': 'नया दस्तावेज़ वर्तमान में वैध होना चाहिए।',
+  'Only photo submissions can be published here. Reject older information-change requests.':
+    'यहाँ केवल फोटो जमा करने के अनुरोध प्रकाशित किए जा सकते हैं। पुराने जानकारी-बदलाव अनुरोध अस्वीकार करें।',
+
   'Listing changes approved': 'लिस्टिंग बदलाव स्वीकृत हुए',
   'Listing changes rejected': 'लिस्टिंग बदलाव अस्वीकार हुए',
   'Update customer-facing listing': 'ग्राहकों को दिखने वाली जानकारी बदलें',

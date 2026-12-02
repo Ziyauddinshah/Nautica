@@ -1,70 +1,66 @@
-# Maintaining an owner's boat listing
+# Owner maintenance: photos and expired certificates only
 
-Owners can maintain photos, documents and the details customers need to plan a
-journey. All changes remain limited to boats owned by the signed-in account.
+After registration has been reviewed, a boat owner can submit a boat photo and
+replace expired documents. Owners cannot edit public descriptions, amenities,
+boarding instructions, pricing, capacity or legal registration information. The
+backend enforces these limits as well as hiding general editing controls.
 
-## Approved boats: update public information without stopping sales
+Initial registration is separate: applicants still provide the basic boat details
+and initial documents required for admin review. Draft/rejected registrations can
+be completed before their initial approval. Administrators control other changes
+through the existing authorized registration/review process.
 
-In **Owner dashboard**, select an approved boat and use **Update customer-facing
-listing**. Owners can propose:
+## Boat photos
 
-- A replacement JPEG/PNG cover photo and accessible photo description.
-- Public description, amenities, boarding instructions, accessibility and safety
-  notes, including Hindi text.
+Select a registered boat in the owner dashboard and use **Submit boat photo for
+review**. The owner supplies a JPEG/PNG, an accessible photo description and an
+explicit publishing-rights/privacy declaration. A pending photo never replaces the
+approved public image automatically. The older photo-upload API follows the same
+staging rule for approved or suspended boats.
 
-**Send listing changes for review** saves a pending proposal. Uploading a new photo
-also saves the current proposed text. The existing approved description, photo,
-fares and capacity stay public, and existing reservations remain unchanged.
-Owners can revise the proposal while it is pending; admins must review the latest
-revision. A full legal/operating registration edit still uses the original draft
-review flow and its protection against changes affecting booked journeys.
+The admin must scan the file, manually inspect the clean preview, explicitly
+confirm that it shows the correct boat and contains no private information, enter
+review notes, and approve publication. A clean scan alone does not publish it.
+Rejected/unavailable scans prevent publication. Pending images cannot be opened
+before a clean scan, including by the admin. The owner sees the final decision
+and notes. Suspended boats stay private until separately reactivated; photo
+approval does not bypass a suspension.
 
-Only reviewed presentation text and photos are public. The legal operator name,
-account phone numbers, passenger contacts, legal document numbers and private files
-are not published with a listing. Approved owners can already view the minimum passenger
-name/phone and booking details for their own approved boats in the owner dashboard.
+Older information-change proposals cannot publish descriptive fields under this
+policy. If an old proposal contains a photo, only that photo can be approved; a
+text-only proposal must be rejected. Uploading never changes fares, capacity,
+passenger reservations or existing ticket snapshots.
 
-## Documents
+## Expired documents
 
-The existing document-upload section and renewal review remain available.
-Replacement certificates for an approved boat are staged separately, so a valid
-current certificate remains in use while a replacement is scanned and reviewed.
-Expiry, verification, legal validity and independent review rules still apply.
-Only clean-scanned documents can be opened; this feature does not bypass quarantine.
-Draft/unapproved boats continue using their existing photo and document forms.
+For approved or suspended boats, the upload dropdown contains only existing
+certificates whose expiry is before today's date in India. A document expiring
+today remains valid through today. Missing, non-expiring or still-valid documents
+cannot be replaced by owners through maintenance APIs; contact an admin for those
+changes. The replacement itself must be currently valid and include the required
+certificate metadata and authenticity declaration.
 
-## Admin review
+Replacements are staged privately in `pendingDocuments`. Admin scanning, manual
+verification and the existing independent renewal-approval checklist are required
+before the replacement becomes active. Pending replacements never conceal the
+fact that the approved certificate has expired: new bookings stay blocked until
+valid replacement documents are approved. Accepting a replacement does not
+reactivate a suspended boat. Existing booked seats are not released or rewritten.
 
-Fleet approval counts and `/api/admin/fleet?status=pending` now include approved
-boats with a pending listing proposal, alongside newly submitted boats. Open
-**Review boat** to compare proposed public details with the approved details.
+## Review, privacy and consistency
 
-A proposed photo must pass **Scan proposed photo** before it can be viewed or
-published. Admins enter review notes and select **Publish listing changes** or
-**Reject listing changes**. Approval publishes only the allowlisted presentation
-fields and clean photo. Rejection leaves the live listing untouched. The owner
-sees the decision and review notes. Full registration edits clear obsolete
-presentation proposals so they cannot be published after a different registration
-has been reviewed.
+The admin fleet queue includes new boat submissions, photo requests and document
+replacements for approved/suspended boats. Revision checks prevent approval of an
+obsolete submission. Owner/admin authorization and boat ownership checks apply to
+every read, upload and review. The current public listing exposes only approved
+content, never pending bytes, certificate numbers, legal operator identity or
+account/contact data.
 
-## Security and persistence
+Images retain the existing size limits, EXIF removal, JPEG re-encoding and malware
+scan requirements. MongoDB transactions keep the submission, revision and audit
+records consistent across replicas. No extra public storage, SMTP configuration
+or client-side secrets are introduced.
 
-`ListingUpdates` owns staging, scanning and review; `FleetRepository.saveListing`
-owns persistence. Owner endpoints use `/api/owner/boats/:id/listing`; admin scan
-and review use `/api/admin/fleet/:id/listing-scan` and `listing-review`. Every action
-checks ownership/admin authority, current revision and current boat status. A
-customer or owner cannot approve a proposal. Contact verification is checked again
-before publication. Optimistic revision checks prevent approval of replaced photos
-or stale text. Scanner errors keep the photo private and unapproved.
-
-New images use the existing image decoder, EXIF removal, JPEG re-encoding and file
-limits before private storage. Raw photo bytes are excluded from listing API
-responses; the private preview endpoint requires a clean scan and authorization.
-Public photo endpoints continue serving only the approved photo. Legal identity,
-registration number, operator name, fare, capacity and document validity are never
-accepted through the presentation allowlist. Audit events record proposal, scan
-and decision actions; no booking seats or payment records are rewritten.
-
-Tests cover live reservations during edits, public-data isolation, scan outages,
-clean-only previews, stale revisions, self-approval, foreign-owner attempts,
-approval/rejection, immutable prices/capacity and normal document renewal workflows.
+Tests cover photo-only maintenance, forbidden direct information edits, valid vs
+expired certificates, the expiry-day boundary, clean-only previews, explicit
+verification, approval/rejection, stale revisions and continued booking integrity.

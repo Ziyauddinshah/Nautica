@@ -15,25 +15,20 @@ const boat = {
     capacity: 6,
   },
 };
-test('owner sends only customer-facing fields and can propose updates while the approved listing remains live', () => {
-  const action = vi.fn();
+test('owner maintenance offers only photo upload, without public-text or pricing controls', () => {
   render(
     <OwnerListingEditor
       boat={boat}
       admin={false}
       busy={false}
       base="/api/owner/boats"
-      onAction={action}
+      onAction={vi.fn()}
     />,
   );
-  fireEvent.change(screen.getByLabelText('Public description'), {
-    target: { value: 'A clearer description of the reviewed boat.' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Send listing changes for review' }));
-  expect(action.mock.calls[0][0]).toBe('listing');
-  expect(action.mock.calls[0][1].details.description).toContain('clearer');
-  expect(action.mock.calls[0][1].details.fare).toBeUndefined();
-  expect(action.mock.calls[0][1].details.capacity).toBeUndefined();
+  expect(screen.getByLabelText('Choose boat photo')).toBeTruthy();
+  expect(screen.queryByLabelText('Public description')).toBeNull();
+  expect(screen.queryByLabelText('Boarding instructions')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Send listing changes for review' })).toBeNull();
 });
 test('admin cannot open or publish an unscanned proposed photo', () => {
   const pending = {
@@ -69,6 +64,30 @@ test('admin cannot open or publish an unscanned proposed photo', () => {
       onAction={action}
     />,
   );
+  expect(screen.getByRole('button', { name: 'Publish listing changes' }).disabled).toBe(true);
+  fireEvent.click(
+    screen.getByRole('checkbox', {
+      name: 'I verified this photo shows the correct boat and contains no private information.',
+    }),
+  );
   expect(screen.getByRole('button', { name: 'Publish listing changes' }).disabled).toBe(false);
   expect(screen.getByRole('img').getAttribute('src')).toContain('pending=1');
+});
+
+test('owner document maintenance includes only certificates that expired before today', async () => {
+  const { expiredDocumentCategories, ownerMaintenance } = await import(
+    '../src/domain/owner-maintenance.js'
+  );
+  const record = {
+    status: 'approved',
+    documents: {
+      insurance: { expiresOn: '2026-12-01' },
+      fitness: { expiresOn: '2026-12-02' },
+      registration: { expiresOn: null },
+    },
+  };
+  expect(ownerMaintenance(record)).toBe(true);
+  expect(expiredDocumentCategories(record, '2026-12-02').map((type) => type.id)).toEqual([
+    'insurance',
+  ]);
 });

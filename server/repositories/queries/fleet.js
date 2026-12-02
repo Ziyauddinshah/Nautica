@@ -1,3 +1,4 @@
+import { fleetReviewFilter } from './fleet-review-filter.js';
 import { randomUUID } from 'node:crypto';
 /** @file fleet persistence operations; only this tier constructs and executes MongoDB queries. */
 import { MongoQueryRepository } from './base.js';
@@ -162,11 +163,7 @@ export class FleetRepository extends MongoQueryRepository {
       filter['assistance.status'] = 'requested';
       filter.status = { $in: ['draft', 'rejected', 'pending'] };
     }
-    if (pending)
-      filter.$or = [
-        { status: 'pending' },
-        { status: 'approved', pendingListing: { $type: 'object' } },
-      ];
+    if (pending) Object.assign(filter, fleetReviewFilter());
     return this.collection('boats')
       .find(filter, {
         session,
@@ -190,11 +187,7 @@ export class FleetRepository extends MongoQueryRepository {
       filter['assistance.status'] = 'requested';
       filter.status = { $in: ['draft', 'rejected', 'pending'] };
     }
-    if (pending)
-      filter.$or = [
-        { status: 'pending' },
-        { status: 'approved', pendingListing: { $type: 'object' } },
-      ];
+    if (pending) Object.assign(filter, fleetReviewFilter());
     return this.collection('boats').countDocuments(filter, {
       session,
     });

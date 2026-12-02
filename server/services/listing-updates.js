@@ -1,9 +1,9 @@
 /** @file Staged public listing edits keep approved inventory available until independent review. */
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../errors.js';
-import { boatDetails, privateBoat } from '../fleet/domain.js';
+import { privateBoat } from '../fleet/domain.js';
 import { listingPhoto } from '../fleet/photo.js';
-import { listingFields } from '../../src/domain/listing-fields.js';
+import { ownerMaintenance } from '../../src/domain/owner-maintenance.js';
 export class ListingUpdates {
   constructor(fleet) {
     this.fleet = fleet;
@@ -15,22 +15,22 @@ export class ListingUpdates {
       throw new ApiError(403, 'Only the boat owner may propose listing updates.');
     const initial = await this.fleet.load(id, actor);
     this.fleet.checkRevision(initial, input.revision);
-    const photo = input.photo ? await listingPhoto(input.photo) : null;
+    if (input.details && Object.keys(input.details).length)
+      throw new ApiError(
+        403,
+        'Owners may submit photos only. Contact an admin to change boat information.',
+      );
+    if (!input.photo) throw new ApiError(400, 'Choose a boat photo to submit for review.');
+    const photo = await listingPhoto(input.photo);
     return this.repo.transaction(async (session) => {
       const boat = await this.fleet.load(id, actor, session);
       this.fleet.checkRevision(boat, input.revision);
-      if (boat.status !== 'approved')
+      if (!ownerMaintenance(boat))
         throw new ApiError(409, 'Use the registration draft to edit an unapproved boat.');
-      const proposed = { ...boat.details, ...boat.pendingListing?.details };
-      for (const key of listingFields)
-        if (input.details?.[key] !== undefined) proposed[key] = input.details[key];
-      const validated = boatDetails(proposed);
       boat.pendingListing = {
         id: randomUUID(),
-        details: Object.fromEntries(
-          listingFields.map((key) => [key, validated[key] ?? (key === 'amenities' ? [] : '')]),
-        ),
-        photo: photo || boat.pendingListing?.photo || null,
+        details: {},
+        photo,
         requestedBy: 'owner:' + actor.id,
         requestedAt: new Date().toISOString(),
       };
@@ -106,6 +106,7 @@ export class ListingUpdates {
         revision: boat.revision + 1,
         listingReview: {
           status: input.action === 'approve' ? 'approved' : 'rejected',
+          verified: input.action === 'approve' && input.verified === true,
           at: new Date().toISOString(),
           notes: input.notes.trim(),
         },
@@ -115,18 +116,20 @@ export class ListingUpdates {
           throw new ApiError(409, 'Run a clean safety scan before publishing this photo.');
         await this.repo.verification.require(boat.ownerId, session);
         await this.repo.emailProof.require(boat.ownerId, session);
-        const presentation = Object.fromEntries(
-          listingFields
-            .filter((key) => pending.details[key] !== undefined)
-            .map((key) => [key, pending.details[key]]),
-        );
-        changes.details = boatDetails({ ...boat.details, ...presentation });
-        if (pending.photo) changes.coverPhoto = pending.photo;
+        if (input.verified !== true)
+          throw new ApiError(400, 'Verify the boat photo before approving publication.');
+        if (!pending.photo)
+          throw new ApiError(
+            409,
+            'Only photo submissions can be published here. Reject older information-change requests.',
+          );
+        changes.coverPhoto = pending.photo;
       }
       Object.assign(boat, changes);
       await this.persistence.saveListing({ id, changes, session });
       await this.fleet.audit(boat, actor, 'listing_update_' + input.action, session, {
         requestId: pending.id,
+        photoVerified: input.action === 'approve' && input.verified === true,
         notes: input.notes.trim(),
       });
       return privateBoat(boat, actor, true);
