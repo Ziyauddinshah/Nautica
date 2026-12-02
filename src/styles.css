@@ -3244,3 +3244,20 @@ footer nav {
   flex-wrap: wrap;
   margin: 16px 0;
 }
+
+.submission-blockers {
+  border: 1px solid var(--warning-border);
+  border-radius: 10px;
+  padding: 18px;
+  margin: 16px 0;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+.submission-blockers li {
+  margin: 12px 0;
+  line-height: 1.7;
+}
+.submission-blockers a {
+  color: inherit;
+  text-decoration: underline;
+}

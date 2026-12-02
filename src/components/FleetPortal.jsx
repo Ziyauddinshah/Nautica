@@ -1,3 +1,4 @@
+import BoatSubmissionChecklist, { submissionBlockers } from './BoatSubmissionChecklist.jsx';
 import {
   ownerMaintenance,
   expiredDocumentCategories,
@@ -194,7 +195,14 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
     const result = ['documents', 'photos', 'scan', 'listing', 'listing-scan'].includes(action)
       ? await uploadRequest(path, payload)
       : await request(path, { method: 'POST', body: payload });
-    setBoat(result.boat);
+    setBoat((previous) => ({
+      ...result.boat,
+      ...(previous?.id === result.boat.id &&
+      previous.ownerId === result.boat.ownerId &&
+      previous.ownerVerification
+        ? { ownerVerification: previous.ownerVerification }
+        : {}),
+    }));
     if (action === 'listing-review')
       setReviewNotice(
         body.action === 'approve' ? 'Listing changes approved' : 'Listing changes rejected',
@@ -236,6 +244,9 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
     ['draft', 'rejected'].includes(boat.status) &&
     (boat.registrationStage === 'basic' || boat.assistance?.status === 'requested');
   const quickActive = !admin && !showDetailed && (creating || boat?.registrationStage === 'basic');
+  const blockers = boat
+    ? submissionBlockers({ boat, admin, ownerVerified, declaration, busy, documentIssues })
+    : [];
   const maintenance = !admin && ownerMaintenance(boat);
   const maintenanceDate = maintenanceDay();
   const uploadCategories = maintenance
@@ -325,7 +336,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
         ) : (
           <>
             {!admin && (
-              <details className="aftercare-panel">
+              <details className="aftercare-panel" id="owner-contact-status">
                 <summary>{t('Contact verification — required before activation')}</summary>
                 <OwnerVerification key={user.id} user={user} onStatus={setOwnerVerified} />
               </details>
@@ -910,6 +921,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                         </div>
                         <details
                           className="activation-checks"
+                          id={'boat-documents-' + boat.id}
                           open={admin || boat.registrationStage !== 'basic'}
                         >
                           <summary>{t('Activation checklist and available documents')}</summary>
@@ -1232,75 +1244,55 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                             }}
                           >
                             <section id="submit-review" aria-label={t('Submission checklist')}>
-                              {boat.registrationStage === 'basic' && (
-                                <p className="demo-note">
-                                  {t(
-                                    'Save complete registration details before submitting for review.',
-                                  )}
-                                </p>
-                              )}
                               <h4>{t('Before submitting for review')}</h4>
                               <p>
                                 {t(
                                   'The boat photo is optional. All required documents must be saved and valid.',
                                 )}
                               </p>
-                              {documentIssues.length > 0 ? (
-                                <ul>
-                                  {documentIssues.map((issue) => (
-                                    <li key={issue.id}>
-                                      {t(
-                                        issue.reason === 'missing'
-                                          ? 'Missing: {{document}}'
-                                          : issue.reason === 'metadata'
-                                            ? 'Admin must complete document details: {{document}}'
-                                            : issue.reason === 'scan'
-                                              ? 'Safety scan required: {{document}}'
-                                              : 'Check expiry: {{document}}',
-                                        { document: t(issue.label) },
-                                      )}
-                                    </li>
-                                  ))}
-                                </ul>
-                              ) : (
-                                <p>{t('Required documents are ready.')}</p>
-                              )}
-                              <p role="status">
+                              <BoatSubmissionChecklist blockers={blockers} />
+                              <button
+                                className="outline"
+                                type="button"
+                                disabled={busy}
+                                onClick={() => select(boat)}
+                              >
+                                {t('Reload saved details and checks')}
+                              </button>
+                              <p className="subtitle">
                                 {t(
-                                  busy
-                                    ? 'Wait for the current action to finish.'
-                                    : boat.registrationStage === 'basic'
-                                      ? 'Save complete registration details before submitting for review.'
-                                      : !admin && !ownerVerified
-                                        ? 'Verify your email and mobile before submitting.'
-                                        : !declaration
-                                          ? 'Tick the authorization declaration to submit.'
-                                          : documentIssues.length
-                                            ? 'Complete the document checklist above.'
-                                            : 'Ready to submit for admin review.',
+                                  'Reloading replaces unsaved field edits. Accept the declaration again after your last saved change.',
                                 )}
                               </p>
+                              {!documentIssues.length && (
+                                <p>{t('Required documents are ready.')}</p>
+                              )}
                             </section>
                             <label className="fleet-check">
                               <input
+                                id="boat-authority-declaration"
                                 type="checkbox"
                                 required
                                 checked={declaration}
                                 onChange={(e) => setDeclaration(e.target.checked)}
                               />
                               {t(
-                                'I am authorized to operate this boat. Details and documents are authentic, current and match the actual boat.',
+                                admin
+                                  ? 'I verified the owner authorization and the authenticity of these boat details and documents, and submit them for independent admin review.'
+                                  : 'I am authorized to operate this boat. Details and documents are authentic, current and match the actual boat.',
                               )}
                             </label>
                             <button
                               className="primary"
-                              disabled={
-                                busy ||
-                                boat.registrationStage === 'basic' ||
-                                !declaration ||
-                                (!admin && !ownerVerified) ||
-                                documentIssues.length > 0
+                              aria-describedby="submission-blockers"
+                              title={
+                                blockers.length
+                                  ? t(
+                                      'Resolve every item in the submission checklist to enable this button.',
+                                    )
+                                  : undefined
                               }
+                              disabled={blockers.length > 0}
                             >
                               {t('Submit for admin review')}
                             </button>
@@ -1405,7 +1397,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                             </form>
                           )}
                         {admin && boat.ownerVerification && (
-                          <p>
+                          <p id="owner-contact-status">
                             {t('Owner contact verification')}:{' '}
                             {t(
                               boat.ownerVerification.registrationEligible

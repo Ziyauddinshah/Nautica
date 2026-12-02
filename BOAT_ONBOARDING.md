@@ -144,3 +144,22 @@ this boat is excluded from approving it. The independent reviewer should avoid
 editing the draft if they intend to approve it. Backend checks enforce the same
 sequence and do not accept a still-basic registration for submission. Contact
 proof, current documents, required clean scans and manual verification still apply.
+
+### Disabled submission: exact reasons
+
+The submission action now uses one readiness model for both its disabled state
+and the adjacent **Submission is blocked by** list. All blockers are shown at
+once, with links to the full-registration form, contact verification, declaration
+or document review. Missing files, deferred certificate metadata and expiry
+problems are named separately. Metadata blockers explain that an admin must scan
+the file and then save its real certificate number, issuer and dates.
+
+The assisting-admin declaration now confirms the owner's authorization and the
+authenticity of the saved information for independent review; it does not require
+the assisting admin to claim to operate the boat personally. Saving changes clears
+the declaration. Accept it after the final edit/upload, not before editing.
+
+Use **Reload saved details and checks** after another person updates contact proof
+or documents. Reloading replaces unsaved form edits and clears the declaration.
+The backend still checks authorization, valid documents and contact proof; these
+messages do not bypass any submission or independent-approval requirement.

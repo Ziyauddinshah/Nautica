@@ -247,6 +247,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/BoatArt.jsx](../src/components/BoatArt.jsx) | React boat art view; authorization and authoritative state remain on the server. |
 | [src/components/BoatDetails.jsx](../src/components/BoatDetails.jsx) | Public reviewed listing details with honest missing-information and photo fallbacks. |
 | [src/components/BoatPublicationStatus.jsx](../src/components/BoatPublicationStatus.jsx) | Private listing readiness feedback; authoritative eligibility remains on the server. |
+| [src/components/BoatSubmissionChecklist.jsx](../src/components/BoatSubmissionChecklist.jsx) | Explains every submission blocker next to the action; the backend remains authoritative. |
 | [src/components/BookingDialog.jsx](../src/components/BookingDialog.jsx) | React booking dialog view; authorization and authoritative state remain on the server. |
 | [src/components/CancellationControls.jsx](../src/components/CancellationControls.jsx) | React cancellation controls view; authorization and authoritative state remain on the server. |
 | [src/components/CustomerAccount.jsx](../src/components/CustomerAccount.jsx) | React customer account view; authorization and authoritative state remain on the server. |
@@ -332,6 +333,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/setup.js](../tests/setup.js) | Browser test setup support using synthetic data and fake API responses. |
 | [tests/sms.test.jsx](../tests/sms.test.jsx) | Regression tests for sms behavior using isolated fixtures. |
 | [tests/storage.test.js](../tests/storage.test.js) | Regression tests for storage behavior using isolated fixtures. |
+| [tests/submissionChecklist.test.jsx](../tests/submissionChecklist.test.jsx) | Every disabled-submission condition is visible and uses the same readiness model. |
 | [tests/synchronization.test.jsx](../tests/synchronization.test.jsx) | Regression tests for synchronization behavior using isolated fixtures. |
 | [tests/theme.test.jsx](../tests/theme.test.jsx) | Appearance preferences follow system changes, persist explicit choices and tolerate unavailable storage. |
 | [tests/travelExperience.test.jsx](../tests/travelExperience.test.jsx) | Journey shortcuts, cancellation confirmation, listing privacy and keyboard access. |

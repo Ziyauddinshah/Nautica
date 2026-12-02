@@ -123,7 +123,8 @@ test('owner sees their boat, private document checklist and generated seating bu
       name: 'Submit for admin review',
     }).disabled,
   ).toBe(true);
-  expect(screen.getByText('Complete the document checklist above.')).toBeTruthy();
+  expect(screen.getByText('Submission is blocked by:')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Missing: Boat registration certificate' })).toBeTruthy();
 });
 test('admin review sends explicit independent checks and current revision', async () => {
   const pending = {
@@ -390,7 +391,7 @@ test('assisting admin sees a visible submit action, completes a basic draft and 
   await screen.findByRole('button', { name: 'Save details as draft' });
   fireEvent.click(
     screen.getByLabelText(
-      'I am authorized to operate this boat. Details and documents are authentic, current and match the actual boat.',
+      'I verified the owner authorization and the authenticity of these boat details and documents, and submit them for independent admin review.',
     ),
   );
   expect(screen.getByRole('button', { name: 'Submit for admin review' }).disabled).toBe(false);

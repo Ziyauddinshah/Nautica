@@ -1,5 +1,21 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Reload saved details and checks': 'सहेजे गए विवरण और जाँच फिर लोड करें',
+  'Reloading replaces unsaved field edits. Accept the declaration again after your last saved change.':
+    'फिर लोड करने पर बिना सहेजे बदलाव हट जाएँगे। अंतिम सहेजे बदलाव के बाद घोषणा फिर स्वीकार करें।',
+  'Submission is blocked by:': 'इन कारणों से आवेदन जमा नहीं हो सकता:',
+  'All submission requirements are ready.': 'जमा करने की सभी आवश्यकताएँ पूरी हैं।',
+  'The owner must verify email and mobile before this boat can be submitted.':
+    'नाव जमा करने से पहले मालिक को ईमेल और मोबाइल सत्यापित करना होगा।',
+  'Accept the admin submission declaration below. Saving changes clears it, so accept it after the last change.':
+    'नीचे एडमिन की घोषणा स्वीकार करें। बदलाव सहेजने पर यह हट जाती है, इसलिए अंतिम बदलाव के बाद स्वीकार करें।',
+  'Scan the file, then save its number, issuer and dates in document review: {{document}}':
+    'फ़ाइल स्कैन करें, फिर दस्तावेज़ समीक्षा में संख्या, जारीकर्ता और तिथियाँ सहेजें: {{document}}',
+  'I verified the owner authorization and the authenticity of these boat details and documents, and submit them for independent admin review.':
+    'मैंने मालिक के अधिकार और नाव के विवरण व दस्तावेज़ों की प्रामाणिकता सत्यापित की है और स्वतंत्र एडमिन समीक्षा के लिए जमा कर रहा/रही हूँ।',
+  'Resolve every item in the submission checklist to enable this button.':
+    'यह बटन सक्रिय करने के लिए जमा करने की जाँच सूची के सभी बिंदु पूरे करें।',
+
   'Save complete registration details before submitting for review.':
     'समीक्षा के लिए जमा करने से पहले पंजीकरण का पूरा विवरण सहेजें।',
   'Save complete registration details': 'पंजीकरण का पूरा विवरण सहेजें',
