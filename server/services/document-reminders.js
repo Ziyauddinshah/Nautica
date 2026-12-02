@@ -46,7 +46,8 @@ export class DocumentReminders {
       }),
       doc = boat?.documents?.[d.category];
     return Boolean(
-      doc &&
+      boat.status !== 'deleted' &&
+        doc &&
         doc.id === d.id &&
         doc.expiresOn === d.expiresOn &&
         documentStage(doc.expiresOn, reminderDate(now))?.stage === d.stage,
@@ -87,7 +88,7 @@ export class DocumentReminders {
         doc = boat?.documents?.[category],
         state = doc && documentStage(doc.expiresOn, reminderDate(now)),
         type = boatDocumentTypes.find((item) => item.id === category);
-      if (!boat || !doc?.id || !state || !type) return;
+      if (!boat || boat.status === 'deleted' || !doc?.id || !state || !type) return;
       const owner = boat.ownerId
         ? await this.persistence.queueUsersFindOne({
             boat,

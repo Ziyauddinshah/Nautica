@@ -21,9 +21,15 @@ export function useOwnerAccess(user) {
     request('/api/owner/application', { signal: controller.signal })
       .then((access) => {
         if (
-          !['none', 'applicant', 'pending', 'approved', 'rejected', 'suspended'].includes(
-            access.status,
-          )
+          ![
+            'none',
+            'applicant',
+            'pending',
+            'approved',
+            'rejected',
+            'suspended',
+            'deleted',
+          ].includes(access.status)
         )
           throw new Error('Owner access is unavailable. Try again.');
         if (!controller.signal.aborted) setState({ owner: user.id, access });
@@ -46,7 +52,7 @@ export function OwnerAccessLink({ user, className = 'quiet' }) {
     ? 'Boat owner access'
     : access?.status === 'approved'
       ? 'Owner dashboard'
-      : ['applicant', 'pending', 'rejected', 'suspended'].includes(access?.status)
+      : ['applicant', 'pending', 'rejected', 'suspended', 'deleted'].includes(access?.status)
         ? 'My owner application'
         : 'Become a boat owner';
   return (
@@ -207,10 +213,10 @@ export default function OwnerPortal({ user, onUser }) {
             </button>
           </>
         )}
-        {state.access?.status === 'suspended' && (
+        {['suspended', 'deleted'].includes(state.access?.status) && (
           <p role="status">
             {t(
-              'Owner access is suspended. Contact an admin. Your customer account remains available.',
+              'Owner access is suspended or archived. Contact an admin. Your customer account remains available.',
             )}
           </p>
         )}

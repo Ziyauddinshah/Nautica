@@ -10,6 +10,7 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
     [revision, setRevision] = useState(0),
     [selected, setSelected] = useState(null),
     [reason, setReason] = useState(''),
+    [confirmId, setConfirmId] = useState(''),
     [verified, setVerified] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -43,7 +44,10 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
     try {
       await request(
         '/api/admin/owner-applications/' + encodeURIComponent(selected.id) + '/review',
-        { method: 'POST', body: { action, revision: selected.revision, reason, verified } },
+        {
+          method: 'POST',
+          body: { action, revision: selected.revision, reason, verified, confirmId },
+        },
       );
       setSelected(null);
       setReason('');
@@ -73,7 +77,7 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
             setOffset(0);
           }}
         >
-          {['pending', 'approved', 'rejected', 'suspended', 'all'].map((value) => (
+          {['pending', 'approved', 'rejected', 'suspended', 'deleted', 'all'].map((value) => (
             <option key={value} value={value}>
               {t(value)}
             </option>
@@ -127,6 +131,7 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
                   className="outline"
                   onClick={() => {
                     setSelected(application);
+                    setConfirmId('');
                     setReason('');
                     setVerified(false);
                   }}
@@ -196,7 +201,7 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
               !selected.verification.email ||
               !selected.verification.mobile ||
               !selected.verification.identity ||
-              selected.status === 'approved'
+              ['approved', 'deleted'].includes(selected.status)
             }
             onClick={() => act('approve')}
           >
@@ -218,11 +223,36 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
             disabled={
               busy ||
               reason.trim().length < 10 ||
-              !['approved', 'pending', 'applicant'].includes(selected.status)
+              !['approved', 'pending', 'applicant', 'rejected'].includes(selected.status)
             }
             onClick={() => act('suspend')}
           >
             {t('Suspend owner access')}
+          </button>
+          <p>
+            {t(
+              'Deleting owner access archives their boats. Customer login, bookings and payments remain available.',
+            )}
+          </p>
+          <label className="field">
+            {t('Type the ID to confirm deletion')}: {selected.id}
+            <input
+              autoComplete="off"
+              value={confirmId}
+              onChange={(e) => setConfirmId(e.target.value)}
+            />
+          </label>
+          <button
+            className="outline"
+            disabled={
+              busy ||
+              reason.trim().length < 10 ||
+              confirmId !== selected.id ||
+              selected.status === 'deleted'
+            }
+            onClick={() => act('delete')}
+          >
+            {t('Delete owner access (archive)')}
           </button>
         </section>
       )}

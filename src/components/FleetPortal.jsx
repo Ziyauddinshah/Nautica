@@ -1,3 +1,4 @@
+import AdminBoatLifecycle from './AdminBoatLifecycle.jsx';
 import OwnerIdentityVerification from './OwnerIdentityVerification.jsx';
 import BoatSubmissionChecklist, { submissionBlockers } from './BoatSubmissionChecklist.jsx';
 import {
@@ -420,6 +421,14 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                         {t('Status')}: <strong>{t(boat.status)}</strong> · {t('Revision')}:{' '}
                         {boat.revision}
                       </p>
+                    )}
+                    {admin && boat && (
+                      <AdminBoatLifecycle
+                        key={boat.id + ':' + boat.revision}
+                        boat={boat}
+                        busy={busy}
+                        onAction={(input) => run(() => mutate('review', input))}
+                      />
                     )}
                     {admin && boat && ['draft', 'rejected'].includes(boat.status) && (
                       <section

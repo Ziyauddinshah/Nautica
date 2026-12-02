@@ -96,3 +96,23 @@ indexes in the existing MongoDB database. Deploy the updated backend/frontend on
 override. Existing password/session handling and separate boat approvals remain
 unchanged. Keep actual provider credentials private and test its hosted flow on
 staging before accepting real applications.
+
+## Admin suspension and deletion
+
+Admins use **Owner application approvals** to suspend owner access or choose
+**Delete owner access (archive)**. The list includes existing boat owners as well
+as new applicants. Use the status filter or **all** to locate them.
+
+Suspension immediately stops new sales and owner operations across app replicas;
+existing customer journeys and financial records remain available to admins.
+An admin can subsequently approve a suspended owner after the normal evidence
+checks. Deletion requires a reason and the exact owner ID, archives every owned
+boat in the same transaction, and prevents self-reapplication. It does not delete
+the person's customer login or customer booking/payment history. Archived owners
+cannot be reapproved through the normal application review action.
+
+Archival is blocked by confirmed journeys dated today or later (India time),
+unexpired checkout holds, requested cancellations, or unresolved refunds. Resolve
+these through the booking/cancellation/refund workflows first. Even when archival
+is allowed, records and audit trails are retained rather than physically erased.
+Deploy the same version to every replica so every server enforces these rules.

@@ -238,6 +238,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/App.jsx](../src/App.jsx) | Coordinates public booking screens, route selection and application UI state. |
 | [src/components/AdminActivity.jsx](../src/components/AdminActivity.jsx) | Distinct admin work queues with database counts and paginated fleet/payment records. |
 | [src/components/AdminBoatDocuments.jsx](../src/components/AdminBoatDocuments.jsx) | Admin document inventory for manual review; file access remains enforced by the server. |
+| [src/components/AdminBoatLifecycle.jsx](../src/components/AdminBoatLifecycle.jsx) | Admin-only fleet suspension and archival controls; the server checks obligations and revisions. |
 | [src/components/AdminDashboard.jsx](../src/components/AdminDashboard.jsx) | React admin dashboard view; authorization and authoritative state remain on the server. |
 | [src/components/AdminOwnerApplications.jsx](../src/components/AdminOwnerApplications.jsx) | Authenticated admin decisions on owner accounts; boat approval remains a separate workflow. |
 | [src/components/AdminSecurity.jsx](../src/components/AdminSecurity.jsx) | React admin security view; authorization and authoritative state remain on the server. |

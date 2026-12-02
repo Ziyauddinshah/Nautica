@@ -158,6 +158,7 @@ export class FleetRepository extends MongoQueryRepository {
         ? {}
         : {
             ownerId: actor.id,
+            status: { $ne: 'deleted' },
           };
     if (assistance) {
       filter['assistance.status'] = 'requested';
@@ -182,6 +183,7 @@ export class FleetRepository extends MongoQueryRepository {
         ? {}
         : {
             ownerId: actor.id,
+            status: { $ne: 'deleted' },
           };
     if (assistance) {
       filter['assistance.status'] = 'requested';

@@ -47,3 +47,42 @@ test('unconfigured identity verification never collects or claims to verify an A
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.queryByText('Identity verified')).toBeNull();
 });
+
+test('owner archival requires a reason and exact owner ID', async () => {
+  let decision;
+  vi.mocked(fetch).mockImplementation(async (_path, options = {}) => {
+    if (options.method === 'POST') {
+      decision = JSON.parse(options.body);
+      return Response.json({ status: 'deleted' });
+    }
+    return Response.json({
+      applications: [
+        {
+          id: 'owner-archive',
+          name: 'Retired Owner',
+          status: 'approved',
+          revision: 4,
+          verification: { email: true, mobile: true, identity: true },
+        },
+      ],
+      total: 1,
+    });
+  });
+  render(<AdminOwnerApplications />);
+  fireEvent.click(screen.getByText('Owner application approvals'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Review owner application' }));
+  const button = screen.getByRole('button', { name: 'Delete owner access (archive)' });
+  expect(button.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText('Decision reason'), {
+    target: { value: 'Owner has retired from operations.' },
+  });
+  expect(button.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText(/Type the ID to confirm deletion/), {
+    target: { value: 'owner-archive' },
+  });
+  expect(button.disabled).toBe(false);
+  fireEvent.click(button);
+  await waitFor(() => expect(decision?.action).toBe('delete'));
+  expect(decision.confirmId).toBe('owner-archive');
+  expect(decision.revision).toBe(4);
+});

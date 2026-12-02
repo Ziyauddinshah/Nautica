@@ -4288,3 +4288,88 @@ test('owner decision HTTP routes require admin MFA sessions and cannot be called
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('admin archives boats and owner access without deleting customer or financial history', async () => {
+  const { a, b } = await fixture();
+  const admin = { role: 'admin', id: 'lifecycle-admin' };
+  const customer = (await a.registerUser(account())).user;
+  const pass = await a.createBooking(booking(customer), 'seats', customer);
+  const input = {
+    action: 'delete',
+    revision: 1,
+    notes: 'Retiring this vessel safely.',
+    confirmId: 'b1',
+  };
+  await assert.rejects(a.fleet.review('b1', { role: 'owner', id: 'fixture-owner' }, input), {
+    status: 403,
+  });
+  await assert.rejects(a.fleet.review('b1', admin, { ...input, confirmId: '' }), { status: 400 });
+  await assert.rejects(a.fleet.review('b1', admin, input), { status: 409 });
+  const suspended = await a.fleet.review('b1', admin, {
+    action: 'suspend',
+    revision: 1,
+    notes: 'Temporarily stop new sales.',
+  });
+  assert.equal(suspended.status, 'suspended');
+  assert.ok(await b.c('bookings').findOne({ id: pass.id }));
+  await assert.rejects(
+    a.ownerAccess.review('fixture-owner', admin.id, {
+      action: 'delete',
+      revision: 0,
+      reason: 'Archive the retired operator.',
+      confirmId: 'fixture-owner',
+    }),
+    { status: 409 },
+  );
+  const archived = await a.fleet.review('b2', admin, { ...input, confirmId: 'b2' });
+  assert.equal(archived.status, 'deleted');
+  await assert.rejects(b.fleet.detail('b2', { role: 'owner', id: 'fixture-owner' }), {
+    status: 404,
+  });
+  assert.equal((await b.fleet.detail('b2', admin)).status, 'deleted');
+  await a
+    .c('bookings')
+    .updateOne(
+      { id: pass.id },
+      { $set: { status: 'cancelled', cancellation: { status: 'approved' } } },
+    );
+  await a.c('refunds').insertOne({ _id: 'pending-refund', bookingId: pass.id, status: 'queued' });
+  await assert.rejects(
+    a.ownerAccess.review('fixture-owner', admin.id, {
+      action: 'delete',
+      revision: 0,
+      reason: 'Archive the retired operator.',
+      confirmId: 'fixture-owner',
+    }),
+    { status: 409 },
+  );
+  await a.c('refunds').updateOne({ _id: 'pending-refund' }, { $set: { status: 'processed' } });
+  const result = await a.ownerAccess.review('fixture-owner', admin.id, {
+    action: 'delete',
+    revision: 0,
+    reason: 'Archive the retired operator.',
+    confirmId: 'fixture-owner',
+  });
+  assert.equal(result.status, 'deleted');
+  assert.equal((await b.ownerAccess.status('fixture-owner')).canRegister, false);
+  assert.equal((await b.ownerAccess.list({ status: 'deleted' })).total, 1);
+  assert.equal((await b.c('boats').findOne({ _id: 'b1' })).status, 'deleted');
+  assert.ok(await b.c('users').findOne({ _id: 'fixture-owner' }));
+  assert.ok(await b.c('bookings').findOne({ id: pass.id }));
+  assert.ok(await b.c('refunds').findOne({ _id: 'pending-refund' }));
+  await assert.rejects(
+    b.ownerAccess.apply('fixture-owner', {
+      acceptResponsibilities: true,
+      businessName: 'River Tours',
+      operatingCity: 'Varanasi',
+      experienceYears: 1,
+    }),
+    { status: 403 },
+  );
+  assert.equal(
+    await b
+      .c('owner_application_audit')
+      .countDocuments({ userId: 'fixture-owner', action: 'delete' }),
+    1,
+  );
+});

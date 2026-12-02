@@ -10,7 +10,7 @@ export class OwnerAccess {
     const user = await this.persistence.user(id, session);
     if (!user) throw new ApiError(401, 'Sign in to continue.');
     const application = user.ownerApplication;
-    if (['pending', 'approved', 'rejected', 'suspended'].includes(application?.status))
+    if (['pending', 'approved', 'rejected', 'suspended', 'deleted'].includes(application?.status))
       return {
         status: application.status,
         canRegister: application.status === 'approved',
@@ -102,8 +102,8 @@ export class OwnerAccess {
       );
     return this.repo.transaction(async (session) => {
       const current = await this.status(id, session);
-      if (current.status === 'suspended')
-        throw new ApiError(403, 'Owner access is suspended. Contact an admin.');
+      if (['suspended', 'deleted'].includes(current.status))
+        throw new ApiError(403, 'Owner access is suspended or archived. Contact an admin.');
       if (['pending', 'approved'].includes(current.status)) return current;
       const application = {
         status: 'pending',
@@ -122,7 +122,7 @@ export class OwnerAccess {
     const status = query.status || 'pending',
       offset = Number(query.offset || 0);
     if (
-      !['pending', 'approved', 'rejected', 'suspended', 'all'].includes(status) ||
+      !['pending', 'approved', 'rejected', 'suspended', 'deleted', 'all'].includes(status) ||
       !Number.isSafeInteger(offset) ||
       offset < 0 ||
       offset > 100000
@@ -150,7 +150,7 @@ export class OwnerAccess {
   }
   async review(id, admin, input) {
     if (
-      !['approve', 'reject', 'suspend'].includes(input?.action) ||
+      !['approve', 'reject', 'suspend', 'delete'].includes(input?.action) ||
       !Number.isInteger(input.revision) ||
       typeof input.reason !== 'string' ||
       input.reason.trim().length < 10 ||
@@ -165,11 +165,21 @@ export class OwnerAccess {
       if (
         (input.action === 'reject' && !['pending', 'applicant'].includes(current.status)) ||
         (input.action === 'suspend' &&
-          !['approved', 'applicant', 'pending'].includes(current.status)) ||
+          !['approved', 'applicant', 'pending', 'rejected'].includes(current.status)) ||
         (input.action === 'approve' &&
           !['pending', 'rejected', 'suspended', 'applicant'].includes(current.status))
       )
         throw new ApiError(409, 'This owner review action is not available.');
+      if (input.action === 'delete') {
+        if (['none', 'deleted'].includes(current.status))
+          throw new ApiError(409, 'No active owner profile to archive.');
+        if (input.confirmId !== id)
+          throw new ApiError(400, 'Type the owner ID to confirm archival.');
+        const boats = await this.persistence.ownedBoats(id, session);
+        await this.requireArchiveableBoats(boats, session);
+        await this.persistence.archiveBoats(id, admin, input.reason.trim(), session);
+        await this.persistence.auditArchivedBoats(boats, admin, input.reason.trim(), session);
+      }
       if (input.action === 'approve') {
         if (input.verified !== true)
           throw new ApiError(400, 'Confirm that you reviewed the owner application.');
@@ -188,9 +198,12 @@ export class OwnerAccess {
         )
           throw new ApiError(409, 'Verified identity is required before owner approval.');
       }
-      const status = { approve: 'approved', reject: 'rejected', suspend: 'suspended' }[
-        input.action
-      ];
+      const status = {
+        approve: 'approved',
+        reject: 'rejected',
+        suspend: 'suspended',
+        delete: 'deleted',
+      }[input.action];
       const next = {
         ...(user.ownerApplication || {}),
         appliedAt: user.ownerApplication?.appliedAt || new Date().toISOString(),
@@ -215,6 +228,18 @@ export class OwnerAccess {
       );
       return this.status(id, session);
     });
+  }
+  async requireArchiveableBoats(boats, session) {
+    if (
+      await this.persistence.activeObligations(
+        boats.map((boat) => boat._id),
+        session,
+      )
+    )
+      throw new ApiError(
+        409,
+        'Resolve upcoming journeys, active checkouts and pending cancellations or refunds before archival.',
+      );
   }
   async bookings(id, query = {}) {
     const offset = Number(query.offset || 0);

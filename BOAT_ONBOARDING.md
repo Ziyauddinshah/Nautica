@@ -165,3 +165,17 @@ Use **Reload saved details and checks** after another person updates contact pro
 or documents. Reloading replaces unsaved form edits and clears the declaration.
 The backend still checks authorization, valid documents and contact proof; these
 messages do not bypass any submission or independent-approval requirement.
+
+## Admin fleet lifecycle controls
+
+Open a boat in the admin fleet portal and expand **Suspend or delete boat**.
+Admins can suspend drafts, pending, rejected or approved vessels with a reason.
+Suspension stops new bookings without cancelling existing reservations. It does
+not waive document checks or independent approval requirements.
+
+**Delete boat (archive)** requires a reason and the exact boat ID. Confirmed
+journeys today or later, live checkout holds, requested cancellations and unresolved
+refunds block archival. Archived vessels remain visible to admins with their
+history; owners cannot access them and customers cannot book them. Document-expiry
+reminders stop for archived boats. This is record retention, not physical deletion.
+A suspension or archival action is audited with the acting admin and reason.

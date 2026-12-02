@@ -54,7 +54,10 @@ export class BoatRegistry {
       id,
       session,
     });
-    if (!boat || (actor.role !== 'admin' && boat.ownerId !== actor.id))
+    if (
+      !boat ||
+      (actor.role !== 'admin' && (boat.ownerId !== actor.id || boat.status === 'deleted'))
+    )
       throw new ApiError(404, 'Boat not found.');
     if (actor.role !== 'admin') await this.repo.ownerAccess.requireRegistration(actor.id, session);
     return boat;
@@ -756,7 +759,7 @@ export class BoatRegistry {
   async review(id, actor, input) {
     if (actor.role !== 'admin') throw new ApiError(403, 'Administrator access required.');
     if (
-      !['approve', 'reject', 'suspend', 'withdraw'].includes(input.action) ||
+      !['approve', 'reject', 'suspend', 'withdraw', 'delete'].includes(input.action) ||
       typeof input.notes !== 'string' ||
       input.notes.trim().length < 10 ||
       input.notes.length > 2000
@@ -801,13 +804,28 @@ export class BoatRegistry {
         };
       }
       if (input.action === 'suspend') {
-        if (boat.status !== 'approved')
-          throw new ApiError(409, 'Only an approved boat can be suspended.');
+        if (['deleted', 'suspended'].includes(boat.status))
+          throw new ApiError(409, 'This boat cannot be suspended.');
         boat.status = 'suspended';
         boat.review = {
           ...boat.review,
           suspensionReason: input.notes.trim(),
         };
+      }
+      if (input.action === 'delete') {
+        if (boat.status === 'deleted') throw new ApiError(409, 'Boat is already archived.');
+        if (input.confirmId !== id)
+          throw new ApiError(400, 'Type the boat ID to confirm archival.');
+        await this.mutable(boat, session);
+        await this.repo.ownerAccess.requireArchiveableBoats([boat], session);
+        boat.status = 'deleted';
+        boat.review = {
+          ...boat.review,
+          archivedAt: new Date().toISOString(),
+          archivedBy: actor.id,
+          archiveReason: input.notes.trim(),
+        };
+        if (boat.assistance) boat.assistance = { ...boat.assistance, status: 'completed' };
       }
       if (input.action === 'withdraw') {
         if (boat.status !== 'pending')

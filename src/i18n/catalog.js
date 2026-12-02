@@ -1,5 +1,20 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  deleted: 'संग्रहीत',
+  'Suspend or delete boat': 'नाव निलंबित करें या हटाएँ',
+  'Suspend boat': 'नाव निलंबित करें',
+  'Delete boat (archive)': 'नाव हटाएँ (संग्रहीत करें)',
+  'Delete owner access (archive)': 'मालिक की पहुँच हटाएँ (संग्रहीत करें)',
+  'Type the ID to confirm deletion': 'हटाने की पुष्टि के लिए आईडी लिखें',
+  'Archived boat. Booking and payment history is preserved.':
+    'नाव संग्रहीत है। बुकिंग और भुगतान का इतिहास सुरक्षित है।',
+  'Suspension stops new bookings. Deletion archives the boat and preserves history. Resolve active journeys and payments first.':
+    'निलंबन नई बुकिंग रोकता है। हटाने पर नाव संग्रहीत होती है और इतिहास सुरक्षित रहता है। पहले सक्रिय यात्राएँ और भुगतान निपटाएँ।',
+  'Deleting owner access archives their boats. Customer login, bookings and payments remain available.':
+    'मालिक की पहुँच हटाने पर उनकी नावें संग्रहीत होती हैं। ग्राहक लॉगिन, बुकिंग और भुगतान उपलब्ध रहते हैं।',
+  'Owner access is suspended or archived. Contact an admin. Your customer account remains available.':
+    'मालिक की पहुँच निलंबित या संग्रहीत है। एडमिन से संपर्क करें। ग्राहक खाता उपलब्ध रहेगा।',
+
   'Email and mobile verified. Complete identity verification and wait for admin owner approval.':
     'ईमेल और मोबाइल सत्यापित हैं। पहचान सत्यापन पूरा करें और एडमिन द्वारा मालिक स्वीकृति की प्रतीक्षा करें।',
   'Submit your business details for owner review.':
