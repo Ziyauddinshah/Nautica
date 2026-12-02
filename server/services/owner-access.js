@@ -9,27 +9,208 @@ export class OwnerAccess {
   async status(id, session) {
     const user = await this.persistence.user(id, session);
     if (!user) throw new ApiError(401, 'Sign in to continue.');
-    if (await this.persistence.boat(id, true, session))
-      return { status: 'approved', canRegister: true, canViewBookings: true };
+    const application = user.ownerApplication;
+    if (['pending', 'approved', 'rejected', 'suspended'].includes(application?.status))
+      return {
+        status: application.status,
+        canRegister: application.status === 'approved',
+        canViewBookings: application.status === 'approved',
+        canVerify: ['pending', 'approved', 'suspended'].includes(application.status),
+        identityRequired: application.responsibilitiesVersion === 'owner-v2',
+        revision: application.revision || 0,
+        application: {
+          businessName: application.businessName,
+          operatingCity: application.operatingCity,
+          experienceYears: application.experienceYears,
+          decisionReason: application.decisionReason || '',
+          appliedAt: application.appliedAt,
+        },
+      };
+    const approved = Boolean(await this.persistence.boat(id, true, session));
     const applied =
-      Boolean(user.ownerApplication?.appliedAt) ||
-      Boolean(await this.persistence.boat(id, false, session));
-    return { status: applied ? 'applicant' : 'none', canRegister: applied, canViewBookings: false };
+      Boolean(application?.appliedAt) || Boolean(await this.persistence.boat(id, false, session));
+    return {
+      status: approved ? 'approved' : applied ? 'applicant' : 'none',
+      canRegister: applied || approved,
+      canViewBookings: approved,
+      canVerify: applied || approved,
+      legacy: applied || approved,
+      revision: 0,
+    };
   }
   async requireApplicant(id, session) {
     const access = await this.status(id, session);
-    if (!access.canRegister)
-      throw new ApiError(403, 'Apply to become a boat owner before registering a boat.');
+    if (!access.canVerify)
+      throw new ApiError(403, 'An active owner application is required for verification.');
     return access;
+  }
+  async requireRegistration(id, session) {
+    const access = await this.status(id, session);
+    if (!access.canRegister)
+      throw new ApiError(403, 'Admin owner approval is required before managing boats.');
+    return access;
+  }
+  async requireOperating(id, session) {
+    if (session) await this.persistence.fence(id, session);
+    const access = await this.status(id, session);
+    if (!access.canRegister)
+      throw new ApiError(409, 'This owner is not approved to accept new bookings.');
+    if (access.identityRequired) {
+      const user = await this.persistence.user(id, session),
+        evidence = await this.persistence.identity(id, session);
+      const normalize = (value) =>
+        String(value || '')
+          .normalize('NFKC')
+          .trim()
+          .replace(/\s+/g, ' ')
+          .toLowerCase();
+      if (
+        !evidence?.identity?.expiresAt ||
+        +new Date(evidence.identity.expiresAt) <= Date.now() ||
+        normalize(evidence.identity.name) !== normalize(user.name)
+      )
+        throw new ApiError(
+          409,
+          'Current identity verification is required to accept new bookings.',
+        );
+    }
   }
   async apply(id, input) {
     if (input?.acceptResponsibilities !== true)
       throw new ApiError(400, 'Accept the boat-owner responsibilities to apply.');
+    if (Object.keys(input).some((key) => /aadhaar|aadhar|uidai/i.test(key)))
+      throw new ApiError(
+        400,
+        'Use hosted identity verification; do not submit Aadhaar numbers here.',
+      );
+    const businessName = typeof input.businessName === 'string' ? input.businessName.trim() : '';
+    const operatingCity = typeof input.operatingCity === 'string' ? input.operatingCity.trim() : '';
+    if (
+      businessName.length < 2 ||
+      businessName.length > 120 ||
+      operatingCity.length < 2 ||
+      operatingCity.length > 80 ||
+      /[<>\x00-\x1f]/.test(businessName + operatingCity) ||
+      [businessName, operatingCity].some((value) => value.replace(/\D/g, '').length === 12) ||
+      !Number.isInteger(input.experienceYears) ||
+      input.experienceYears < 0 ||
+      input.experienceYears > 70
+    )
+      throw new ApiError(
+        400,
+        'Enter a business name, operating city and valid years of experience.',
+      );
     return this.repo.transaction(async (session) => {
-      await this.status(id, session);
-      await this.persistence.apply(
-        id,
-        { appliedAt: new Date().toISOString(), responsibilitiesVersion: 'owner-v1' },
+      const current = await this.status(id, session);
+      if (current.status === 'suspended')
+        throw new ApiError(403, 'Owner access is suspended. Contact an admin.');
+      if (['pending', 'approved'].includes(current.status)) return current;
+      const application = {
+        status: 'pending',
+        revision: current.revision + 1,
+        businessName,
+        operatingCity,
+        experienceYears: input.experienceYears,
+        appliedAt: new Date().toISOString(),
+        responsibilitiesVersion: 'owner-v2',
+      };
+      await this.persistence.apply(id, application, session);
+      return this.status(id, session);
+    });
+  }
+  async list(query = {}) {
+    const status = query.status || 'pending',
+      offset = Number(query.offset || 0);
+    if (
+      !['pending', 'approved', 'rejected', 'suspended', 'all'].includes(status) ||
+      !Number.isSafeInteger(offset) ||
+      offset < 0 ||
+      offset > 100000
+    )
+      throw new ApiError(400, 'Invalid application filter or page.');
+    const { rows, total } = await this.persistence.applications(status, offset);
+    const applications = [];
+    for (const row of rows) {
+      const access = await this.status(row._id),
+        proof = await this.repo.verification.status(row._id);
+      applications.push({
+        id: row._id,
+        name: row.name,
+        email: row.email,
+        phone: row.phone,
+        ...access,
+        verification: {
+          email: proof.emailVerified,
+          mobile: proof.mobileVerified,
+          identity: proof.identityVerified,
+        },
+      });
+    }
+    return { applications, total, offset, limit: 50 };
+  }
+  async review(id, admin, input) {
+    if (
+      !['approve', 'reject', 'suspend'].includes(input?.action) ||
+      !Number.isInteger(input.revision) ||
+      typeof input.reason !== 'string' ||
+      input.reason.trim().length < 10 ||
+      input.reason.length > 1000
+    )
+      throw new ApiError(400, 'Choose an owner review action and enter a reason.');
+    return this.repo.transaction(async (session) => {
+      const current = await this.status(id, session),
+        user = await this.persistence.user(id, session);
+      if (current.revision !== input.revision)
+        throw new ApiError(409, 'Owner application changed. Reload before reviewing.');
+      if (
+        (input.action === 'reject' && !['pending', 'applicant'].includes(current.status)) ||
+        (input.action === 'suspend' &&
+          !['approved', 'applicant', 'pending'].includes(current.status)) ||
+        (input.action === 'approve' &&
+          !['pending', 'rejected', 'suspended', 'applicant'].includes(current.status))
+      )
+        throw new ApiError(409, 'This owner review action is not available.');
+      if (input.action === 'approve') {
+        if (input.verified !== true)
+          throw new ApiError(400, 'Confirm that you reviewed the owner application.');
+        await this.repo.verification.require(id, session);
+        const evidence = await this.persistence.identity(id, session);
+        const normalized = (value) =>
+          String(value || '')
+            .normalize('NFKC')
+            .trim()
+            .replace(/\s+/g, ' ')
+            .toLowerCase();
+        if (
+          !evidence?.identity?.expiresAt ||
+          +new Date(evidence.identity.expiresAt) <= Date.now() ||
+          normalized(evidence.identity.name) !== normalized(user.name)
+        )
+          throw new ApiError(409, 'Verified identity is required before owner approval.');
+      }
+      const status = { approve: 'approved', reject: 'rejected', suspend: 'suspended' }[
+        input.action
+      ];
+      const next = {
+        ...(user.ownerApplication || {}),
+        appliedAt: user.ownerApplication?.appliedAt || new Date().toISOString(),
+        status,
+        revision: current.revision + 1,
+        decisionReason: input.reason.trim(),
+        decidedAt: new Date().toISOString(),
+        decidedBy: admin,
+      };
+      await this.persistence.apply(id, next, session);
+      await this.persistence.audit(
+        {
+          _id: id + ':' + next.revision,
+          userId: id,
+          action: input.action,
+          actor: admin,
+          at: next.decidedAt,
+          reason: next.decisionReason,
+          verified: input.action === 'approve',
+        },
         session,
       );
       return this.status(id, session);

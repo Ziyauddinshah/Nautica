@@ -47,7 +47,7 @@ export class OwnerVerification {
       identityEnabled: Boolean(this.provider?.enabled),
       emailVerified: emailVerified(user),
       registrationEligible: mobile && emailVerified(user),
-      identityRequired: false,
+      identityRequired: user?.ownerApplication?.responsibilitiesVersion === 'owner-v2',
       mobileVerified: mobile,
       identityVerified: identity,
       phone: row?.mobile?.phone || smsPhone(user?.phone) || '',

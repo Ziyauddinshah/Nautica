@@ -1,3 +1,4 @@
+import AdminOwnerApplications from './AdminOwnerApplications.jsx';
 import AdminActivity from './AdminActivity.jsx';
 import DisplayPreferences from './DisplayPreferences.jsx';
 /** @file React admin dashboard view; authorization and authoritative state remain on the server. */
@@ -210,6 +211,7 @@ export default function AdminDashboard() {
       <header className="header">
         <DisplayPreferences />
         <a href="/admin/operations">{t('Operational alerts')}</a>
+        <a href="#owner-applications">{t('Owner application approvals')}</a>
         <a href="/admin/fleet">{t('Fleet review')}</a>
         <a className="brand" href="/">
           {t('\u2693 Nautica')}
@@ -259,6 +261,11 @@ export default function AdminDashboard() {
                     )}
               </p>
             )}
+            <AdminOwnerApplications
+              key={'owners:' + session.username}
+              refresh={refresh + backgroundRefresh}
+              onExpired={() => setSession(null)}
+            />
             <AdminActivity
               key={session.username}
               view={view}

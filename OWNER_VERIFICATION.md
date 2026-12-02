@@ -1,6 +1,11 @@
-# Boat-owner email, mobile and optional identity verification
+# Boat-owner contact and hosted identity verification
 
-## Verification timing for basic drafts
+New `owner-v2` applications require admin owner approval with verified email,
+mobile and provider-confirmed identity **before** boat registration access is
+granted. See [OWNER_ACCESS.md](OWNER_ACCESS.md). The compatibility notes below
+apply to existing operators and do not approve a new owner application.
+
+## Legacy verification timing for basic drafts
 
 A signed-in owner can save a quick private boat draft and request registration
 assistance before email/mobile proof is complete. This is not permission to
@@ -8,9 +13,9 @@ activate, publish or sell trips. Verified current email/mobile remain required
 before submission and independent approval. See
 [BOAT_ONBOARDING.md](BOAT_ONBOARDING.md) for the simplified workflow.
 
-Owners must verify their **email and mobile number** at `/owner` before submitting a boat for approval and activation. Basic drafts can be saved first. The legacy detailed-create path still requires verified contacts. No external identity-provider step is required. This applies to admin-submitted boats too: the linked owner's contact proofs must be valid. Existing records and history remain accessible.
+Owners must verify their **email and mobile number** at `/owner` before submitting a boat for approval and activation. Basic drafts can be saved first. The legacy detailed-create path still requires verified contacts. For legacy access, no external identity-provider step is required. This applies to admin-submitted boats too: the linked owner's contact proofs must be valid. Existing records and history remain accessible.
 
-Contact verification does not establish a legal name, government identity or boat ownership. No identity grant is fabricated: `identityVerified` remains false unless an actual authorized provider verifies it. Required boat documents, ownership/authority review, independent admin approval, valid mobile proof and email/address binding remain enforced before publication and new sales. The optional hosted identity integration is retained for future use but is not a registration or production-readiness dependency.
+Contact verification does not establish a legal name, government identity or boat ownership. No identity grant is fabricated: `identityVerified` remains false unless an actual authorized provider verifies it. Required boat documents, ownership/authority review, independent admin approval, valid mobile proof and email/address binding remain enforced before publication and new sales. The hosted identity integration is required for new owner-v2 approvals; legacy operators retain the prior contact-only rule until explicitly reviewed.
 
 ## Mobile verification with TextBee
 
@@ -129,3 +134,13 @@ bridge settings remain configured on the server. The retained server adapter is
 separate compatibility/integration code; it is not part of this registration UI.
 After updating a deployed build, rebuild the frontend, restart the app and refresh
 existing browser tabs to avoid seeing an older bundle.
+
+## Owner-application approval (owner-v2)
+
+New owner applications now require admin approval backed by email, mobile and
+current provider-confirmed identity evidence. The earlier contact-only bypass
+remains a compatibility rule for pre-existing access; it cannot approve a new
+owner-v2 application. Users complete the identity step on the provider's hosted
+page, without a full Aadhaar-number input in Nautica. An unconfigured bridge leaves
+this step unavailable and blocks new owner approval. See [OWNER_ACCESS.md](OWNER_ACCESS.md)
+for the review state machine, audit records and deployment instructions.

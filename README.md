@@ -8,9 +8,10 @@ is read-only for owners after registration review. See [OWNER_LISTING_UPDATES.md
 
 ## Customer and boat-owner access
 
-One account can book trips and apply to become a boat owner. Applicants manage
-their own drafts; independent boat approval unlocks the owner dashboard and
-bookings for owned, approved boats. See [OWNER_ACCESS.md](OWNER_ACCESS.md).
+One account can book trips and request boat-owner access. Admins approve, reject
+or suspend owner applications after contact and hosted identity verification.
+Owner approval permits registration; each boat still needs separate approval.
+See [OWNER_ACCESS.md](OWNER_ACCESS.md), including provider setup and legacy rollout.
 
 ## Three daily boat trips
 

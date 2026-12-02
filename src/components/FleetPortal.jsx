@@ -1,3 +1,4 @@
+import OwnerIdentityVerification from './OwnerIdentityVerification.jsx';
 import BoatSubmissionChecklist, { submissionBlockers } from './BoatSubmissionChecklist.jsx';
 import {
   ownerMaintenance,
@@ -296,6 +297,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
             )}
           </p>
         )}
+        {!admin && ownerAccess?.identityRequired && <OwnerIdentityVerification user={user} />}
         {!admin && ownerAccess?.canViewBookings && <OwnerBookings />}
         <p>
           {t(

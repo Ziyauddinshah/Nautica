@@ -1,73 +1,98 @@
-# Customer and boat-owner access
+# Admin-controlled boat-owner approval
 
-Nautica uses one customer account. Applying to operate boats does not replace the
-account, create another password or prevent the person from booking a journey.
-Admin accounts and their MFA/session remain separate.
+A customer keeps one account and can apply for owner privileges from `/owner`.
+Owner approval is separate from boat approval: approving the person permits boat
+registration, but every vessel still needs its own document and operating review.
+Customer booking/history access is not removed by an owner rejection/suspension.
 
-## Account progression
+## Application and verification
 
-| Access          | What the account can do                                                                                                                                                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Customer        | Book trips and view its own customer history. The owner link says **Become a boat owner**.                                                                                                                                                         |
-| Owner applicant | After explicitly accepting the owner responsibilities, create and manage its own private boat drafts. The link says **My owner application**. Contact proof, document scanning and independent admin review are still required before publication. |
-| Approved owner  | After an admin approves an owned boat, use **Owner dashboard** and view bookings for its own approved boats. Customer booking features remain available.                                                                                           |
+New applicants provide business/operator name, operating city, years of experience
+and the responsibilities acknowledgement. The legal identity name is the existing
+account name and must match the trusted identity result. No full Aadhaar number,
+Aadhaar image or Aadhaar document is collected in this application form. Direct
+Aadhaar-number fields are rejected rather than stored. Do not put identity numbers
+in free-text business fields.
 
-At `/owner`, a customer first sees the application steps and an unchecked
-responsibility acknowledgement. Applying records a server timestamp and
-`owner-v1` responsibilities version in the existing user document. Registration
-input and application JSON cannot set approval status, role, user ID or admin
-privileges. The authenticated session determines the account being updated.
+After submission the status is Pending. Applicants can verify email, mobile and
+identity, but cannot create/manage boats or view passenger records until approved.
+The hosted identity workflow uses the existing authorized identity bridge. Users
+enter Aadhaar information only on the provider's page; Nautica stores its bound
+verification result, not a full Aadhaar number. Consent and account/request binding
+are checked server-side. A verified account name must match the provider result.
 
-There is no extra approval shortcut: submitting the boat places it in the admin
-fleet-review queue. Existing independent approval and valid-document rules decide
-whether it can be approved and accept reservations. Applicant access alone never
-publishes a boat or grants passenger-booking access.
+### Required production dependency
 
-## Backend enforcement
+Configure a real authorized verification provider through the existing server-only
+bridge contract in [OWNER_VERIFICATION.md](OWNER_VERIFICATION.md). Its private
+settings are `IDENTITY_BRIDGE_URL`, `IDENTITY_BRIDGE_KEY` and
+`IDENTITY_CHECKOUT_ORIGIN`; the bridge validates responses from the authorized
+service. These are not generic UIDAI endpoints and a made-up endpoint or key must
+not be used. Provider credentials stay outside the browser and source control.
 
-`OwnerAccess` is the business service; `OwnerAccessRepository` owns all queries.
-The authenticated endpoints are:
+Without the provider, the UI says verification is unavailable and new owner
+approvals remain blocked. SMS/email OTP only prove contact ownership and do not
+claim to verify Aadhaar. Prior contact-only skipping applies to legacy access,
+not to new `owner-v2` applications.
 
-- `GET /api/owner/application`: safe capability/status projection for this account.
-- `POST /api/owner/application`: explicit application with
-  `{ "acceptResponsibilities": true }`.
-- `GET /api/owner/bookings?offset=0`: approved-vessel booking records, 50 per page.
+## Admin decisions
 
-Boat registration and owner-verification HTTP endpoints check applicant access.
-The fleet service separately checks owner access and record ownership; a hidden
-button is not an authorization control. Applicant/approved-owner sessions cannot
-use admin approval routes. Other users' private boats and documents still return
-404 rather than disclosing their existence.
+Sign in with admin MFA, then open **Owner application approvals** on `/admin`.
+Filter Pending, Approved, Rejected, Suspended or All, select an application and
+enter a decision reason (10–1000 characters).
 
-Owner booking queries derive the allowed boat IDs from the database. Request
-parameters cannot select another owner. Responses include the booking ID, vessel,
-trip/seats, passenger name/phone and payment amount/status needed for operations.
-They exclude passenger email, payment references, card details, credentials,
-provider payloads and documents. The dashboard explains that contact details are
-for operating the booked journey, not marketing. Access checks run on every
-request; the client never stores roles or passenger lists in local storage.
+- **Approve owner:** requires current verified email, mobile and identity, plus
+  explicit confirmation of manual application review. A manual checkbox cannot
+  substitute for signed/server-confirmed identity evidence.
+- **Reject owner application:** returns the reason to the applicant, who can
+  correct the details and resubmit. Pending applicants have no operating access.
+- **Suspend owner access:** blocks registration/maintenance, passenger-booking
+  access, public listings and new sales for that owner. The person cannot undo it
+  by submitting another application. They may update verification evidence so an
+  admin can later restore access through approval.
 
-## Existing accounts and access changes
+Owner approval does not approve a boat, bypass scanning, change seats or trigger
+cancellation/refund. Existing tickets/history remain recorded; admins must manage
+affected journeys through the existing operational/cancellation/refund workflows.
+Approved owners can still submit only photos and expired-certificate replacements
+for already-reviewed boats, as described in [OWNER_LISTING_UPDATES.md](OWNER_LISTING_UPDATES.md).
 
-Existing accounts with owned boats retain applicant access, without requiring
-new consent to be invented for historical users. An existing approved boat gives
-approved-owner access. An administrator assigning an existing boat to a registered
-account also makes that account an owner applicant/approved owner as appropriate.
-No bulk role migration or blanket promotion of registered customers is needed.
+## Security and consistency
 
-Approval is derived from live, admin-controlled boat status. If an account has no
-remaining approved boat, it falls back to applicant access and cannot query the
-owner booking ledger. Suspending or transferring a boat removes it from that
-account's allowed booking IDs. Document/verification expiry still blocks sales
-through the existing publication rules; owner status does not override them.
-Menus refresh in the background and on account changes, while the backend remains
-authoritative even if a browser has stale labels.
+`OwnerAccess` owns role decisions; `OwnerAccessRepository` owns persistence. The
+customer status and application endpoints remain `/api/owner/application`.
+Admin-only routes are `GET /api/admin/owner-applications` and
+`POST /api/admin/owner-applications/:userId/review`. They use existing admin MFA
+sessions, same-origin protections, throttling and server-owned user IDs/actor names.
+The request payload cannot grant a role or mark identity as verified.
 
-Deploy frontend and backend together. Older clients attempting a first boat
-registration without applying receive 403 and must open the new application flow.
-SQLite remains a legacy test/migration adapter; owner applications require the
-online MongoDB runtime.
+The application has a revision counter and each admin decision is recorded in
+`owner_application_audit`, including the actor, time, reason and verification
+acknowledgement. Stale decisions fail instead of overwriting a newer review.
+Application and audit writes share a majority transaction. Checkout writes a
+shared account fence so concurrent suspension and reservation work serialize
+across replicas. Public catalogues and private owner APIs recheck permissions.
+New approved owners also need current identity proof to accept new sales.
 
-Regression tests cover explicit opt-in, cross-account UI changes, attempted
-self-promotion, HTTP access checks, real independent boat approval, ownership
-isolation, suspension, existing-owner continuity and private document boundaries.
+Admin responses include application/contact information needed for review and
+verification booleans, excluding raw identity numbers, credentials and provider
+payloads. Owners receive only their own status/reason/profile. Roles and passenger
+records are not cached in browser local storage. Owner booking responses remain
+restricted to approved boats currently owned by the account.
+
+## Existing data and rollout
+
+Pre-existing applications without an explicit decision retain legacy behavior:
+accounts with existing boats keep draft access and approved boats retain their
+existing owner access. This avoids inventing Aadhaar proof or retroactively
+locking all operators. New applications use `owner-v2` and require explicit admin
+approval. An admin can explicitly suspend a legacy owner's access as well.
+Once a decision exists, it takes precedence over any approved boat; a user cannot
+recover permissions by pointing to an old approved boat.
+
+No database reset is required. Startup creates the supporting application/audit
+indexes in the existing MongoDB database. Deploy the updated backend/frontend on
+**all replicas together**; older server code does not enforce the new decision
+override. Existing password/session handling and separate boat approvals remain
+unchanged. Keep actual provider credentials private and test its hosted flow on
+staging before accepting real applications.

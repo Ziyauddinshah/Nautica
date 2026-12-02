@@ -31,9 +31,9 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [FLEET_REGISTRATION.md](../FLEET_REGISTRATION.md) | Boat registration — India / Varanasi. |
 | [JOURNEY_LISTING_ACCESSIBILITY.md](../JOURNEY_LISTING_ACCESSIBILITY.md) | Journey shortcuts, cancellation preview and accessible boat listings. |
 | [LOCAL_SETUP.md](../LOCAL_SETUP.md) | Local testing. |
-| [OWNER_ACCESS.md](../OWNER_ACCESS.md) | Customer and boat-owner access. |
+| [OWNER_ACCESS.md](../OWNER_ACCESS.md) | Admin-controlled boat-owner approval. |
 | [OWNER_LISTING_UPDATES.md](../OWNER_LISTING_UPDATES.md) | Owner maintenance: photos and expired certificates only. |
-| [OWNER_VERIFICATION.md](../OWNER_VERIFICATION.md) | Boat-owner email, mobile and optional identity verification. |
+| [OWNER_VERIFICATION.md](../OWNER_VERIFICATION.md) | Boat-owner contact and hosted identity verification. |
 | [README.md](../README.md) | Nautica — React, Node and shared MongoDB. |
 | [REFUND_POLICY.md](../REFUND_POLICY.md) | Cancellation policy and booking acceptance. |
 | [SECURITY.md](../SECURITY.md) | Security reporting and maintenance. |
@@ -239,6 +239,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/AdminActivity.jsx](../src/components/AdminActivity.jsx) | Distinct admin work queues with database counts and paginated fleet/payment records. |
 | [src/components/AdminBoatDocuments.jsx](../src/components/AdminBoatDocuments.jsx) | Admin document inventory for manual review; file access remains enforced by the server. |
 | [src/components/AdminDashboard.jsx](../src/components/AdminDashboard.jsx) | React admin dashboard view; authorization and authoritative state remain on the server. |
+| [src/components/AdminOwnerApplications.jsx](../src/components/AdminOwnerApplications.jsx) | Authenticated admin decisions on owner accounts; boat approval remains a separate workflow. |
 | [src/components/AdminSecurity.jsx](../src/components/AdminSecurity.jsx) | React admin security view; authorization and authoritative state remain on the server. |
 | [src/components/AdminSignIn.jsx](../src/components/AdminSignIn.jsx) | React admin sign in view; authorization and authoritative state remain on the server. |
 | [src/components/AmenityPicker.jsx](../src/components/AmenityPicker.jsx) | Select common amenities without typing; preserve optional custom and legacy values. |
@@ -261,6 +262,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/ListingPhotoUpload.jsx](../src/components/ListingPhotoUpload.jsx) | Owner photo upload with explicit public-sharing consent, separate from legal documents. |
 | [src/components/OperationsDashboard.jsx](../src/components/OperationsDashboard.jsx) | React operations dashboard view; authorization and authoritative state remain on the server. |
 | [src/components/OwnerBookings.jsx](../src/components/OwnerBookings.jsx) | Approved owners see only the minimum booking information needed for their own vessels. |
+| [src/components/OwnerIdentityVerification.jsx](../src/components/OwnerIdentityVerification.jsx) | Hosted identity verification: Aadhaar is entered only with the configured authorized provider. |
 | [src/components/OwnerListingEditor.jsx](../src/components/OwnerListingEditor.jsx) | Owners propose presentation changes while the reviewed listing and existing trips remain active. |
 | [src/components/OwnerPortal.jsx](../src/components/OwnerPortal.jsx) | One-account owner application gate; server capability checks remain authoritative. |
 | [src/components/OwnerVerification.jsx](../src/components/OwnerVerification.jsx) | React owner verification view; authorization and authoritative state remain on the server. |
@@ -310,6 +312,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/App.test.jsx](../tests/App.test.jsx) | Regression tests for app behavior using isolated fixtures. |
 | [tests/adminActivity.test.jsx](../tests/adminActivity.test.jsx) | Admin work queues separate financial receipts from action queues and handle unavailable data. |
 | [tests/adminBoatDocuments.test.jsx](../tests/adminBoatDocuments.test.jsx) | Manual review inventory exposes declared details while preserving quarantine access rules. |
+| [tests/adminOwnerApplications.test.jsx](../tests/adminOwnerApplications.test.jsx) | Admin approval is separate from boat review and requires actual identity evidence. |
 | [tests/adminSecurity.test.jsx](../tests/adminSecurity.test.jsx) | Regression tests for admin security behavior using isolated fixtures. |
 | [tests/aftercare.test.jsx](../tests/aftercare.test.jsx) | Regression tests for aftercare behavior using isolated fixtures. |
 | [tests/apiMock.js](../tests/apiMock.js) | Browser test apiMock support using synthetic data and fake API responses. |

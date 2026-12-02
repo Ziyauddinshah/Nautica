@@ -97,7 +97,11 @@ export async function createMongoIndexes(db) {
     ],
     boat_documents: [[{ boatId: 1 }, {}]],
     boat_audit: [[{ boatId: 1, at: -1 }, {}]],
-    users: [[{ email: 1 }, { unique: true }]],
+    users: [
+      [{ email: 1 }, { unique: true }],
+      [{ 'ownerApplication.status': 1, 'ownerApplication.appliedAt': -1 }, {}],
+    ],
+    owner_application_audit: [[{ userId: 1, at: -1 }, {}]],
     sessions: [
       [{ expiresAt: 1 }, { expireAfterSeconds: 0 }],
       [{ userId: 1 }, {}],

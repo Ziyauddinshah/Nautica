@@ -56,7 +56,7 @@ export class BoatRegistry {
     });
     if (!boat || (actor.role !== 'admin' && boat.ownerId !== actor.id))
       throw new ApiError(404, 'Boat not found.');
-    if (actor.role !== 'admin') await this.repo.ownerAccess.requireApplicant(actor.id, session);
+    if (actor.role !== 'admin') await this.repo.ownerAccess.requireRegistration(actor.id, session);
     return boat;
   }
   checkRevision(boat, revision) {
@@ -149,7 +149,7 @@ export class BoatRegistry {
       );
   }
   async create(actor, input) {
-    if (actor.role !== 'admin') await this.repo.ownerAccess.requireApplicant(actor.id);
+    if (actor.role !== 'admin') await this.repo.ownerAccess.requireRegistration(actor.id);
     const quick = input.quick === true;
     if (quick && actor.role !== 'owner')
       throw new ApiError(400, 'Quick registration is for the signed-in owner.');
@@ -170,7 +170,8 @@ export class BoatRegistry {
       };
     try {
       return await this.repo.transaction(async (session) => {
-        if (actor.role !== 'admin') await this.repo.ownerAccess.requireApplicant(actor.id, session);
+        if (actor.role !== 'admin')
+          await this.repo.ownerAccess.requireRegistration(actor.id, session);
         if (actor.role === 'admin') {
           const owner =
             typeof input.ownerEmail === 'string'
@@ -181,6 +182,7 @@ export class BoatRegistry {
               : null;
           if (!owner)
             throw new ApiError(400, 'Enter the registered email of a verified boat owner.');
+          await this.repo.ownerAccess.requireRegistration(owner._id, session);
           boat.ownerId = owner._id;
         }
         if (!quick) {
@@ -222,7 +224,7 @@ export class BoatRegistry {
     }
   }
   async list(actor, query = {}) {
-    if (actor.role !== 'admin') await this.repo.ownerAccess.requireApplicant(actor.id);
+    if (actor.role !== 'admin') await this.repo.ownerAccess.requireRegistration(actor.id);
     const offset = Number(query.offset || 0),
       limit = 50;
     if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000)
@@ -303,6 +305,7 @@ export class BoatRegistry {
         session,
       });
       if (!user) throw new ApiError(400, 'Enter the registered email of a verified boat owner.');
+      await this.repo.ownerAccess.requireRegistration(user._id, session);
       await this.repo.verification.require(user._id, session);
       await this.repo.emailProof.require(user._id, session);
       try {
@@ -769,6 +772,7 @@ export class BoatRegistry {
           throw new ApiError(403, 'A different administrator must review this submission.');
       }
       if (input.action === 'approve') {
+        await this.repo.ownerAccess.requireOperating(boat.ownerId, session);
         boatDetails(boat.details);
         await this.repo.verification.require(boat.ownerId, session);
         const checks = approvalChecks(input);
@@ -976,7 +980,12 @@ export class BoatRegistry {
             .filter((boat) => completeDocuments(boat, today, true))
             .map(async (boat) => {
               const state = await this.repo.verification.status(boat.ownerId);
-              return state.registrationEligible ? publicBoat(boat) : null;
+              const access = await this.repo.ownerAccess.status(boat.ownerId);
+              return state.registrationEligible &&
+                access.canRegister &&
+                (!access.identityRequired || state.identityVerified)
+                ? publicBoat(boat)
+                : null;
             }),
         )
       ).filter(Boolean),
@@ -993,6 +1002,7 @@ export class BoatRegistry {
         });
     if (!boat || !completeDocuments(boat, date, true))
       throw new ApiError(409, 'Boat is not approved or its documents are not valid for this trip.');
+    await this.repo.ownerAccess.requireOperating(boat.ownerId, session);
     await this.repo.verification.require(boat.ownerId, session);
     return publicBoat(boat);
   }

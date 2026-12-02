@@ -10,7 +10,7 @@ test('customers must explicitly apply before the fleet screen or owner API reque
     if (path === '/api/owner/application')
       return json(
         options.method === 'POST'
-          ? { status: 'applicant', canRegister: true, canViewBookings: false }
+          ? { status: 'pending', canRegister: false, canViewBookings: false, canVerify: true }
           : { status: 'none', canRegister: false, canViewBookings: false },
       );
     return json({ boats: [], total: 0 });
@@ -19,16 +19,20 @@ test('customers must explicitly apply before the fleet screen or owner API reque
   const submit = await screen.findByRole('button', { name: 'Start owner application' });
   expect(submit.disabled).toBe(true);
   expect(fetch.mock.calls.some(([path]) => path.startsWith('/api/owner/boats'))).toBe(false);
+  fireEvent.change(screen.getByLabelText('Operating city'), { target: { value: 'Varanasi' } });
   fireEvent.click(screen.getByRole('checkbox'));
   fireEvent.click(submit);
-  await screen.findByRole('heading', { name: 'My owner application' });
-  await waitFor(() =>
-    expect(fetch.mock.calls.some(([path]) => path.startsWith('/api/owner/boats'))).toBe(true),
-  );
+  await screen.findByRole('heading', { name: 'Owner application pending admin approval' });
+  expect(fetch.mock.calls.some(([path]) => path.startsWith('/api/owner/boats'))).toBe(false);
   const application = fetch.mock.calls.find(
     ([path, options]) => path === '/api/owner/application' && options.method === 'POST',
   );
-  expect(JSON.parse(application[1].body)).toEqual({ acceptResponsibilities: true });
+  expect(JSON.parse(application[1].body)).toEqual({
+    acceptResponsibilities: true,
+    businessName: user.name,
+    operatingCity: 'Varanasi',
+    experienceYears: 0,
+  });
   expect(screen.queryByText('Bookings for my approved boats')).toBeNull();
   expect(localStorage.length).toBe(0);
 });

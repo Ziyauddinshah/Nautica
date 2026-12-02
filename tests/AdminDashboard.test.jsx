@@ -46,6 +46,8 @@ test('admin login protects the manifest, shows complete booking details, and log
       record.notifications[0] = { audience: 'customer', status: 'pending', attempts: 0 };
       return json({ ok: true });
     }
+    if (path.startsWith('/api/admin/owner-applications') && authenticated)
+      return json({ applications: [], total: 0 });
     if (path === '/api/admin/activity' && authenticated)
       return json({ newBookings: 1, refundRequests: 0, fleetApprovals: 0, receipts: 0 });
     if (path.startsWith('/api/admin/bookings') && authenticated)

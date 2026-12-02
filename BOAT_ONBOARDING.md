@@ -1,7 +1,9 @@
 # Quick and assisted boat registration
 
-Owners can save a private boat draft before collecting documents or completing
-contact verification. This separates registration from activation; it does not
+Admin-approved owner accounts can save private boat drafts before collecting
+boat documents. Legacy operators may retain the earlier contact-verification
+timing. New customers must first complete the separate owner application,
+identity/contact checks and admin approval described in [OWNER_ACCESS.md](OWNER_ACCESS.md). This separates registration from activation; it does not
 allow incomplete boats to accept bookings.
 
 ## Owner flow

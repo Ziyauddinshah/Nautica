@@ -1,3 +1,6 @@
+import OwnerVerification from './OwnerVerification.jsx';
+import OwnerIdentityVerification from './OwnerIdentityVerification.jsx';
+import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file One-account owner application gate; server capability checks remain authoritative. */
 import { useEffect, useState } from 'react';
 import FleetPortal from './FleetPortal.jsx';
@@ -17,7 +20,11 @@ export function useOwnerAccess(user) {
     const controller = new AbortController();
     request('/api/owner/application', { signal: controller.signal })
       .then((access) => {
-        if (!['none', 'applicant', 'approved'].includes(access.status))
+        if (
+          !['none', 'applicant', 'pending', 'approved', 'rejected', 'suspended'].includes(
+            access.status,
+          )
+        )
           throw new Error('Owner access is unavailable. Try again.');
         if (!controller.signal.aborted) setState({ owner: user.id, access });
       })
@@ -39,7 +46,7 @@ export function OwnerAccessLink({ user, className = 'quiet' }) {
     ? 'Boat owner access'
     : access?.status === 'approved'
       ? 'Owner dashboard'
-      : access?.status === 'applicant'
+      : ['applicant', 'pending', 'rejected', 'suspended'].includes(access?.status)
         ? 'My owner application'
         : 'Become a boat owner';
   return (
@@ -53,7 +60,12 @@ export default function OwnerPortal({ user, onUser }) {
     state = useOwnerAccess(user);
   const [accepted, setAccepted] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [profile, setProfile] = useState({
+      businessName: user?.name || '',
+      operatingCity: '',
+      experienceYears: 0,
+    });
   useEffect(() => {
     setAccepted(false);
     setError('');
@@ -69,7 +81,7 @@ export default function OwnerPortal({ user, onUser }) {
       state.setAccess(
         await request('/api/owner/application', {
           method: 'POST',
-          body: { acceptResponsibilities: accepted },
+          body: { acceptResponsibilities: accepted, ...profile },
         }),
       );
     } catch (e) {
@@ -99,7 +111,7 @@ export default function OwnerPortal({ user, onUser }) {
             </button>
           </p>
         )}
-        {state.access?.status === 'none' && (
+        {['none', 'rejected'].includes(state.access?.status) && (
           <form onSubmit={apply}>
             <p>
               {t(
@@ -107,14 +119,48 @@ export default function OwnerPortal({ user, onUser }) {
               )}
             </p>
             <ol>
-              <li>{t('Start an owner application and save your boat details.')}</li>
-              <li>{t('Verify email and mobile, and provide documents for review.')}</li>
+              <li>{t('Submit your business details for owner review.')}</li>
+              <li>{t('Verify email, mobile and identity for your owner application.')}</li>
               <li>
                 {t(
-                  'Admin approval of a boat unlocks the owner dashboard and bookings for your approved boats.',
+                  'Admin owner approval unlocks registration. Each boat still needs a separate document review and approval.',
                 )}
               </li>
             </ol>
+            <label className="field">
+              {t('Business / operator name')}
+              <input
+                required
+                minLength={2}
+                maxLength={120}
+                value={profile.businessName}
+                onChange={(event) => setProfile({ ...profile, businessName: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              {t('Operating city')}
+              <input
+                required
+                minLength={2}
+                maxLength={80}
+                value={profile.operatingCity}
+                onChange={(event) => setProfile({ ...profile, operatingCity: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              {t('Experience in years')}
+              <input
+                type="number"
+                required
+                min={0}
+                max={70}
+                value={profile.experienceYears}
+                onChange={(event) =>
+                  setProfile({ ...profile, experienceYears: Number(event.target.value) })
+                }
+              />
+            </label>
+            <p>{t('Do not enter Aadhaar numbers in these fields.')}</p>
             <label className="policy-consent">
               <input
                 type="checkbox"
@@ -130,6 +176,43 @@ export default function OwnerPortal({ user, onUser }) {
               {t(busy ? 'Submitting…' : 'Start owner application')}
             </button>
           </form>
+        )}
+        {state.access?.application?.decisionReason && (
+          <p role="status">
+            {t('Decision reason')}: {state.access.application.decisionReason}
+          </p>
+        )}
+        {['pending', 'suspended'].includes(state.access?.status) && (
+          <>
+            <h2>
+              {t(
+                state.access?.status === 'suspended'
+                  ? 'Owner access suspended — verification only'
+                  : 'Owner application pending admin approval',
+              )}
+            </h2>
+            <dl>
+              <dt>{t('Business / operator name')}</dt>
+              <dd>{state.access.application?.businessName}</dd>
+              <dt>{t('Operating city')}</dt>
+              <dd>{state.access.application?.operatingCity}</dd>
+              <dt>{t('Experience in years')}</dt>
+              <dd>{state.access.application?.experienceYears ?? '—'}</dd>
+            </dl>
+            <EmailVerificationNotice user={user} onUser={onUser} />
+            <OwnerVerification user={user} applicationApprovalRequired onStatus={() => {}} />
+            <OwnerIdentityVerification user={user} onChange={state.reload} />
+            <button className="outline" onClick={state.reload}>
+              {t('Refresh application status')}
+            </button>
+          </>
+        )}
+        {state.access?.status === 'suspended' && (
+          <p role="status">
+            {t(
+              'Owner access is suspended. Contact an admin. Your customer account remains available.',
+            )}
+          </p>
         )}
         {error && (
           <p className="error" role="alert">

@@ -35,7 +35,7 @@ test('known scanner failures have a safe API code without private diagnostic tex
   const repo = {
     kind: 'mongodb',
     authenticateUser: async () => ({ id: 'owner' }),
-    ownerAccess: { requireApplicant: async () => ({ status: 'applicant' }) },
+    ownerAccess: { requireRegistration: async () => ({ status: 'applicant' }) },
     fleet: {
       uploadPhoto: async () => {
         throw new ApiError(503, 'PRIVATE_SCANNER_HOST_AND_DETAILS', {

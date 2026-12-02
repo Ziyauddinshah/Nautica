@@ -89,6 +89,7 @@ async function fixture() {
   const fixtureOwner = {
     _id: 'fixture-owner',
     id: 'fixture-owner',
+    ownerApplication: { appliedAt: new Date().toISOString(), responsibilitiesVersion: 'owner-v1' },
     name: 'Fixture Operator',
     phone: '+919876543210',
     email: 'fixture-owner@example.test',
@@ -1316,7 +1317,7 @@ test('legacy ownerless boats require an explicit verified owner link and fresh i
   });
   await assert.rejects(
     a.fleet.submit(id, actor, { revision: linked.revision, declaration: true }),
-    { status: 400 },
+    { status: 409 },
   );
   const completed = await a.fleet.update(id, actor, {
     revision: linked.revision,
@@ -3405,7 +3406,17 @@ test('quick private drafts allow missing documents and contact proof; only owner
     actor = { role: 'owner', id: user.id },
     helper = { role: 'admin', id: 'assisting-admin' },
     independent = { role: 'admin', id: 'independent-admin' };
-  await a.ownerAccess.apply(user.id, { acceptResponsibilities: true });
+  await a.c('users').updateOne(
+    { _id: user.id },
+    {
+      $set: {
+        ownerApplication: {
+          appliedAt: new Date().toISOString(),
+          responsibilitiesVersion: 'owner-v1',
+        },
+      },
+    },
+  );
   let boat = await a.fleet.create(actor, {
     quick: true,
     name: 'Quick river boat',
@@ -3884,61 +3895,118 @@ test('overlapping retired inventory blocks a new departure without moving existi
   assert.ok(await b.createBooking(input, 'seats', user));
 });
 
-test('customer applications cannot self-approve and owner booking access follows approved boat ownership', async () => {
+test('admin owner approval requires identity, supports rejection and suspension, and scopes boat data', async () => {
   const { a, b } = await fixture();
-  const registered = await a.unverifiedRegistration({
+  const { user: customer } = await a.unverifiedRegistration({
     ...account(),
     role: 'admin',
-    ownerApplication: { status: 'approved', appliedAt: 'forged' },
+    ownerApplication: { status: 'approved' },
   });
-  const customer = registered.user;
   assert.equal((await a.c('users').findOne({ _id: customer.id })).ownerApplication, undefined);
-  assert.equal((await b.ownerAccess.status(customer.id)).status, 'none');
+  const profile = {
+    acceptResponsibilities: true,
+    businessName: 'River Tours',
+    operatingCity: 'Varanasi',
+    experienceYears: 2,
+  };
+  await assert.rejects(
+    a.ownerAccess.apply(customer.id, { ...profile, aadhaarNumber: '123456789012' }),
+    { status: 400 },
+  );
+  let access = await a.ownerAccess.apply(customer.id, {
+    ...profile,
+    role: 'admin',
+    status: 'approved',
+  });
+  assert.equal(access.status, 'pending');
   await assert.rejects(
     a.fleet.create({ role: 'owner', id: customer.id }, { quick: true, ...fleetDetails() }),
     { status: 403 },
   );
-  await assert.rejects(a.fleet.list({ role: 'owner', id: customer.id }), { status: 403 });
-  await assert.rejects(b.ownerAccess.bookings(customer.id), { status: 403 });
-  await assert.rejects(a.ownerAccess.apply(customer.id, { acceptResponsibilities: false }), {
-    status: 400,
+  await assert.rejects(
+    a.ownerAccess.review(customer.id, 'reviewer', {
+      action: 'approve',
+      revision: access.revision,
+      reason: 'Review before proof.',
+      verified: true,
+    }),
+    { status: 409 },
+  );
+  access = await a.ownerAccess.review(customer.id, 'reviewer', {
+    action: 'reject',
+    revision: access.revision,
+    reason: 'Please complete the identity verification.',
   });
-  await a.ownerAccess.apply(customer.id, {
-    acceptResponsibilities: true,
-    role: 'admin',
-    status: 'approved',
-    userId: 'fixture-owner',
+  assert.equal(access.status, 'rejected');
+  access = await b.ownerAccess.apply(customer.id, profile);
+  await verifiedFixture(a, customer.id);
+  await a
+    .c('users')
+    .updateOne(
+      { _id: customer.id },
+      { $set: { verifiedEmail: customer.email, emailVerifiedAt: new Date().toISOString() } },
+    );
+  await a.c('owner_verifications').updateOne(
+    { _id: customer.id },
+    {
+      $set: {
+        identity: {
+          name: customer.name,
+          method: 'aadhaar',
+          verifiedAt: new Date(),
+          expiresAt: new Date(Date.now() + 86400000),
+        },
+      },
+    },
+  );
+  await assert.rejects(
+    a.ownerAccess.review(customer.id, 'reviewer', {
+      action: 'approve',
+      revision: access.revision,
+      reason: 'Manual review completed.',
+    }),
+    { status: 400 },
+  );
+  access = await b.ownerAccess.review(customer.id, 'reviewer', {
+    action: 'approve',
+    revision: access.revision,
+    reason: 'Identity and contact proof independently reviewed.',
+    verified: true,
   });
-  assert.equal((await b.ownerAccess.status(customer.id)).status, 'applicant');
-  const saved = await a.c('users').findOne({ _id: customer.id });
-  assert.equal(saved.ownerApplication.responsibilitiesVersion, 'owner-v1');
-  assert.equal(saved.ownerApplication.status, undefined);
-  const draft = await b.fleet.create(
+  assert.equal(access.status, 'approved');
+  const draft = await a.fleet.create(
     { role: 'owner', id: customer.id },
     { quick: true, ...fleetDetails() },
   );
   assert.equal(draft.status, 'draft');
-  await assert.rejects(
-    a.fleet.review(draft.id, { role: 'owner', id: customer.id }, { action: 'approve' }),
-    { status: 403 },
-  );
-  await assert.rejects(a.ownerAccess.bookings(customer.id), { status: 403 });
+  await a.createBooking(booking(customer, { boatId: 'b2' }), 'seats', customer);
   const buyer = (await a.registerUser(account())).user;
   const ownPass = await a.createBooking(booking(buyer), 'seats', buyer);
-  await a.createBooking(booking(buyer, { boatId: 'b2' }), 'seats', buyer);
-  // Existing independently approved vessels preserve compatibility without inventing an application.
-  assert.equal((await b.ownerAccess.status('fixture-owner')).status, 'approved');
+  await a.createBooking(booking(buyer, { boatId: 'b2', seats: ['02'] }), 'seats', buyer);
   await a.c('boats').updateOne({ _id: 'b1' }, { $set: { ownerId: customer.id } });
-  assert.equal((await b.ownerAccess.status(customer.id)).status, 'approved');
   const ledger = await b.ownerAccess.bookings(customer.id);
   assert.equal(ledger.total, 1);
   assert.equal(ledger.bookings[0].id, ownPass.id);
-  assert.equal(ledger.bookings[0].passenger.name, buyer.name);
   assert.ok(!JSON.stringify(ledger).includes(buyer.email));
-  assert.equal(ledger.bookings[0].payment.reference, undefined);
-  await a.c('boats').updateOne({ _id: 'b1' }, { $set: { status: 'suspended' } });
-  assert.equal((await b.ownerAccess.status(customer.id)).status, 'applicant');
+  assert.ok((await b.fleet.catalog()).boats.some((boat) => boat.id === 'b1'));
+  access = await a.ownerAccess.review(customer.id, 'reviewer', {
+    action: 'suspend',
+    revision: access.revision,
+    reason: 'Owner access suspended for operational review.',
+  });
+  assert.equal(access.status, 'suspended');
+  await assert.rejects(b.ownerAccess.apply(customer.id, profile), { status: 403 });
   await assert.rejects(b.ownerAccess.bookings(customer.id), { status: 403 });
+  assert.ok(!(await b.fleet.catalog()).boats.some((boat) => boat.id === 'b1'));
+  await assert.rejects(a.createBooking(booking(buyer, { seats: ['02'] }), 'seats', buyer), {
+    status: 409,
+  });
+  assert.equal(
+    (await a.c('users').findOne({ _id: customer.id })).ownerApplication.decidedBy,
+    'reviewer',
+  );
+  assert.equal((await a.userBookings(customer.id)).total, 1);
+  assert.equal(await a.c('owner_application_audit').countDocuments({ userId: customer.id }), 3);
 });
 
 test('owner application HTTP uses the authenticated account and rejects unauthenticated or unapplied fleet access', async () => {
@@ -3963,13 +4031,16 @@ test('owner application HTTP uses the authenticated account and rejects unauthen
       headers,
       body: JSON.stringify({
         acceptResponsibilities: true,
+        businessName: 'River Tours',
+        operatingCity: 'Varanasi',
+        experienceYears: 1,
         role: 'admin',
         ownerId: 'fixture-owner',
         status: 'approved',
       }),
     });
     assert.equal(applied.status, 200);
-    assert.equal((await applied.json()).status, 'applicant');
+    assert.equal((await applied.json()).status, 'pending');
     assert.equal((await fetch(origin + '/api/owner/bookings', { headers })).status, 403);
     const saved = await a.c('users').findOne({ _id: user.id });
     assert.ok(saved.ownerApplication.appliedAt);
@@ -4156,4 +4227,64 @@ test('expired document approval does not reactivate a suspended boat', async () 
   assert.equal(boat.status, 'suspended');
   assert.equal(boat.documents.insurance.number, 'VALID-REPLACEMENT');
   assert.ok(!(await a.fleet.catalog()).boats.some((row) => row.id === boat.id));
+});
+
+test('owner decision HTTP routes require admin MFA sessions and cannot be called by customer applicants', async () => {
+  const { a } = await fixture();
+  const { user, token } = await a.unverifiedRegistration(account());
+  const pending = await a.ownerAccess.apply(user.id, {
+    acceptResponsibilities: true,
+    businessName: 'Local operator',
+    operatingCity: 'Varanasi',
+    experienceYears: 0,
+  });
+  await a.setAdmin('owner-review-admin', 'owner-review-admin-password');
+  const admin = await fullAdminLogin(a, 'owner-review-admin', 'owner-review-admin-password');
+  const server = createApp(null, { repository: a });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const headers = {
+    Origin: origin,
+    'Content-Type': 'application/json',
+    'X-Nautica-Request': '1',
+    Cookie: 'nautica_admin=' + admin.token,
+  };
+  const path = '/api/admin/owner-applications/' + user.id + '/review';
+  const decision = {
+    action: 'reject',
+    revision: pending.revision,
+    reason: 'Please supply complete verification evidence.',
+  };
+  try {
+    const customerHeaders = { ...headers, Cookie: 'nautica_user=' + token };
+    assert.equal(
+      (await fetch(origin + '/api/admin/owner-applications', { headers: customerHeaders })).status,
+      401,
+    );
+    assert.equal(
+      (
+        await fetch(origin + path, {
+          method: 'POST',
+          headers: customerHeaders,
+          body: JSON.stringify(decision),
+        })
+      ).status,
+      401,
+    );
+    const list = await fetch(origin + '/api/admin/owner-applications?status=pending', { headers });
+    assert.equal(list.status, 200);
+    const records = await list.json();
+    assert.equal(records.applications[0].id, user.id);
+    assert.ok(!JSON.stringify(records).includes('owner-v2'));
+    assert.equal(
+      (await fetch(origin + path, { method: 'POST', headers, body: JSON.stringify(decision) }))
+        .status,
+      200,
+    );
+    assert.equal((await a.ownerAccess.status(user.id)).status, 'rejected');
+    assert.equal((await a.authenticateUser(token)).id, user.id);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

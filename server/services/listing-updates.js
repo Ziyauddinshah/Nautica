@@ -114,6 +114,7 @@ export class ListingUpdates {
       if (input.action === 'approve') {
         if (pending.photo && pending.photo.scanStatus !== 'clean')
           throw new ApiError(409, 'Run a clean safety scan before publishing this photo.');
+        await this.repo.ownerAccess.requireOperating(boat.ownerId, session);
         await this.repo.verification.require(boat.ownerId, session);
         await this.repo.emailProof.require(boat.ownerId, session);
         if (input.verified !== true)

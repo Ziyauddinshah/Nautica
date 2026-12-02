@@ -1,5 +1,71 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Email and mobile verified. Complete identity verification and wait for admin owner approval.':
+    'ईमेल और मोबाइल सत्यापित हैं। पहचान सत्यापन पूरा करें और एडमिन द्वारा मालिक स्वीकृति की प्रतीक्षा करें।',
+  'Submit your business details for owner review.':
+    'मालिक समीक्षा के लिए व्यवसाय का विवरण जमा करें।',
+  'Verify email, mobile and identity for your owner application.':
+    'मालिक आवेदन के लिए ईमेल, मोबाइल और पहचान सत्यापित करें।',
+  'Owner application approvals': 'नाव मालिक आवेदन की स्वीकृति',
+  'Owner application status': 'नाव मालिक आवेदन की स्थिति',
+  'owner applications': 'नाव मालिक आवेदन',
+  'Refresh applications': 'आवेदन फिर लोड करें',
+  'Review owner application': 'नाव मालिक आवेदन की समीक्षा करें',
+  'Approve owner': 'नाव मालिक स्वीकृत करें',
+  'Reject owner application': 'नाव मालिक आवेदन अस्वीकार करें',
+  'Suspend owner access': 'नाव मालिक की अनुमति निलंबित करें',
+  'Business / operator name': 'व्यवसाय / संचालक का नाम',
+  'Operating city': 'संचालन का शहर',
+  'Experience in years': 'अनुभव (वर्ष)',
+  'Do not enter Aadhaar numbers in these fields.': 'इन फ़ील्ड में आधार संख्या न भरें।',
+  'Owner application pending admin approval': 'नाव मालिक आवेदन एडमिन स्वीकृति की प्रतीक्षा में है',
+  'Refresh application status': 'आवेदन की स्थिति फिर लोड करें',
+  'Aadhaar / identity verification': 'आधार / पहचान सत्यापन',
+  'Identity verified': 'पहचान सत्यापित है',
+  'Start Aadhaar verification': 'आधार सत्यापन शुरू करें',
+  'Open authorized identity verification': 'अधिकृत पहचान सत्यापन खोलें',
+  'Check identity verification': 'पहचान सत्यापन की स्थिति जाँचें',
+  'I consent to identity verification for my boat-owner application.':
+    'मैं अपने नाव मालिक आवेदन के लिए पहचान सत्यापन की सहमति देता/देती हूँ।',
+  'Do not enter or upload your Aadhaar number in Nautica. Complete identity verification on the authorized provider’s secure page. We store the verification result, not your full Aadhaar number.':
+    'नॉटिका में आधार संख्या न भरें और न अपलोड करें। अधिकृत प्रदाता के सुरक्षित पेज पर पहचान सत्यापन पूरा करें। हम सत्यापन परिणाम रखते हैं, पूरी आधार संख्या नहीं।',
+  'Authorized identity verification is not available yet. Owner approval must wait until it is configured; contact support.':
+    'अधिकृत पहचान सत्यापन अभी उपलब्ध नहीं है। इसकी व्यवस्था होने तक मालिक की स्वीकृति लंबित रहेगी; सहायता से संपर्क करें।',
+  'Owner access suspended — verification only': 'मालिक की अनुमति निलंबित — केवल सत्यापन',
+  'Owner access is suspended. Contact an admin. Your customer account remains available.':
+    'मालिक की अनुमति निलंबित है। एडमिन से संपर्क करें। आपका ग्राहक खाता उपलब्ध रहेगा।',
+  'Approve the person separately from their boats. Reject an application or suspend owner access without disabling customer bookings.':
+    'व्यक्ति और उसकी नावों को अलग-अलग स्वीकृति दें। ग्राहक बुकिंग बंद किए बिना मालिक आवेदन अस्वीकार करें या मालिक की अनुमति निलंबित करें।',
+  'I reviewed the application and its verified email, mobile and identity evidence.':
+    'मैंने आवेदन और सत्यापित ईमेल, मोबाइल व पहचान प्रमाण की समीक्षा की है।',
+  'Approval requires verified email, mobile and identity. A manual checkbox cannot replace identity-provider verification.':
+    'स्वीकृति के लिए ईमेल, मोबाइल और पहचान सत्यापित होना आवश्यक है। केवल चेकबॉक्स पहचान प्रदाता के सत्यापन का विकल्प नहीं है।',
+  'Admin owner approval unlocks registration. Each boat still needs a separate document review and approval.':
+    'मालिक को एडमिन स्वीकृति मिलने पर पंजीकरण खुलेगा। हर नाव के दस्तावेज़ों की अलग समीक्षा और स्वीकृति आवश्यक है।',
+  'An active owner application is required for verification.':
+    'सत्यापन के लिए सक्रिय मालिक आवेदन आवश्यक है।',
+  'Admin owner approval is required before managing boats.':
+    'नावों का प्रबंधन करने से पहले एडमिन द्वारा मालिक की स्वीकृति आवश्यक है।',
+  'This owner is not approved to accept new bookings.':
+    'यह मालिक नई बुकिंग स्वीकार करने के लिए स्वीकृत नहीं है।',
+  'Use hosted identity verification; do not submit Aadhaar numbers here.':
+    'अधिकृत प्रदाता पर पहचान सत्यापन करें; यहाँ आधार संख्या जमा न करें।',
+  'Enter a business name, operating city and valid years of experience.':
+    'व्यवसाय का नाम, संचालन शहर और अनुभव के वैध वर्ष दर्ज करें।',
+  'Owner access is suspended. Contact an admin.':
+    'मालिक की अनुमति निलंबित है। एडमिन से संपर्क करें।',
+  'Choose an owner review action and enter a reason.':
+    'मालिक समीक्षा की कार्रवाई चुनें और कारण दर्ज करें।',
+  'Owner application changed. Reload before reviewing.':
+    'मालिक आवेदन बदल गया है। समीक्षा से पहले फिर लोड करें।',
+  'This owner review action is not available.': 'मालिक समीक्षा की यह कार्रवाई उपलब्ध नहीं है।',
+  'Confirm that you reviewed the owner application.':
+    'पुष्टि करें कि आपने मालिक आवेदन की समीक्षा की है।',
+  'Verified identity is required before owner approval.':
+    'मालिक स्वीकृति से पहले सत्यापित पहचान आवश्यक है।',
+  'Current identity verification is required to accept new bookings.':
+    'नई बुकिंग स्वीकार करने के लिए वर्तमान पहचान सत्यापन आवश्यक है।',
+
   'Reload saved details and checks': 'सहेजे गए विवरण और जाँच फिर लोड करें',
   'Reloading replaces unsaved field edits. Accept the declaration again after your last saved change.':
     'फिर लोड करने पर बिना सहेजे बदलाव हट जाएँगे। अंतिम सहेजे बदलाव के बाद घोषणा फिर स्वीकार करें।',

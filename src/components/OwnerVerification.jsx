@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { request } from '../lib/api.js';
-export default function OwnerVerification({ user, onStatus }) {
+export default function OwnerVerification({ user, onStatus, applicationApprovalRequired = false }) {
   const { t } = useI18n(),
     [state, setState] = useState(null),
     [phone, setPhone] = useState(user.phone || ''),
@@ -143,7 +143,13 @@ export default function OwnerVerification({ user, onStatus }) {
         )}
       </p>
       {state?.registrationEligible && (
-        <p role="status">{t('Email and mobile verified. You can now add a boat.')}</p>
+        <p role="status">
+          {t(
+            applicationApprovalRequired
+              ? 'Email and mobile verified. Complete identity verification and wait for admin owner approval.'
+              : 'Email and mobile verified. You can now add a boat.',
+          )}
+        </p>
       )}
       {error && <p role="alert">{t(error)}</p>}
       {notice && <p role="status">{t(notice)}</p>}

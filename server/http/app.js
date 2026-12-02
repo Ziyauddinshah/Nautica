@@ -232,7 +232,7 @@ export function createHttpApp({
           const user = await services.authenticateUser(userToken(req));
           if (!services.ownerAccess)
             throw new ApiError(503, 'Boat owner access requires the online database.');
-          await services.ownerAccess.requireApplicant(user.id);
+          await services.ownerAccess.requireRegistration(user.id);
           if (
             await fleetRequest({
               req,
@@ -753,6 +753,18 @@ export function createHttpApp({
             return send(200, {
               username,
             });
+          if (req.method === 'GET' && url.pathname === '/api/admin/owner-applications')
+            return send(200, await services.ownerAccess.list(Object.fromEntries(url.searchParams)));
+          const ownerReview = url.pathname.match(
+            /^\/api\/admin\/owner-applications\/([a-zA-Z0-9_-]{1,100})\/review$/,
+          );
+          if (req.method === 'POST' && ownerReview) {
+            await throttle(req, 'owner-review', username);
+            return send(
+              200,
+              await services.ownerAccess.review(ownerReview[1], username, await body()),
+            );
+          }
           if (req.method === 'GET' && url.pathname === '/api/admin/activity')
             return send(200, await services.adminActivity());
           if (req.method === 'GET' && url.pathname === '/api/admin/payments')
