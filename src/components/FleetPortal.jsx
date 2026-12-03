@@ -310,6 +310,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
           <a href={admin ? '/admin' : '/account'}>
             {t(admin ? 'Booking administration' : 'My account')}
           </a>
+          {admin && <a href="/admin/payments">{t('Payment operations')}</a>}
           {admin && <a href="/admin/owners">{t('Boat owner operations')}</a>}
           <a href="/">{t('Explore boats')}</a>
         </nav>

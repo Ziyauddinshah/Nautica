@@ -4,7 +4,12 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { request } from '../lib/api.js';
 import { money } from '../domain/booking.js';
-export default function RefundAdministration({ attention = [], refresh = 0, onChanged }) {
+export default function RefundAdministration({
+  attention = [],
+  refresh = 0,
+  onChanged,
+  onExpired = () => {},
+}) {
   const { t, locale } = useI18n(),
     [audit, setAudit] = useState([]),
     [data, setData] = useState({
@@ -31,7 +36,10 @@ export default function RefundAdministration({ attention = [], refresh = 0, onCh
         setError('');
       })
       .catch((e) => {
-        if (e.name !== 'AbortError') setError(e.message);
+        if (e.name !== 'AbortError') {
+          setError(e.message);
+          if (e.status === 401) onExpired();
+        }
       });
     return () => controller.abort();
   }, [offset, revision, refresh]);
@@ -49,6 +57,7 @@ export default function RefundAdministration({ attention = [], refresh = 0, onCh
       onChanged?.();
     } catch (e) {
       setError(e.message);
+      if (e.status === 401) onExpired();
     } finally {
       setBusy(false);
     }
@@ -174,7 +183,10 @@ export default function RefundAdministration({ attention = [], refresh = 0, onCh
                     onClick={() => {
                       request('/api/admin/refunds/' + row.id + '/audit')
                         .then((result) => setAudit(result.audit))
-                        .catch((e) => setError(e.message));
+                        .catch((e) => {
+                          setError(e.message);
+                          if (e.status === 401) onExpired();
+                        });
                     }}
                   >
                     {t('View refund audit')}

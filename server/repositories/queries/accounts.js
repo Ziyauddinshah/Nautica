@@ -949,8 +949,48 @@ export class AccountRepository extends MongoQueryRepository {
       receipts,
     };
   }
-  async adminReceivedPayments({ session, offset }) {
-    const filter = this.receivedPaymentFilter();
+  async adminPaymentFailures({ session, offset }) {
+    const rows = await this.collection('payment_failures')
+      .find({}, { session, projection: { _id: 1, amount: 1, at: 1 } })
+      .sort({ at: -1, _id: -1 })
+      .skip(offset)
+      .limit(50)
+      .toArray();
+    const total = await this.collection('payment_failures').countDocuments({}, { session });
+    return { rows, total };
+  }
+  async adminReceivedPayments({ session, offset, scope = 'received' }) {
+    const groups = {
+      pending: ['creating', 'created', 'pending', 'authorized'],
+      failed: ['failed', 'expired', 'cancelled'],
+      uncertain: ['creation_unknown', 'unknown', 'manual_review'],
+      refunds: [
+        'refund_required',
+        'refund_attention',
+        'refund_pending',
+        'refund_failed',
+        'refunded',
+      ],
+      demo: ['demo_paid'],
+    };
+    const filter =
+      scope === 'received'
+        ? this.receivedPaymentFilter()
+        : scope === 'all'
+          ? {}
+          : scope === 'pending'
+            ? {
+                status: { $in: groups.pending },
+                $or: [{ expires: { $gt: Date.now() } }, { expires: { $exists: false } }],
+              }
+            : scope === 'failed'
+              ? {
+                  $or: [
+                    { status: { $in: groups.failed } },
+                    { status: { $in: ['creating', 'created'] }, expires: { $lte: Date.now() } },
+                  ],
+                }
+              : { status: { $in: groups[scope] } };
     const rows = await this.collection('payments')
       .find(filter, {
         session,
@@ -967,6 +1007,7 @@ export class AccountRepository extends MongoQueryRepository {
           paymentId: 1,
           paidAt: 1,
           createdAt: 1,
+          expires: 1,
           boat: 1,
           refund: 1,
         },

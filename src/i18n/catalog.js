@@ -1,5 +1,25 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Provider failure events': 'प्रदाता भुगतान विफलता घटनाएँ',
+  'Payment operations': 'भुगतान संचालन',
+  'All payment records': 'सभी भुगतान रिकॉर्ड',
+  'Pending payments': 'लंबित भुगतान',
+  'Failed / expired payments': 'विफल / समय समाप्त भुगतान',
+  'Uncertain payments': 'अनिश्चित भुगतान',
+  'Refund-related payments': 'धनवापसी संबंधी भुगतान',
+  'Demo payments': 'डेमो भुगतान',
+  'Refund operations': 'धनवापसी संचालन',
+  'Payment filters': 'भुगतान फ़िल्टर',
+  'Refresh payments': 'भुगतान फिर लोड करें',
+  'Payment records': 'भुगतान रिकॉर्ड',
+  'Matching payment records': 'मिलते भुगतान रिकॉर्ड',
+  'No matching payment records.': 'कोई मिलता भुगतान रिकॉर्ड नहीं मिला।',
+  'Checkout expired': 'चेकआउट की समय सीमा समाप्त',
+  'Review payment attempts, receipts and refunds. Pending and demo records are not real receipts. Only provider evidence confirms payment or refund success.':
+    'भुगतान प्रयास, प्राप्तियाँ और धनवापसी की समीक्षा करें। लंबित और डेमो रिकॉर्ड वास्तविक प्राप्तियाँ नहीं हैं। केवल प्रदाता का प्रमाण भुगतान या धनवापसी की सफलता की पुष्टि करता है।',
+  'Review booking cancellation requests in Booking administration. Approved refunds and unbooked captured payments are handled here.':
+    'बुकिंग प्रशासन में रद्दीकरण अनुरोधों की समीक्षा करें। स्वीकृत धनवापसी और बिना बुकिंग के प्राप्त भुगतान यहाँ प्रबंधित होते हैं।',
+
   'No boats match these filters.': 'इन फ़िल्टरों से कोई नाव नहीं मिली।',
   'Boat suspended. New bookings are blocked.': 'नाव निलंबित है। नई बुकिंग रोक दी गई हैं।',
   'Boat registration rejected.': 'नाव पंजीकरण अस्वीकार कर दिया गया।',

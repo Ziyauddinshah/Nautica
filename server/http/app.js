@@ -767,6 +767,16 @@ export function createHttpApp({
           }
           if (req.method === 'GET' && url.pathname === '/api/admin/activity')
             return send(200, await services.adminActivity());
+          if (req.method === 'GET' && url.pathname === '/api/admin/payment-failures')
+            return send(
+              200,
+              await services.adminPaymentFailures(Object.fromEntries(url.searchParams)),
+            );
+          if (req.method === 'GET' && url.pathname === '/api/admin/payment-records')
+            return send(
+              200,
+              await services.adminPaymentRecords(Object.fromEntries(url.searchParams)),
+            );
           if (req.method === 'GET' && url.pathname === '/api/admin/payments')
             return send(
               200,
@@ -841,6 +851,8 @@ export function createHttpApp({
         '/owner/',
         '/admin/operations',
         '/admin/operations/',
+        '/admin/payments',
+        '/admin/payments/',
         '/admin/owners',
         '/admin/owners/',
         '/admin/fleet',

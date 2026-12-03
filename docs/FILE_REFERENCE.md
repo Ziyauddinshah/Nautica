@@ -242,6 +242,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/AdminDashboard.jsx](../src/components/AdminDashboard.jsx) | React admin dashboard view; authorization and authoritative state remain on the server. |
 | [src/components/AdminOwnerApplications.jsx](../src/components/AdminOwnerApplications.jsx) | Central admin workspace for owner registration and ongoing access decisions. |
 | [src/components/AdminOwnersPage.jsx](../src/components/AdminOwnersPage.jsx) | Dedicated MFA-protected owner directory and lifecycle administration page. |
+| [src/components/AdminPaymentsPage.jsx](../src/components/AdminPaymentsPage.jsx) | MFA-protected payment ledger and existing refund operations; no browser-side settlement. |
 | [src/components/AdminSecurity.jsx](../src/components/AdminSecurity.jsx) | React admin security view; authorization and authoritative state remain on the server. |
 | [src/components/AdminSignIn.jsx](../src/components/AdminSignIn.jsx) | React admin sign in view; authorization and authoritative state remain on the server. |
 | [src/components/AmenityPicker.jsx](../src/components/AmenityPicker.jsx) | Select common amenities without typing; preserve optional custom and legacy values. |
@@ -316,6 +317,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/adminBoatDocuments.test.jsx](../tests/adminBoatDocuments.test.jsx) | Manual review inventory exposes declared details while preserving quarantine access rules. |
 | [tests/adminOwnerApplications.test.jsx](../tests/adminOwnerApplications.test.jsx) | Admin approval is separate from boat review and requires actual identity evidence. |
 | [tests/adminOwnersPage.test.jsx](../tests/adminOwnersPage.test.jsx) | Dedicated owner page routing, authentication and complete-directory defaults. |
+| [tests/adminPaymentsPage.test.jsx](../tests/adminPaymentsPage.test.jsx) | Payment directory routing, filtering and authenticated refund workspace tests. |
 | [tests/adminSecurity.test.jsx](../tests/adminSecurity.test.jsx) | Regression tests for admin security behavior using isolated fixtures. |
 | [tests/aftercare.test.jsx](../tests/aftercare.test.jsx) | Regression tests for aftercare behavior using isolated fixtures. |
 | [tests/apiMock.js](../tests/apiMock.js) | Browser test apiMock support using synthetic data and fake API responses. |

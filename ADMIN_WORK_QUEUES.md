@@ -95,3 +95,40 @@ and totals without discarding the selected boat. Changing filters clears the pre
 selection. Archived boats remain unavailable to owners and cannot be reactivated by
 approval. Customer booking/payment history, scan gates, admin MFA, revision checks,
 independent review and audit requirements remain enforced.
+
+## Payment operations
+
+Open `/admin/payments` from admin navigation. Admin MFA is required before records
+load; sign-out and expired sessions remove private records. The page provides:
+
+- **All payment records:** all persisted payment attempts and booking payment records.
+- **Payments received:** the existing real INR receipt filter; demo and unfinished
+  attempts remain excluded. These are gross receipts, not net revenue.
+- **Pending payments:** pending/authorized records and unexpired checkout attempts.
+- **Failed / expired payments:** failed/cancelled records and expired checkout holds.
+  Expiry is a display classification; viewing records never rewrites payment state.
+- **Provider failure events:** the separate durable `payment_failures` event history.
+  These events are not additional payments or receipts and must not be added to
+  payment totals. A subsequent attempt can succeed after an earlier failure.
+- **Uncertain payments:** unknown order creation or records needing manual review.
+  This page does not blindly retry charges or mark them paid.
+- **Refund-related payments:** payment records in refund-required, attention,
+  pending, failed or refunded states.
+- **Demo payments:** simulation records, clearly separate from real receipts.
+- **Refund operations:** the existing refund history, provider reconciliation,
+  reviewed retries, bank-reference refresh, financial audit and approval of refunds
+  for unbooked captured payments. The existing attention feed shows up to 100 items;
+  processing them and refreshing exposes the next items. Refund history and both
+  payment/event ledgers use server pagination with 50 records per page.
+
+Booking cancellation eligibility and approval remain in Booking administration.
+Approved refund processing is available on the payment page. All existing reason,
+provider-evidence, idempotency and audit requirements remain in force. No UI action
+can directly mark a charge paid or a refund processed. Background refresh preserves
+unfinished refund review notes. English/Hindi and the shared theme are supported.
+
+`GET /api/admin/payment-records` and `GET /api/admin/payment-failures` are admin-only
+read models with explicit response fields. They exclude user IDs, checkout payloads,
+provider credentials and card secrets. `/api/admin/payments` retains its original
+received-only meaning for dashboard compatibility. Filter totals are counts of
+records, not monetary sums or unique transactions across collections.

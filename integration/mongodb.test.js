@@ -4499,3 +4499,74 @@ test('fleet operations applies status filters and counts across all pages withou
   assert.ok(owned.boats.every((boat) => boat.status !== 'deleted'));
   await assert.rejects(a.fleet.list(admin, { status: 'unsupported' }), { status: 400 });
 });
+
+test('admin payment operations filters all records, keeps receipts separate and excludes private provider payloads', async () => {
+  const { a, b } = await fixture();
+  const rows = Array.from({ length: 55 }, (_, index) => ({
+    _id: 'ledger-' + index,
+    status: 'paid',
+    amount: 10000,
+    currency: 'INR',
+    reference: 'pay-' + index,
+    provider: 'Razorpay',
+    createdAt: '2026-01-01T00:00:00Z',
+    userId: 'private-user',
+    payload: { apiKey: 'PRIVATE_TEST_MARKER' },
+  }));
+  rows.push(
+    {
+      _id: 'demo-ledger',
+      status: 'demo_paid',
+      provider: 'Simulation',
+      amount: 10000,
+      currency: 'INR',
+    },
+    { _id: 'pending-ledger', status: 'created', amount: 10000, expires: Date.now() + 60000 },
+    { _id: 'expired-ledger', status: 'created', amount: 10000, expires: Date.now() - 60000 },
+    { _id: 'uncertain-ledger', status: 'creation_unknown', amount: 10000 },
+  );
+  await a.c('payments').insertMany(rows.map((row) => ({ ...row, requestKey: row._id })));
+  assert.equal((await b.adminPaymentRecords()).total, 59);
+  assert.equal((await b.adminPaymentRecords({ offset: 50 })).payments.length, 9);
+  assert.equal((await b.adminReceivedPayments()).total, 55);
+  assert.equal((await b.adminPaymentRecords({ status: 'demo' })).total, 1);
+  assert.equal((await b.adminPaymentRecords({ status: 'pending' })).total, 1);
+  const failed = await b.adminPaymentRecords({ status: 'failed' });
+  assert.equal(failed.total, 1);
+  assert.equal(failed.payments[0].checkoutExpired, true);
+  assert.equal((await b.adminPaymentRecords({ status: 'uncertain' })).total, 1);
+  const serialized = JSON.stringify(await a.adminPaymentRecords());
+  assert.ok(!serialized.includes('PRIVATE_TEST_MARKER'));
+  assert.ok(!serialized.includes('private-user'));
+  await assert.rejects(a.adminPaymentRecords({ status: 'unsupported' }), { status: 400 });
+  assert.equal((await a.adminPaymentRecords({ offset: -1 })).offset, 0);
+  await a.c('payment_failures').insertOne({
+    _id: 'failed-provider-event',
+    amount: 20000,
+    at: new Date(),
+    userId: 'PRIVATE_TEST_MARKER',
+  });
+  const events = await b.adminPaymentFailures();
+  assert.equal(events.total, 1);
+  assert.equal(events.payments[0].status, 'failed');
+  assert.ok(!JSON.stringify(events).includes('PRIVATE_TEST_MARKER'));
+  const server = createApp(null, { repository: a });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const response = await fetch(
+      'http://127.0.0.1:' + server.address().port + '/api/admin/payment-records',
+    );
+    assert.equal(response.status, 401);
+    await a.setAdmin('payments-admin', 'payments-admin-passphrase');
+    const admin = await fullAdminLogin(a, 'payments-admin', 'payments-admin-passphrase');
+    const allowed = await fetch(
+      'http://127.0.0.1:' + server.address().port + '/api/admin/payment-records?status=demo',
+      { headers: { Cookie: 'nautica_admin=' + admin.token } },
+    );
+    assert.equal(allowed.status, 200);
+    assert.equal((await allowed.json()).total, 1);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

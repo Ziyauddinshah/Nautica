@@ -747,10 +747,42 @@ export class ApplicationService {
   async adminActivity() {
     return this.transaction((session) => this.persistence.adminActivity({ session }));
   }
-  async adminReceivedPayments(query = {}) {
+  async adminPaymentFailures(query = {}) {
     const offset = offsetOf(query);
     return this.transaction(async (session) => {
-      const { rows, total } = await this.persistence.adminReceivedPayments({ session, offset });
+      const { rows, total } = await this.persistence.adminPaymentFailures({ session, offset });
+      return {
+        total,
+        offset,
+        limit: 50,
+        payments: rows.map((row) => ({
+          id: row._id,
+          reference: row._id,
+          bookingId: null,
+          amount: row.amount,
+          currency: 'INR',
+          status: 'failed',
+          method: 'Razorpay',
+          createdAt: row.at || null,
+          boat: null,
+        })),
+      };
+    });
+  }
+  async adminPaymentRecords(query = {}) {
+    const scope = query.status || 'all';
+    if (!['all', 'received', 'pending', 'failed', 'uncertain', 'refunds', 'demo'].includes(scope))
+      throw new ApiError(400, 'Invalid payment status filter.');
+    return this.adminReceivedPayments(query, scope);
+  }
+  async adminReceivedPayments(query = {}, scope = 'received') {
+    const offset = offsetOf(query);
+    return this.transaction(async (session) => {
+      const { rows, total } = await this.persistence.adminReceivedPayments({
+        session,
+        offset,
+        scope,
+      });
       return {
         total,
         offset,
@@ -761,6 +793,10 @@ export class ApplicationService {
           amount: row.amount,
           currency: 'INR',
           status: row.status,
+          checkoutExpired:
+            ['creating', 'created'].includes(row.status) &&
+            Number.isFinite(row.expires) &&
+            row.expires <= Date.now(),
           method: row.method || row.provider || 'Status unavailable',
           reference: row.reference || row.paymentId || null,
           createdAt: row.paidAt || row.createdAt || null,
