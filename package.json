@@ -43,7 +43,10 @@
     "security:check": "node scripts/check-boundaries.js",
     "docs:generate": "node scripts/file-reference.js",
     "docs:check": "node scripts/file-reference.js --check",
-    "scanner:verify": "node --env-file-if-exists=.env scripts/scanner-verify.js"
+    "scanner:verify": "node --env-file-if-exists=.env scripts/scanner-verify.js",
+    "gateway": "node --env-file-if-exists=.env.gateway scripts/gateway.js",
+    "gateway:check": "node --env-file-if-exists=.env.gateway scripts/gateway.js --check",
+    "test:gateway": "node --test integration/gateway.test.js"
   },
   "dependencies": {
     "@fontsource/noto-sans-devanagari": "^5.3.0",

@@ -1,0 +1,69 @@
+# Native/multi-host gateway. Run with npm run gateway after configuring .env.gateway.
+{
+	admin {$NAUTICA_GATEWAY_ADMIN:127.0.0.1:2019}
+}
+
+(nautica_backend) {
+	reverse_proxy {args[:]} {
+		lb_policy least_conn
+		health_uri /api/ready
+		health_interval 10s
+		health_timeout 3s
+		health_status 200
+		health_fails 2
+		health_passes 2
+		fail_duration 10s
+		max_fails 2
+		unhealthy_status 502 504
+		lb_try_duration 3s
+		lb_try_interval 100ms
+		lb_retry_match {
+			method GET HEAD
+		}
+		header_up X-Nautica-Proxy-Token {$NAUTICA_PROXY_TOKEN}
+		header_up X-Forwarded-For {client_ip}
+		transport http {
+			dial_timeout 2s
+			keepalive 2s
+			response_header_timeout 25s
+		}
+	}
+}
+
+{$NAUTICA_DOMAIN} {
+	request_body {
+		max_size 9MB
+	}
+	@identity path /api/user/login /api/user/register /api/user/logout /api/user/session /api/user/password /api/user/forgot-password /api/user/reset-password /api/user/email/* /api/user/mfa/* /api/user/security /api/owner/application /api/owner/verification* /api/admin/login /api/admin/logout /api/admin/session /api/admin/mfa/* /api/admin/security* /api/admin/owner-applications*
+	handle @identity {
+		import nautica_backend {$NAUTICA_IDENTITY_UPSTREAMS:127.0.0.1:3001 127.0.0.1:3002}
+	}
+	@fleet path /api/boats* /api/owner/boats* /api/admin/fleet*
+	handle @fleet {
+		import nautica_backend {$NAUTICA_FLEET_UPSTREAMS:127.0.0.1:3001 127.0.0.1:3002}
+	}
+	@payments path /api/payments/* /api/user/payments /api/admin/payments* /api/admin/payment-* /api/admin/refunds*
+	handle @payments {
+		import nautica_backend {$NAUTICA_PAYMENTS_UPSTREAMS:127.0.0.1:3001 127.0.0.1:3002}
+	}
+	@bookings path /api/bookings* /api/availability* /api/owner/bookings* /api/user/bookings* /api/user/next-journey /api/boarding* /api/admin/boarding/*
+	handle @bookings {
+		import nautica_backend {$NAUTICA_BOOKINGS_UPSTREAMS:127.0.0.1:3001 127.0.0.1:3002}
+	}
+	@admin path /api/admin/*
+	handle @admin {
+		import nautica_backend {$NAUTICA_ADMIN_UPSTREAMS:127.0.0.1:3001 127.0.0.1:3002}
+	}
+	handle {
+		import nautica_backend {$NAUTICA_CORE_UPSTREAMS:127.0.0.1:3001 127.0.0.1:3002}
+	}
+	handle_errors {
+		@api_error path /api/*
+		handle @api_error {
+			header Content-Type application/json
+			header Cache-Control no-store
+			respond `{"error":"Service temporarily unavailable. Please try again."}` {err.status_code}
+		}
+		respond "Service temporarily unavailable." {err.status_code}
+	}
+}

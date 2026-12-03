@@ -29,6 +29,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [Dockerfile](../Dockerfile) | Production application image build; no production secrets belong in image layers. |
 | [EMAIL_VERIFICATION_CODES.md](../EMAIL_VERIFICATION_CODES.md) | Verify email on the page, then verify the owner's mobile. |
 | [FLEET_REGISTRATION.md](../FLEET_REGISTRATION.md) | Boat registration — India / Varanasi. |
+| [GATEWAY.md](../GATEWAY.md) | Backend gateway and load balancing. |
 | [JOURNEY_LISTING_ACCESSIBILITY.md](../JOURNEY_LISTING_ACCESSIBILITY.md) | Journey shortcuts, cancellation preview and accessible boat listings. |
 | [LOCAL_SETUP.md](../LOCAL_SETUP.md) | Local testing. |
 | [OWNER_ACCESS.md](../OWNER_ACCESS.md) | Admin-controlled boat-owner approval. |
@@ -57,6 +58,8 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | File | Purpose |
 | --- | --- |
 | [deploy/Caddyfile](../deploy/Caddyfile) | Ingress/deployment configuration; review trusted proxy and network boundaries before production. |
+| [deploy/Caddyfile.gateway](../deploy/Caddyfile.gateway) | Ingress/deployment configuration; review trusted proxy and network boundaries before production. |
+| [deploy/gateway.env.example](../deploy/gateway.env.example) | Ingress/deployment configuration; review trusted proxy and network boundaries before production. |
 
 ## docs
 
@@ -71,6 +74,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 
 | File | Purpose |
 | --- | --- |
+| [integration/gateway.test.js](../integration/gateway.test.js) | Real Caddy smoke test with disposable HTTP replicas; no production database or providers. |
 | [integration/mongodb.test.js](../integration/mongodb.test.js) | Regression tests for mongodb behavior using isolated fixtures. |
 | [integration/recovery.test.js](../integration/recovery.test.js) | Regression tests for recovery behavior using isolated fixtures. |
 
@@ -94,6 +98,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [scripts/dev.js](../scripts/dev.js) | Starts development API and frontend processes with local-only defaults. |
 | [scripts/email-verify.js](../scripts/email-verify.js) | Operator SMTP connectivity verification; keep server credentials private. |
 | [scripts/file-reference.js](../scripts/file-reference.js) | Generates or checks the repository file index from tracked and unignored source files. |
+| [scripts/gateway.js](../scripts/gateway.js) | Starts or validates the native Caddy gateway using private server configuration. |
 | [scripts/migrate-sqlite.js](../scripts/migrate-sqlite.js) | Imports a consistent read-only SQLite backup into a new MongoDB namespace. |
 | [scripts/mongo-backup.js](../scripts/mongo-backup.js) | Creates a new private encrypted snapshot of the configured small MongoDB database. |
 | [scripts/mongo-local.js](../scripts/mongo-local.js) | Starts a persistent loopback MongoDB replica set for local development. |
@@ -144,6 +149,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/fleet/repository.js](../server/fleet/repository.js) | Compatibility import for the fleet service; workflows live in services and queries in repositories. |
 | [server/fleet/scanner-health.js](../server/fleet/scanner-health.js) | ClamAV PING readiness only; never sends uploaded files or returns private addresses. |
 | [server/fleet/scanner.js](../server/fleet/scanner.js) | Private malware scanner integration for uploaded boat documents. |
+| [server/gateway.test.js](../server/gateway.test.js) | Gateway config safeguards and backend readiness/draining checks. |
 | [server/history.test.js](../server/history.test.js) | Regression tests for history behavior using isolated fixtures. |
 | [server/http/app.js](../server/http/app.js) | HTTP routing, request validation, session authorization and safe responses. |
 | [server/http/fleet-controller.js](../server/http/fleet-controller.js) | Authenticated HTTP endpoints and request validation for boat ownership, private document and approval workflows. |

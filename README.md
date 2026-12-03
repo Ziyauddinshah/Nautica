@@ -303,3 +303,6 @@ explains the email-then-owner-SMS flow and private shared-secret settings.
 Upload problems and private scanner setup:
 [UPLOAD_TROUBLESHOOTING.md](UPLOAD_TROUBLESHOOTING.md), including
 `npm run scanner:verify` and the submission checklist.
+
+For namespace routing, native/multi-host gateway deployment, health-based balancing
+and safe failover, see [GATEWAY.md](GATEWAY.md).

@@ -24,6 +24,7 @@ export function createHttpApp({
   refunds = null,
   aftercare = null,
   clock = () => Date.now(),
+  isDraining = () => false,
 } = {}) {
   const services = application;
   if (!services) throw new TypeError('Application services are required.');
@@ -127,6 +128,14 @@ export function createHttpApp({
     };
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (url.pathname === '/api/live' && ['GET', 'HEAD'].includes(req.method))
+        return send(200, { ok: true });
+      if (isDraining() && url.pathname.startsWith('/api/'))
+        return send(
+          503,
+          { error: 'Service temporarily unavailable. Please try again.' },
+          { Connection: 'close', 'Retry-After': '5' },
+        );
       if (url.pathname.startsWith('/api/')) {
         if (req.method === 'POST' && url.pathname === '/api/payments/razorpay/webhook') {
           const chunks = [];
@@ -251,7 +260,10 @@ export function createHttpApp({
           )
             return;
         }
-        if (req.method === 'GET' && url.pathname === '/api/health') {
+        if (
+          ['GET', 'HEAD'].includes(req.method) &&
+          ['/api/health', '/api/ready'].includes(url.pathname)
+        ) {
           await services.health();
           return send(200, {
             ok: true,

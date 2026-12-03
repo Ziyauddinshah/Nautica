@@ -1,18 +1,55 @@
+# Compose DNS discovery: passive failure detection; static pools support active readiness checks.
+(nautica_dynamic) {
+	reverse_proxy {
+		dynamic a {
+			name {args[0]}
+			port 3001
+			refresh 5s
+			resolvers 127.0.0.11
+		}
+		header_up X-Nautica-Proxy-Token {$NAUTICA_PROXY_TOKEN}
+		header_up X-Forwarded-For {client_ip}
+		lb_policy least_conn
+		fail_duration 10s
+		max_fails 2
+		unhealthy_status 502 504
+		lb_try_duration 3s
+		lb_try_interval 100ms
+		lb_retry_match {
+			method GET HEAD
+		}
+		transport http {
+			dial_timeout 2s
+			keepalive 2s
+			response_header_timeout 25s
+		}
+	}
+}
 {$NAUTICA_DOMAIN} {
-    reverse_proxy {
-        dynamic a {
-            name app
-            port 3001
-            refresh 5s
-            resolvers 127.0.0.11
-        }
-        header_up X-Nautica-Proxy-Token {$NAUTICA_PROXY_TOKEN}
-        lb_policy round_robin
-        fail_duration 10s
-        unhealthy_status 5xx
-        lb_try_duration 2s
-        lb_retry_match {
-            method GET HEAD
-        }
-    }
+	request_body {
+		max_size 9MB
+	}
+	@identity path /api/user/login /api/user/register /api/user/logout /api/user/session /api/user/password /api/user/forgot-password /api/user/reset-password /api/user/email/* /api/user/mfa/* /api/user/security /api/owner/application /api/owner/verification* /api/admin/login /api/admin/logout /api/admin/session /api/admin/mfa/* /api/admin/security* /api/admin/owner-applications*
+	handle @identity {
+		import nautica_dynamic {$NAUTICA_IDENTITY_SERVICE:app}
+	}
+	@fleet path /api/boats* /api/owner/boats* /api/admin/fleet*
+	handle @fleet {
+		import nautica_dynamic {$NAUTICA_FLEET_SERVICE:app}
+	}
+	@payments path /api/payments/* /api/user/payments /api/admin/payments* /api/admin/payment-* /api/admin/refunds*
+	handle @payments {
+		import nautica_dynamic {$NAUTICA_PAYMENTS_SERVICE:app}
+	}
+	@bookings path /api/bookings* /api/availability* /api/owner/bookings* /api/user/bookings* /api/user/next-journey /api/boarding* /api/admin/boarding/*
+	handle @bookings {
+		import nautica_dynamic {$NAUTICA_BOOKINGS_SERVICE:app}
+	}
+	@admin path /api/admin/*
+	handle @admin {
+		import nautica_dynamic {$NAUTICA_ADMIN_SERVICE:app}
+	}
+	handle {
+		import nautica_dynamic {$NAUTICA_CORE_SERVICE:app}
+	}
 }

@@ -132,3 +132,6 @@ Fleet registration uses shared `boats`, `boat_documents` and `boat_audit` collec
 Aftercare stores cancellation policy snapshots and canonical refund summaries alongside bookings/payments. Cancellation and seat release are transactional; external refund calls use fenced leases and stable Razorpay idempotency keys outside transactions. Financial audit and notification insertion are durable. The hourly shared document scanner deduplicates version/stage reminders, while staged document renewals preserve active approval until independent review. AFTERCARE.md describes state transitions, uncertainty handling, scheduling and limitations.
 
 Admin MFA uses separate TTL-limited password-stage challenges, encrypted account-bound TOTP seeds and hashed single-use recovery codes. Full sessions carry MFA/account versions and cannot be minted by the password stage. Operational conditions use shared incident episodes, acknowledgement/history and deduplicated notification jobs; provider callbacks report sanitized health without blocking money operations. Database outages use independent, throttled delivery instead of relying on the failed queue. See ADMIN_SECURITY_OPERATIONS.md for failure boundaries and deployment.
+
+For namespace routing, native/multi-host gateway deployment, health-based balancing
+and safe failover, see [GATEWAY.md](GATEWAY.md).

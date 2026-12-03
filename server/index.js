@@ -205,7 +205,9 @@ repository.serviceHealth = new ServiceHealth(repository, {
     },
   ],
 });
+let draining = false;
 const server = createHttpApp({
+  isDraining: () => draining,
   application: repository,
   mode,
   proxyToken: process.env.NAUTICA_PROXY_TOKEN || '',
@@ -245,13 +247,28 @@ server.listen(port, host, () => {
   aftercare.start();
   monitor.start();
 });
+let shuttingDown = false;
 for (const signal of ['SIGINT', 'SIGTERM'])
-  process.on(signal, () =>
+  process.on(signal, () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    draining = true;
+    const deadline = setTimeout(() => {
+      server.closeAllConnections();
+      process.exit(1);
+    }, 55000);
+    deadline.unref();
     server.close(async () => {
-      await monitor.stop();
-      await aftercare.stop();
-      await Promise.all([emailService.stop(), smsService.stop()]);
-      await repository.close();
-      process.exit(0);
-    }),
-  );
+      try {
+        await monitor.stop();
+        await aftercare.stop();
+        await Promise.all([emailService.stop(), smsService.stop()]);
+        await repository.close();
+        clearTimeout(deadline);
+        process.exit(0);
+      } catch {
+        process.exit(1);
+      }
+    });
+    server.closeIdleConnections();
+  });

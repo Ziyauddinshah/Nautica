@@ -139,3 +139,6 @@ gracefully and test failover/restore procedures before expanding capacity.
 - Run the encrypted backup restoration drill and small synthetic pilot, then complete
   the live five-guest operator run sheet in [BACKUP_RESTORE_PILOT.md](BACKUP_RESTORE_PILOT.md).
   A simulation does not replace an actual backup drill or controlled live acceptance.
+
+For namespace routing, native/multi-host gateway deployment, health-based balancing
+and safe failover, see [GATEWAY.md](GATEWAY.md).
