@@ -227,6 +227,14 @@ export class BoatRegistry {
     }
   }
   async list(actor, query = {}) {
+    if (
+      actor.role === 'admin' &&
+      query.status &&
+      !['all', 'draft', 'pending', 'approved', 'suspended', 'rejected', 'deleted'].includes(
+        query.status,
+      )
+    )
+      throw new ApiError(400, 'Invalid fleet status filter.');
     if (actor.role !== 'admin') await this.repo.ownerAccess.requireRegistration(actor.id);
     const offset = Number(query.offset || 0),
       limit = 50;
@@ -241,6 +249,7 @@ export class BoatRegistry {
           actor,
           assistance: query.assistance === 'requested',
           pending: actor.role === 'admin' && query.status === 'pending',
+          status: actor.role === 'admin' ? query.status : undefined,
         })
       ).map((boat) => privateBoat(boat, actor, true)),
       total: await this.persistence.listBoatsCountDocuments({
@@ -248,6 +257,7 @@ export class BoatRegistry {
         actor,
         assistance: query.assistance === 'requested',
         pending: actor.role === 'admin' && query.status === 'pending',
+        status: actor.role === 'admin' ? query.status : undefined,
       }),
       offset,
       limit,

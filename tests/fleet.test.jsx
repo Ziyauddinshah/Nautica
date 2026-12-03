@@ -420,3 +420,45 @@ test('assisting admin sees a visible submit action, completes a basic draft and 
   await waitFor(() => expect(approved?.action).toBe('approve'));
   expect(fleetChecks.every(([key]) => approved.checks[key] === true)).toBe(true);
 });
+
+test('fleet operations filters all boat states and refreshes the directory after suspension', async () => {
+  let boat = { ...draft, status: 'draft' };
+  const requests = [];
+  vi.mocked(fetch).mockImplementation(async (path, options = {}) => {
+    requests.push(path);
+    if (path === '/api/admin/session') return json({ username: 'reviewer' });
+    if (path.endsWith('/review')) {
+      const input = JSON.parse(options.body);
+      expect(input.action).toBe('suspend');
+      boat = { ...boat, status: 'suspended', revision: 2 };
+      return json({ boat });
+    }
+    if (path.includes('/' + boat.id)) return json({ boat });
+    const status = new URL(path, 'https://example.test').searchParams.get('status');
+    const rows = !status || status === 'all' || status === boat.status ? [boat] : [];
+    return json({ boats: rows, total: rows.length });
+  });
+  render(<FleetPortal admin />);
+  await screen.findByRole('button', { name: /Ganges Dawn.*draft/ });
+  expect(screen.getByRole('heading', { level: 1, name: 'Fleet operations' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'All boats' }).getAttribute('aria-pressed')).toBe(
+    'true',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Draft registrations' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Ganges Dawn.*draft/ }));
+  fireEvent.change(await screen.findByLabelText('Decision reason'), {
+    target: { value: 'Operational review requires suspension.' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Suspend boat' }));
+  await screen.findByText('Boat suspended. New bookings are blocked.');
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: /Ganges Dawn.*draft/ })).toBeNull(),
+  );
+  expect(screen.getByRole('button', { name: 'Approve and reactivate boat' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Suspended / deactivated' }));
+  await screen.findByRole('button', { name: /Ganges Dawn.*suspended/ });
+  expect(screen.queryByLabelText('Decision reason')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Deleted / archived' }));
+  await waitFor(() => expect(requests.some((path) => path.includes('status=deleted'))).toBe(true));
+  expect(requests.some((path) => path.includes('status=draft'))).toBe(true);
+});

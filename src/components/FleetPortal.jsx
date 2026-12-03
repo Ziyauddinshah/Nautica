@@ -78,6 +78,9 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
     [creating, setCreating] = useState(false),
     [showDetailed, setShowDetailed] = useState(false),
     [assistanceFilter, setAssistanceFilter] = useState('all'),
+    [fleetStatus, setFleetStatus] = useState('all'),
+    [directoryRevision, setDirectoryRevision] = useState(0),
+    [directoryLoading, setDirectoryLoading] = useState(false),
     [error, setError] = useState(''),
     [uploadNotice, setUploadNotice] = useState(''),
     [reviewNotice, setReviewNotice] = useState(''),
@@ -132,19 +135,25 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
   useEffect(() => {
     setBoat(null);
     setCreating(false);
+  }, [ready, user?.id, refresh, base, offset, assistanceFilter, fleetStatus, admin]);
+  useEffect(() => {
     setBoats([]);
     if (!ready) return;
+    setDirectoryLoading(true);
     const controller = new AbortController();
     request(
       base +
         '?offset=' +
         offset +
+        (admin ? '&status=' + fleetStatus : '') +
         (admin && assistanceFilter === 'requested' ? '&assistance=requested' : ''),
       {
         signal: controller.signal,
       },
     )
       .then((data) => {
+        if (controller.signal.aborted) return;
+        setDirectoryLoading(false);
         setBoats(data.boats);
         setPage({
           offset: data.offset || 0,
@@ -152,10 +161,24 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
         });
       })
       .catch((e) => {
-        if (e.name !== 'AbortError') setError(e.message);
+        if (!controller.signal.aborted && e.name !== 'AbortError') {
+          setDirectoryLoading(false);
+          setError(e.message);
+          if (admin && e.status === 401) setAuthenticated(false);
+        }
       });
     return () => controller.abort();
-  }, [ready, user?.id, refresh, base, offset, assistanceFilter, admin]);
+  }, [
+    ready,
+    user?.id,
+    refresh,
+    base,
+    offset,
+    assistanceFilter,
+    fleetStatus,
+    admin,
+    directoryRevision,
+  ]);
   async function run(work, rethrow = false) {
     if (workLock.current) {
       if (rethrow) throw new Error('Another action is in progress. Wait for it to finish.');
@@ -211,6 +234,16 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
       );
     if (action === 'review' && body.action === 'approve')
       setReviewNotice('Boat approved. Confirmation emails queued for the owner and admin.');
+    if (action === 'review' && body.action !== 'approve')
+      setReviewNotice(
+        {
+          suspend: 'Boat suspended. New bookings are blocked.',
+          reject: 'Boat registration rejected.',
+          delete: 'Boat archived. Booking and payment history is preserved.',
+          withdraw: 'Boat returned to draft.',
+        }[body.action] || 'Boat updated.',
+      );
+    setDirectoryRevision((value) => value + 1);
     setDetails(result.boat.details);
     setBoats((previous) =>
       previous.map((item) => (item.id === result.boat.id ? result.boat : item)),
@@ -286,7 +319,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
         <h1>
           {t(
             admin
-              ? 'Fleet review'
+              ? 'Fleet operations'
               : ownerAccess?.status === 'approved'
                 ? 'Owner dashboard'
                 : 'My owner application',
@@ -380,24 +413,69 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
               </button>
             </div>
             {admin && (
+              <section aria-label={t('Fleet status filters')}>
+                <h2>{t('Fleet directory')}</h2>
+                <p>
+                  {t(
+                    'Manage registrations, document reviews and boat access from one place. Select a boat to review, suspend, reactivate or archive it.',
+                  )}
+                </p>
+                <div
+                  className="owner-status-filters"
+                  role="group"
+                  aria-label={t('Fleet status filters')}
+                >
+                  {[
+                    ['all', 'All boats'],
+                    ['draft', 'Draft registrations'],
+                    ['pending', 'Pending fleet reviews'],
+                    ['approved', 'Approved / active'],
+                    ['suspended', 'Suspended / deactivated'],
+                    ['rejected', 'Rejected'],
+                    ['deleted', 'Deleted / archived'],
+                  ].map(([value, label]) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className={fleetStatus === value ? 'primary' : 'outline'}
+                      aria-pressed={fleetStatus === value}
+                      disabled={busy}
+                      onClick={() => {
+                        setFleetStatus(value);
+                        setOffset(0);
+                      }}
+                    >
+                      {t(label)}
+                    </button>
+                  ))}
+                </div>
+                <p>
+                  {t('Matching boats')}: {page.total}
+                </p>
+              </section>
+            )}
+            {admin && (
               <label>
                 {t('Registration queue')}
                 <select
                   value={assistanceFilter}
+                  disabled={busy}
                   onChange={(event) => {
                     setAssistanceFilter(event.target.value);
                     setOffset(0);
                   }}
                 >
-                  <option value="all">{t('All boats')}</option>
+                  <option value="all">{t('All assistance statuses')}</option>
                   <option value="requested">{t('Needs assistance')}</option>
                 </select>
               </label>
             )}
             <div className="fleet-workspace">
               <aside aria-label={t('Registered boats')}>
-                {boats.length === 0 ? (
-                  <p>{t('No registered boats yet.')}</p>
+                {directoryLoading ? (
+                  <p role="status">{t('Loading…')}</p>
+                ) : boats.length === 0 ? (
+                  <p>{t(admin ? 'No boats match these filters.' : 'No registered boats yet.')}</p>
                 ) : (
                   boats.map((item) => (
                     <button key={item.id} disabled={busy} onClick={() => select(item)}>
@@ -529,6 +607,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                                   body: { ...details, quick: true },
                                 });
                                 setBoat(result.boat);
+                                setDirectoryRevision((value) => value + 1);
                                 setDetails(result.boat.details);
                                 setBoats((previous) => [result.boat, ...previous]);
                                 setCreating(false);
@@ -566,6 +645,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                                 },
                               });
                               setBoat(result.boat);
+                              setDirectoryRevision((value) => value + 1);
                               setBoats((previous) => [result.boat, ...previous]);
                               setCreating(false);
                             } else

@@ -211,7 +211,7 @@ export default function AdminDashboard() {
         <DisplayPreferences />
         <a href="/admin/operations">{t('Operational alerts')}</a>
         <a href="/admin/owners">{t('Boat owner operations')}</a>
-        <a href="/admin/fleet">{t('Fleet review')}</a>
+        <a href="/admin/fleet">{t('Fleet operations')}</a>
         <a className="brand" href="/">
           {t('\u2693 Nautica')}
           <span className="brand-dot">.</span>

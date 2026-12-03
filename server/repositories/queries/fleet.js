@@ -152,7 +152,7 @@ export class FleetRepository extends MongoQueryRepository {
       session,
     });
   }
-  listBoatsFind({ session, offset, limit, actor, assistance, pending }) {
+  listBoatsFind({ session, offset, limit, actor, assistance, pending, status }) {
     const filter =
       actor.role === 'admin'
         ? {}
@@ -160,6 +160,8 @@ export class FleetRepository extends MongoQueryRepository {
             ownerId: actor.id,
             status: { $ne: 'deleted' },
           };
+    if (actor.role === 'admin' && status && !['all', 'pending'].includes(status))
+      filter.$and = [{ status }];
     if (assistance) {
       filter['assistance.status'] = 'requested';
       filter.status = { $in: ['draft', 'rejected', 'pending'] };
@@ -177,7 +179,7 @@ export class FleetRepository extends MongoQueryRepository {
       .limit(limit)
       .toArray();
   }
-  listBoatsCountDocuments({ session, actor, assistance, pending }) {
+  listBoatsCountDocuments({ session, actor, assistance, pending, status }) {
     const filter =
       actor.role === 'admin'
         ? {}
@@ -185,6 +187,8 @@ export class FleetRepository extends MongoQueryRepository {
             ownerId: actor.id,
             status: { $ne: 'deleted' },
           };
+    if (actor.role === 'admin' && status && !['all', 'pending'].includes(status))
+      filter.$and = [{ status }];
     if (assistance) {
       filter['assistance.status'] = 'requested';
       filter.status = { $in: ['draft', 'rejected', 'pending'] };

@@ -4468,3 +4468,34 @@ test('owner operations includes legacy applicants and separates registration sta
   );
   assert.equal((await a.ownerAccess.list({ status: 'all' })).total, 2);
 });
+
+test('fleet operations applies status filters and counts across all pages without exposing archived boats to owners', async () => {
+  const { a, b } = await fixture();
+  const admin = { role: 'admin', id: 'fleet-reviewer' };
+  const template = await a.c('boats').findOne({ _id: 'b1' });
+  await a.c('boats').insertMany(
+    Array.from({ length: 55 }, (_, index) => ({
+      ...template,
+      _id: 'draft-' + index,
+      registrationKey: 'draft:' + index,
+      status: 'draft',
+      assistance: index === 0 ? { status: 'requested' } : null,
+    })),
+  );
+  await a.c('boats').updateOne({ _id: 'b2' }, { $set: { status: 'deleted' } });
+  const first = await a.fleet.list(admin, { status: 'draft' });
+  assert.equal(first.total, 55);
+  assert.equal(first.boats.length, 50);
+  const second = await b.fleet.list(admin, { status: 'draft', offset: 50 });
+  assert.equal(second.boats.length, 5);
+  assert.ok(second.boats.every((boat) => boat.status === 'draft'));
+  assert.equal(
+    (await a.fleet.list(admin, { status: 'approved', assistance: 'requested' })).total,
+    0,
+  );
+  assert.equal((await b.fleet.list(admin, { status: 'draft', assistance: 'requested' })).total, 1);
+  assert.equal((await b.fleet.list(admin, { status: 'deleted' })).total, 1);
+  const owned = await b.fleet.list({ role: 'owner', id: 'fixture-owner' }, { status: 'deleted' });
+  assert.ok(owned.boats.every((boat) => boat.status !== 'deleted'));
+  await assert.rejects(a.fleet.list(admin, { status: 'unsupported' }), { status: 400 });
+});

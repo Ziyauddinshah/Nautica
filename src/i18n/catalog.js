@@ -1,5 +1,23 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'No boats match these filters.': 'इन फ़िल्टरों से कोई नाव नहीं मिली।',
+  'Boat suspended. New bookings are blocked.': 'नाव निलंबित है। नई बुकिंग रोक दी गई हैं।',
+  'Boat registration rejected.': 'नाव पंजीकरण अस्वीकार कर दिया गया।',
+  'Boat archived. Booking and payment history is preserved.':
+    'नाव संग्रहीत है। बुकिंग और भुगतान इतिहास सुरक्षित है।',
+  'Boat returned to draft.': 'नाव प्रारूप में वापस कर दी गई।',
+  'Boat updated.': 'नाव अपडेट कर दी गई।',
+
+  'Fleet operations': 'नाव बेड़ा संचालन',
+  'Fleet directory': 'नाव बेड़े की सूची',
+  'Fleet status filters': 'नाव स्थिति फ़िल्टर',
+  'Draft registrations': 'प्रारूप पंजीकरण',
+  'Pending fleet reviews': 'लंबित नाव समीक्षाएँ',
+  'Matching boats': 'मिलती नावें',
+  'All assistance statuses': 'सभी सहायता स्थितियाँ',
+  'Manage registrations, document reviews and boat access from one place. Select a boat to review, suspend, reactivate or archive it.':
+    'पंजीकरण, दस्तावेज़ समीक्षा और नाव की पहुँच एक ही जगह प्रबंधित करें। समीक्षा, निलंबन, पुनः सक्रिय करने या संग्रहीत करने के लिए नाव चुनें।',
+
   'Owner directory': 'मालिक सूची',
   'Admin navigation': 'एडमिन नेविगेशन',
   'Boat owner operations': 'नाव मालिक संचालन',

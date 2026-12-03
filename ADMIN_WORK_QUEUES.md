@@ -76,3 +76,22 @@ Success messages confirm the completed action. All existing authorization, revis
 checks, audits and retention rules apply. Deactivation means suspension of owner
 privileges; customer accounts and history remain intact. Owner access and vessel
 approval remain separate workflows.
+
+## Fleet operations
+
+Open the dedicated `/admin/fleet` page from **Fleet operations** in admin navigation.
+It defaults to **All boats**, including archived records for authorized admin review.
+Filter by draft registration, pending fleet review, approved/active, suspended,
+rejected or deleted/archived status. **Pending fleet reviews** includes both initial
+submissions and staged photo/document updates, matching the dashboard review queue.
+The assistance selector can narrow any status filter; conflicting filters show no
+matches rather than silently switching status. Counts and pagination use all matching
+MongoDB records, not only the current 50-record page.
+
+Select a boat for its existing registration workflow, private documents and scans,
+manual review, independent approval, suspension, reactivation or archival controls.
+Owner and boat approvals remain separate. Status changes refresh directory membership
+and totals without discarding the selected boat. Changing filters clears the previous
+selection. Archived boats remain unavailable to owners and cannot be reactivated by
+approval. Customer booking/payment history, scan gates, admin MFA, revision checks,
+independent review and audit requirements remain enforced.
