@@ -325,6 +325,10 @@ export class Operations {
       try {
         success = await this.webhook.send(job.event, job._id);
       } catch {}
+      this.webhookStatus = {
+        ...this.webhookStatus,
+        [success ? 'lastSuccessAt' : 'lastFailureAt']: Date.now(),
+      };
       await this.persistence.deliverOpsWebhooksUpdateOne({
         job,
         success,

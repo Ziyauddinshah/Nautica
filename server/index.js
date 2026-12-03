@@ -1,3 +1,5 @@
+import { ServiceHealth } from './services/service-health.js';
+import { scannerHealth } from './fleet/scanner-health.js';
 import { DeliveryRecordsService } from './services/delivery-records.js';
 /** @file Server composition root: configures storage, providers, workers and graceful shutdown. */
 import { digest } from './errors.js';
@@ -103,6 +105,106 @@ repository.fleet.scan = async (bytes) => {
     throw error;
   }
 };
+repository.serviceHealth = new ServiceHealth(repository, {
+  entries: [
+    {
+      id: 'smtp',
+      name: 'Gmail / SMTP',
+      enabled: emailService.status().enabled,
+      configured: emailService.status().configured,
+      probe: () => emailService.verify(),
+    },
+    {
+      id: 'textbee',
+      name: 'TextBee SMS',
+      enabled: smsGateway.config.enabled,
+      configured: smsGateway.enabled,
+      probe: () => smsGateway.verify(),
+    },
+    {
+      id: 'razorpay',
+      name: 'Razorpay payments and refunds',
+      enabled: config.paymentMode === 'razorpay',
+      configured: gateway.enabled,
+    },
+    {
+      id: 'identity',
+      name: 'Identity verification provider',
+      enabled: Boolean(process.env.IDENTITY_BRIDGE_URL),
+      configured: repository.verification.provider.enabled,
+    },
+    {
+      id: 'documents',
+      name: 'ClamAV document scanner',
+      enabled: true,
+      configured: Boolean(process.env.CLAMAV_HOST),
+      probe: () => scannerHealth(),
+    },
+    {
+      id: 'mfa',
+      name: 'Admin two-factor authentication',
+      type: 'built-in',
+      enabled: true,
+      configured: repository.mfa.configured,
+      readiness: true,
+    },
+    {
+      id: 'mobile-otp',
+      name: 'Mobile verification codes',
+      type: 'built-in',
+      enabled: smsGateway.config.enabled,
+      configured: repository.verification.mobileEnabled(),
+      readiness: true,
+    },
+    {
+      id: 'email-verification',
+      name: 'Email verification and password reset',
+      type: 'built-in',
+      enabled: emailService.status().enabled,
+      configured: emailService.status().configured && Boolean(config.publicOrigin),
+      readiness: true,
+    },
+    {
+      id: 'aftercare',
+      name: 'Refund processing worker',
+      type: 'built-in',
+      enabled: true,
+      configured: true,
+      state: () => aftercare.state(),
+    },
+    {
+      id: 'reminders',
+      name: 'Document expiry reminder worker',
+      type: 'built-in',
+      enabled: process.env.DOCUMENT_REMINDERS_ENABLED !== 'false',
+      configured: true,
+      state: () => aftercare.state(),
+    },
+    {
+      id: 'monitor',
+      name: 'Operational monitoring worker',
+      type: 'built-in',
+      enabled: true,
+      configured: true,
+      state: () => ({ lastSuccessAt: monitor.lastSuccessAt }),
+    },
+    {
+      id: 'webhook',
+      name: 'Operational alert webhook',
+      enabled: Boolean(process.env.OPERATIONS_WEBHOOK_URL),
+      configured: opsWebhook.enabled,
+      state: () => repository.ops.webhookStatus || {},
+      stateEvidence: 'Recent operational evidence',
+    },
+    {
+      id: 'backup',
+      name: 'Backup restoration verification',
+      type: 'built-in',
+      enabled: true,
+      configured: true,
+    },
+  ],
+});
 const server = createHttpApp({
   application: repository,
   mode,

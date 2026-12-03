@@ -132,3 +132,51 @@ read models with explicit response fields. They exclude user IDs, checkout paylo
 provider credentials and card secrets. `/api/admin/payments` retains its original
 received-only meaning for dashboard compatibility. Filter totals are counts of
 records, not monetary sums or unique transactions across collections.
+
+## Service health
+
+Open `/admin/health` from **Service health** in admin navigation. The admin-only
+`GET /api/admin/service-health` API returns fixed service names, safe statuses,
+check evidence, timestamps, incident counts and pseudonymous replica identifiers.
+It does not return settings, addresses, secrets, raw exceptions or customer records.
+
+- **Healthy:** a bounded read-only probe succeeded, a recent worker run completed,
+  or recent provider activity succeeded. Read the evidence column for the distinction.
+- **Ready:** configuration is present; this is not a full workflow test.
+- **Degraded / unavailable:** a probe failed, a worker failed, or relevant operational
+  incidents require review. Another active replica's recent provider failure can
+  degrade the aggregate even when this replica's live connectivity check passes.
+- **Not configured / disabled:** the required configuration is incomplete or the
+  integration is intentionally switched off.
+- **Not checked:** no sufficiently recent operational evidence is available.
+- **Stale:** a replica heartbeat or recorded evidence is too old to establish health.
+
+MongoDB schema/monitoring reads establish database dependency readiness for sessions,
+seat inventory, registry, ledger, document quarantine and outbox components; they do
+not simulate registration, booking, cancellation or successful message delivery.
+Outbox and ledger incidents can degrade these dependency results. SMTP verification
+checks the transport without sending email. TextBee reads the configured gateway
+device; it does not send SMS or prove delivery to a handset. ClamAV receives PING
+only, not customer files. Razorpay and identity verification use recent operational
+results; no synthetic payment, refund or identity session is created. Operational
+webhook health comes from real alert delivery. Worker evidence covers monitoring,
+refund processing and enabled document-expiry reminders. MFA and OTP rows show
+configuration readiness only. Backup restoration stays **Not checked** here: use
+the existing isolated restoration-test procedure; opening the dashboard never
+restores a database or certifies recovery.
+
+Checks coalesce per application replica and are cached for up to 60 seconds.
+Provider checks have a five-second dashboard deadline; the ClamAV socket closes
+within 3.5 seconds. SMTP retains its existing bounded transport timeouts. Monitoring
+reads have two-second database deadlines. Query results are bounded to 1,000 active
+replicas and 1,000 recent provider observations. Provider activity older than 15
+minutes is not treated as current success; monitor heartbeats expire after five
+minutes. The page supports filtering, automatic refresh, English/Hindi and both themes.
+
+Configuration readiness and direct probes describe the replica serving the request;
+shared monitoring evidence adds visibility of other replicas. These checks run when
+admins access the page; existing operational monitoring continues independently.
+An application dashboard cannot remain reachable during a total app/network outage,
+and database-backed admin authentication can fail during a database outage. Keep
+external uptime monitoring on `/api/health` and the existing independent alert path.
+The public health endpoint does not expose this detailed admin view.

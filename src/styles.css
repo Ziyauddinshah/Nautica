@@ -3284,3 +3284,28 @@ footer nav {
   padding-top: 1rem;
   margin-top: 1rem;
 }
+
+/* Health status uses words as well as colors for accessible operational feedback. */
+.health-state {
+  display: inline-block;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.5rem;
+  background: var(--surface-tint);
+  color: var(--text);
+  font-weight: 700;
+}
+.health-healthy,
+.health-ready {
+  background: var(--success-bg);
+  color: var(--accent-text);
+}
+.health-unavailable,
+.health-degraded {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.health-not-configured,
+.health-stale {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}

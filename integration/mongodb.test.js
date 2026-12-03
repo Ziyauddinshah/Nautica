@@ -4570,3 +4570,44 @@ test('admin payment operations filters all records, keeps receipts separate and 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('admin service health requires MFA and exposes bounded evidence without provider secrets or private replica names', async () => {
+  const { a } = await fixture();
+  const { ServiceHealth } = await import('../server/services/service-health.js');
+  await a.c('ops_instances').insertOne({ _id: 'PRIVATE_REPLICA_HOST', lastSeen: new Date() });
+  await a.c('service_health').insertOne({
+    _id: 'service-test',
+    instance: 'PRIVATE_REPLICA_HOST',
+    service: 'razorpay',
+    healthy: false,
+    checkedAt: new Date(),
+    privateKey: 'PRIVATE_KEY_MARKER',
+  });
+  a.serviceHealth = new ServiceHealth(a, {
+    entries: [{ id: 'razorpay', name: 'Razorpay', enabled: true, configured: true }],
+  });
+  const server = createApp(null, { repository: a });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/admin/service-health';
+  try {
+    assert.equal((await fetch(url)).status, 401);
+    const user = await a.registerUser(account());
+    assert.equal(
+      (await fetch(url, { headers: { Cookie: 'nautica_user=' + user.token } })).status,
+      401,
+    );
+    await a.setAdmin('health-admin', 'health-admin-passphrase');
+    const admin = await fullAdminLogin(a, 'health-admin', 'health-admin-passphrase');
+    const response = await fetch(url, { headers: { Cookie: 'nautica_admin=' + admin.token } });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    const result = await response.json();
+    assert.equal(result.services.find((row) => row.id === 'database').status, 'healthy');
+    assert.equal(result.services.find((row) => row.id === 'razorpay').status, 'degraded');
+    assert.ok(!JSON.stringify(result).includes('PRIVATE_REPLICA_HOST'));
+    assert.ok(!JSON.stringify(result).includes('PRIVATE_KEY_MARKER'));
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

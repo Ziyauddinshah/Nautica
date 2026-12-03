@@ -765,6 +765,10 @@ export function createHttpApp({
               await services.ownerAccess.review(ownerReview[1], username, await body()),
             );
           }
+          if (req.method === 'GET' && url.pathname === '/api/admin/service-health') {
+            if (!services.serviceHealth) throw new ApiError(503, 'Service health is unavailable.');
+            return send(200, await services.serviceHealth.snapshot());
+          }
           if (req.method === 'GET' && url.pathname === '/api/admin/activity')
             return send(200, await services.adminActivity());
           if (req.method === 'GET' && url.pathname === '/api/admin/payment-failures')
@@ -851,6 +855,8 @@ export function createHttpApp({
         '/owner/',
         '/admin/operations',
         '/admin/operations/',
+        '/admin/health',
+        '/admin/health/',
         '/admin/payments',
         '/admin/payments/',
         '/admin/owners',

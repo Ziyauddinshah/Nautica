@@ -122,6 +122,11 @@ export function createSharedEmailService(
     return pending;
   }
   return {
+    async verify() {
+      if (!mailer || typeof mailer.verify !== 'function')
+        throw new Error('SMTP verification unavailable.');
+      return mailer.verify();
+    },
     status,
     kick,
     drain: kick,

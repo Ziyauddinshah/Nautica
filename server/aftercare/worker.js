@@ -9,7 +9,9 @@ export function aftercareWorker({
 }) {
   let running = null,
     timer,
-    stopped = false;
+    stopped = false,
+    lastSuccessAt = null,
+    lastFailureAt = null;
   function kick() {
     if (running || stopped) return running;
     running = (async () => {
@@ -19,11 +21,13 @@ export function aftercareWorker({
       if (remindersEnabled && !stopped) await reminders.run(undefined, () => stopped);
       emailService?.kick();
       smsService?.kick();
+      lastSuccessAt = Date.now();
       return {
         ok: true,
       };
     })()
       .catch(() => {
+        lastFailureAt = Date.now();
         console.error('Aftercare worker paused; durable tasks remain available.');
         return {
           ok: false,
@@ -35,6 +39,7 @@ export function aftercareWorker({
     return running;
   }
   return {
+    state: () => ({ lastSuccessAt, lastFailureAt }),
     kick,
     start() {
       stopped = false;

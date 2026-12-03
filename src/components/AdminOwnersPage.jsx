@@ -46,6 +46,7 @@ export default function AdminOwnersPage() {
             {t('Boat owner operations')}
           </a>
           <a href="/admin/fleet">{t('Fleet operations')}</a>
+          <a href="/admin/health">{t('Service health')}</a>
           <a href="/admin/payments">{t('Payment operations')}</a>
           <a href="/admin/operations">{t('Operational alerts')}</a>
         </nav>

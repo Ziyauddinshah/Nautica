@@ -102,7 +102,8 @@ export function operationsWorker({
     timer,
     stopped = false,
     outageAt = null,
-    lastSent = 0;
+    lastSent = 0,
+    lastSuccessAt = null;
   async function tick() {
     try {
       await repo.health();
@@ -145,13 +146,14 @@ export function operationsWorker({
         source: repo.ops.instance,
       });
       outageAt = null;
-      lastSent = 0;
+      ((lastSent = 0), (lastSuccessAt = null));
     }
     await repo.ops.observe(key, 'database', 0, {
       source: repo.ops.instance,
     });
     await repo.ops.scan();
     await repo.ops.deliver({ shouldStop: () => stopped });
+    lastSuccessAt = Date.now();
     emailService?.kick();
     smsService?.kick();
   }
@@ -165,6 +167,9 @@ export function operationsWorker({
     return running;
   }
   return {
+    get lastSuccessAt() {
+      return lastSuccessAt;
+    },
     kick,
     start() {
       stopped = false;

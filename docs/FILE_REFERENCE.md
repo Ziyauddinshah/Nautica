@@ -142,6 +142,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/fleet/http.js](../server/fleet/http.js) | Compatibility HTTP helper; production handlers live in server/http. |
 | [server/fleet/photo.js](../server/fleet/photo.js) | Validates public listing photos and removes metadata by decoding and re-encoding JPEG. |
 | [server/fleet/repository.js](../server/fleet/repository.js) | Compatibility import for the fleet service; workflows live in services and queries in repositories. |
+| [server/fleet/scanner-health.js](../server/fleet/scanner-health.js) | ClamAV PING readiness only; never sends uploaded files or returns private addresses. |
 | [server/fleet/scanner.js](../server/fleet/scanner.js) | Private malware scanner integration for uploaded boat documents. |
 | [server/history.test.js](../server/history.test.js) | Regression tests for history behavior using isolated fixtures. |
 | [server/http/app.js](../server/http/app.js) | HTTP routing, request validation, session authorization and safe responses. |
@@ -188,6 +189,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/repositories/queries/payment-records.js](../server/repositories/queries/payment-records.js) | paymentRecords persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/refunds.js](../server/repositories/queries/refunds.js) | refunds persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/reminders.js](../server/repositories/queries/reminders.js) | reminders persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/service-health.js](../server/repositories/queries/service-health.js) | Bounded, read-only health evidence queries; no credentials or customer records. |
 | [server/repositories/queries/verification.js](../server/repositories/queries/verification.js) | verification persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/sqlite.js](../server/repositories/sqlite.js) | Legacy SQLite adapter for migration and regression only; no production fallback. |
 | [server/runtime.js](../server/runtime.js) | Composition factories for application services and trusted maintenance access; no offline fallback. |
@@ -197,6 +199,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/security/email-proof.js](../server/security/email-proof.js) | Compatibility import for the email-proof service; workflows live in services and queries in repositories. |
 | [server/security/passwords.js](../server/security/passwords.js) | Bounded asynchronous password derivation and privacy-preserving breached-password checks. |
 | [server/security/totp.js](../server/security/totp.js) | RFC-compatible TOTP verification and account-bound AES-GCM seed encryption. |
+| [server/service-health.test.js](../server/service-health.test.js) | Health evidence is bounded, coalesced, private and never inferred from configuration alone. |
 | [server/services/admin-mfa.js](../server/services/admin-mfa.js) | Admin password challenges, encrypted TOTP enrollment, recovery codes and trusted reset. |
 | [server/services/application.js](../server/services/application.js) | Application workflows for accounts, sessions, booking inventory and history; persistence is delegated to query repositories. |
 | [server/services/cancellations.js](../server/services/cancellations.js) | Cancellation eligibility, requests, approvals and atomic seat release. |
@@ -217,6 +220,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/services/payments.js](../server/services/payments.js) | Provider-neutral checkout and capture coordination outside retryable database transactions. |
 | [server/services/razorpay.js](../server/services/razorpay.js) | Razorpay gateway adapter: signatures, authoritative evidence and sanitized provider health. |
 | [server/services/refunds.js](../server/services/refunds.js) | Admin-approved refund issuance, durable reconciliation and financial audit events. |
+| [server/services/service-health.js](../server/services/service-health.js) | Cached health registry: bounded safe probes, readiness and timestamped replica evidence. |
 | [server/services/sms.js](../server/services/sms.js) | Shared SMS send/poll coordination that distinguishes failure from unknown acceptance. |
 | [server/services/textbee.js](../server/services/textbee.js) | Private TextBee transport and sanitized SMS provider health observations. |
 | [server/sms.test.js](../server/sms.test.js) | Regression tests for sms behavior using isolated fixtures. |
@@ -240,6 +244,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/AdminBoatDocuments.jsx](../src/components/AdminBoatDocuments.jsx) | Admin document inventory for manual review; file access remains enforced by the server. |
 | [src/components/AdminBoatLifecycle.jsx](../src/components/AdminBoatLifecycle.jsx) | Admin-only fleet suspension and archival controls; the server checks obligations and revisions. |
 | [src/components/AdminDashboard.jsx](../src/components/AdminDashboard.jsx) | React admin dashboard view; authorization and authoritative state remain on the server. |
+| [src/components/AdminHealthPage.jsx](../src/components/AdminHealthPage.jsx) | Admin-only service health overview; safe statuses and timestamps, never provider settings. |
 | [src/components/AdminOwnerApplications.jsx](../src/components/AdminOwnerApplications.jsx) | Central admin workspace for owner registration and ongoing access decisions. |
 | [src/components/AdminOwnersPage.jsx](../src/components/AdminOwnersPage.jsx) | Dedicated MFA-protected owner directory and lifecycle administration page. |
 | [src/components/AdminPaymentsPage.jsx](../src/components/AdminPaymentsPage.jsx) | MFA-protected payment ledger and existing refund operations; no browser-side settlement. |
@@ -315,6 +320,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/App.test.jsx](../tests/App.test.jsx) | Regression tests for app behavior using isolated fixtures. |
 | [tests/adminActivity.test.jsx](../tests/adminActivity.test.jsx) | Admin work queues separate financial receipts from action queues and handle unavailable data. |
 | [tests/adminBoatDocuments.test.jsx](../tests/adminBoatDocuments.test.jsx) | Manual review inventory exposes declared details while preserving quarantine access rules. |
+| [tests/adminHealthPage.test.jsx](../tests/adminHealthPage.test.jsx) | Admin health routing, status visibility, filters and expiration of private views. |
 | [tests/adminOwnerApplications.test.jsx](../tests/adminOwnerApplications.test.jsx) | Admin approval is separate from boat review and requires actual identity evidence. |
 | [tests/adminOwnersPage.test.jsx](../tests/adminOwnersPage.test.jsx) | Dedicated owner page routing, authentication and complete-directory defaults. |
 | [tests/adminPaymentsPage.test.jsx](../tests/adminPaymentsPage.test.jsx) | Payment directory routing, filtering and authenticated refund workspace tests. |
