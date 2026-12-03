@@ -108,21 +108,54 @@ export class PaymentAttemptService {
         row,
         session,
       });
+      await repo.activity?.record(
+        {
+          id: 'payment.attempt:' + id,
+          category: 'payment',
+          action: 'payment.attempt_created',
+          actor: 'user:' + user.id,
+          entityId: id,
+          amount: row.amount,
+        },
+        session,
+      );
       return {
         row,
         existing: false,
       };
     });
   }
-  creationUnknown(id) {
-    return this.persistence.creationUnknownPaymentsUpdateOne({
-      id,
+  async creationUnknown(id) {
+    return this.repo.transaction(async (session) => {
+      const result = await this.persistence.creationUnknownPaymentsUpdateOne({ id, session });
+      if (result.modifiedCount)
+        await this.repo.activity?.record(
+          {
+            id: 'payment.uncertain:' + id,
+            category: 'payment',
+            action: 'payment.order_uncertain',
+            actor: 'system',
+            entityId: id,
+          },
+          session,
+        );
+      return result;
     });
   }
   async attachOrder(id, orderId) {
-    await this.persistence.attachOrderPaymentsUpdateOne({
-      id,
-      orderId,
+    await this.repo.transaction(async (session) => {
+      const result = await this.persistence.attachOrderPaymentsUpdateOne({ id, orderId, session });
+      if (result.modifiedCount)
+        await this.repo.activity?.record(
+          {
+            id: 'payment.order:' + id,
+            category: 'payment',
+            action: 'payment.order_created',
+            actor: 'provider:razorpay',
+            entityId: id,
+          },
+          session,
+        );
     });
     return this.get(id);
   }
@@ -141,9 +174,19 @@ export class PaymentAttemptService {
       attemptId,
     });
     if (!row) return null;
-    await this.persistence.recoverPaymentsUpdateOne({
-      row,
-      orderId,
+    await this.repo.transaction(async (session) => {
+      const result = await this.persistence.recoverPaymentsUpdateOne({ row, orderId, session });
+      if (result.modifiedCount)
+        await this.repo.activity?.record(
+          {
+            id: 'payment.recovered:' + row._id,
+            category: 'payment',
+            action: 'payment.order_recovered',
+            actor: 'provider:razorpay',
+            entityId: row._id,
+          },
+          session,
+        );
     });
     return this.get(row._id);
   }
@@ -208,6 +251,17 @@ export class PaymentAttemptService {
             paymentId,
             session,
           });
+          await repo.activity?.record(
+            {
+              id: 'payment.refund_required:' + row._id,
+              category: 'payment',
+              action: 'payment.refund_required',
+              actor: 'provider:razorpay',
+              entityId: row._id,
+              amount: row.amount,
+            },
+            session,
+          );
           return null;
         });
         if (confirmed) return confirmed;
@@ -217,9 +271,24 @@ export class PaymentAttemptService {
     }
   }
   async recordFailure(row, remote) {
-    await this.persistence.recordFailurePaymentFailuresUpdateOne({
-      remote,
-      row,
+    await this.repo.transaction(async (session) => {
+      const result = await this.persistence.recordFailurePaymentFailuresUpdateOne({
+        remote,
+        row,
+        session,
+      });
+      if (result.upsertedCount)
+        await this.repo.activity?.record(
+          {
+            id: 'payment.failed:' + remote.id,
+            category: 'payment',
+            action: 'payment.provider_failed',
+            actor: 'provider:razorpay',
+            entityId: row._id,
+            amount: remote.amount,
+          },
+          session,
+        );
     });
   }
   async attention() {

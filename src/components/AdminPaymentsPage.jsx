@@ -88,6 +88,7 @@ export default function AdminPaymentsPage() {
         <DisplayPreferences />
         <nav aria-label={t('Admin navigation')}>
           <a href="/admin">{t('Booking administration')}</a>
+          <a href="/admin/activity">{t('Activity log')}</a>
           <a href="/admin/health">{t('Service health')}</a>
           <a href="/admin/payments" aria-current="page">
             {t('Payment operations')}

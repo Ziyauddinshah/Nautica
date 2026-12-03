@@ -47,7 +47,7 @@ export class PaymentAttemptRepository extends MongoQueryRepository {
       session,
     });
   }
-  creationUnknownPaymentsUpdateOne({ id }) {
+  creationUnknownPaymentsUpdateOne({ id, session }) {
     return this.collection('payments').updateOne(
       {
         _id: id,
@@ -58,9 +58,10 @@ export class PaymentAttemptRepository extends MongoQueryRepository {
           status: 'creation_unknown',
         },
       },
+      { session },
     );
   }
-  attachOrderPaymentsUpdateOne({ id, orderId }) {
+  attachOrderPaymentsUpdateOne({ id, orderId, session }) {
     return this.collection('payments').updateOne(
       {
         _id: id,
@@ -72,6 +73,7 @@ export class PaymentAttemptRepository extends MongoQueryRepository {
           status: 'created',
         },
       },
+      { session },
     );
   }
   getPaymentsFindOne({ id }) {
@@ -92,7 +94,7 @@ export class PaymentAttemptRepository extends MongoQueryRepository {
       },
     });
   }
-  recoverPaymentsUpdateOne({ row, orderId }) {
+  recoverPaymentsUpdateOne({ row, orderId, session }) {
     return this.collection('payments').updateOne(
       {
         _id: row._id,
@@ -106,6 +108,7 @@ export class PaymentAttemptRepository extends MongoQueryRepository {
           status: 'created',
         },
       },
+      { session },
     );
   }
   confirmPaymentsFindOne({ row, session }) {
@@ -177,7 +180,7 @@ export class PaymentAttemptRepository extends MongoQueryRepository {
       },
     );
   }
-  recordFailurePaymentFailuresUpdateOne({ remote, row }) {
+  recordFailurePaymentFailuresUpdateOne({ remote, row, session }) {
     return this.collection('payment_failures').updateOne(
       {
         _id: remote.id,
@@ -193,6 +196,7 @@ export class PaymentAttemptRepository extends MongoQueryRepository {
       },
       {
         upsert: true,
+        session,
       },
     );
   }

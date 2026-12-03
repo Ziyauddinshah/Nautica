@@ -46,6 +46,15 @@ test('encrypted snapshot restores records, binary documents, MFA secrets and uni
       id: 'pilot-admin',
       mfa: { secret: secretBox(mfaKey).seal('TESTSEED', 'pilot-admin') },
     });
+    await source.collection('activity_events').insertOne({
+      _id: 'audit-fixture',
+      category: 'payment',
+      action: 'payment.confirmed',
+      entityId: 'synthetic-payment',
+      actor: 'system',
+      status: 'recorded',
+      at: new Date('2026-12-03T00:00:00Z'),
+    });
     const snapshot = await captureSnapshot({ client, db: source }),
       archive = encryptSnapshot(snapshot, key);
     assert.equal(archive.includes(Buffer.from('synthetic@example.test')), false);
@@ -54,7 +63,11 @@ test('encrypted snapshot restores records, binary documents, MFA secrets and uni
     corrupt[corrupt.length - 1] ^= 1;
     assert.throws(() => decryptSnapshot(corrupt, key));
     const result = await restoreAndVerify(db, decryptSnapshot(archive, key));
-    assert.equal(result.records, 4);
+    assert.equal(result.records, 5);
+    assert.equal(
+      (await db.collection('activity_events').findOne({ _id: 'audit-fixture' })).action,
+      'payment.confirmed',
+    );
     assert.equal(
       secretBox(mfaKey).open((await db.collection('admins').findOne()).mfa.secret, 'pilot-admin'),
       'TESTSEED',
@@ -85,7 +98,7 @@ test('encrypted snapshot restores records, binary documents, MFA secrets and uni
     const report = JSON.parse(restored.stdout.trim());
     assert.equal(report.mfaSecretsVerified, 1);
     assert.equal(report.liveProvidersUsed, false);
-    assert.equal(report.records, 4);
+    assert.equal(report.records, 5);
     await assert.rejects(
       run(process.execPath, ['scripts/mongo-restore-test.js', filename], {
         env: { ...env, ADMIN_MFA_ENCRYPTION_KEY: 'aa'.repeat(32) },

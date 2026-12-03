@@ -13,6 +13,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [.gitignore](../.gitignore) | Files Git must exclude, including local data, keys and private backups. |
 | [.prettierignore](../.prettierignore) | Generated and private files excluded from formatting. |
 | [.prettierrc.json](../.prettierrc.json) | Shared code layout rules. |
+| [ACTIVITY_LOG.md](../ACTIVITY_LOG.md) | Central activity log. |
 | [ADMIN_SECURITY_OPERATIONS.md](../ADMIN_SECURITY_OPERATIONS.md) | Admin two-factor authentication and operational alerts. |
 | [ADMIN_WORK_QUEUES.md](../ADMIN_WORK_QUEUES.md) | Admin work queues. |
 | [AFTERCARE.md](../AFTERCARE.md) | Cancellation, refunds and document-expiry reminders. |
@@ -113,6 +114,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 
 | File | Purpose |
 | --- | --- |
+| [server/activity.test.js](../server/activity.test.js) | Activity policy excludes secrets and preserves explicit HTTP/domain semantics. |
 | [server/admin-availability.test.js](../server/admin-availability.test.js) | Admin setup outages fail closed with safe diagnostics and no false password lockout. |
 | [server/aftercare.test.js](../server/aftercare.test.js) | Regression tests for aftercare behavior using isolated fixtures. |
 | [server/aftercare/cancellations.js](../server/aftercare/cancellations.js) | Compatibility import for the cancellations service; workflows live in services and queries in repositories. |
@@ -180,6 +182,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/repositories/mongo.js](../server/repositories/mongo.js) | Compatibility application facade for existing scripts; database mechanics and workflows are separate. |
 | [server/repositories/payment-records.js](../server/repositories/payment-records.js) | Compatibility import for the payment-records service; workflows live in services and queries in repositories. |
 | [server/repositories/queries/accounts.js](../server/repositories/queries/accounts.js) | accounts persistence operations; only this tier constructs and executes MongoDB queries. |
+| [server/repositories/queries/activity.js](../server/repositories/queries/activity.js) | Central activity persistence and projected views of existing domain audit trails. |
 | [server/repositories/queries/admin-mfa.js](../server/repositories/queries/admin-mfa.js) | adminMfa persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/base.js](../server/repositories/queries/base.js) | Shared collection access for MongoDB query repositories, including legacy injected test doubles. |
 | [server/repositories/queries/cancellations.js](../server/repositories/queries/cancellations.js) | cancellations persistence operations; only this tier constructs and executes MongoDB queries. |
@@ -206,9 +209,11 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/security/passwords.js](../server/security/passwords.js) | Bounded asynchronous password derivation and privacy-preserving breached-password checks. |
 | [server/security/totp.js](../server/security/totp.js) | RFC-compatible TOTP verification and account-bound AES-GCM seed encryption. |
 | [server/service-health.test.js](../server/service-health.test.js) | Health evidence is bounded, coalesced, private and never inferred from configuration alone. |
+| [server/services/activity.js](../server/services/activity.js) | Privacy-preserving business events and durable request intents; no raw bodies or query values. |
 | [server/services/admin-mfa.js](../server/services/admin-mfa.js) | Admin password challenges, encrypted TOTP enrollment, recovery codes and trusted reset. |
 | [server/services/application.js](../server/services/application.js) | Application workflows for accounts, sessions, booking inventory and history; persistence is delegated to query repositories. |
 | [server/services/cancellations.js](../server/services/cancellations.js) | Cancellation eligibility, requests, approvals and atomic seat release. |
+| [server/services/delivery-activity.js](../server/services/delivery-activity.js) | Notification attempt metadata only; audit failures never trigger another provider send. |
 | [server/services/delivery-records.js](../server/services/delivery-records.js) | Delivery eligibility, notice freshness and verified-recipient policy, independent of HTTP. |
 | [server/services/document-reminders.js](../server/services/document-reminders.js) | Document expiry reminder milestones and version-aware duplicate suppression. |
 | [server/services/email-content.js](../server/services/email-content.js) | Private email configuration and safe message rendering without database access. |
@@ -247,6 +252,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | --- | --- |
 | [src/App.jsx](../src/App.jsx) | Coordinates public booking screens, route selection and application UI state. |
 | [src/components/AdminActivity.jsx](../src/components/AdminActivity.jsx) | Distinct admin work queues with database counts and paginated fleet/payment records. |
+| [src/components/AdminActivityPage.jsx](../src/components/AdminActivityPage.jsx) | Central admin audit viewer: filtered records only, without raw payloads or credentials. |
 | [src/components/AdminBoatDocuments.jsx](../src/components/AdminBoatDocuments.jsx) | Admin document inventory for manual review; file access remains enforced by the server. |
 | [src/components/AdminBoatLifecycle.jsx](../src/components/AdminBoatLifecycle.jsx) | Admin-only fleet suspension and archival controls; the server checks obligations and revisions. |
 | [src/components/AdminDashboard.jsx](../src/components/AdminDashboard.jsx) | React admin dashboard view; authorization and authoritative state remain on the server. |
@@ -325,6 +331,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/AdminDashboard.test.jsx](../tests/AdminDashboard.test.jsx) | Regression tests for admin dashboard behavior using isolated fixtures. |
 | [tests/App.test.jsx](../tests/App.test.jsx) | Regression tests for app behavior using isolated fixtures. |
 | [tests/adminActivity.test.jsx](../tests/adminActivity.test.jsx) | Admin work queues separate financial receipts from action queues and handle unavailable data. |
+| [tests/adminActivityPage.test.jsx](../tests/adminActivityPage.test.jsx) | Admin activity routing, filters, pagination and access isolation. |
 | [tests/adminBoatDocuments.test.jsx](../tests/adminBoatDocuments.test.jsx) | Manual review inventory exposes declared details while preserving quarantine access rules. |
 | [tests/adminHealthPage.test.jsx](../tests/adminHealthPage.test.jsx) | Admin health routing, status visibility, filters and expiration of private views. |
 | [tests/adminOwnerApplications.test.jsx](../tests/adminOwnerApplications.test.jsx) | Admin approval is separate from boat review and requires actual identity evidence. |

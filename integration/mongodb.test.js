@@ -4611,3 +4611,97 @@ test('admin service health requires MFA and exposes bounded evidence without pro
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('central activity preserves transactional business events, joins existing audits and restricts HTTP report access', async () => {
+  const { a, b } = await fixture();
+  const { user, token } = await a.registerUser(account());
+  const input = booking(user);
+  const pass = await a.createBooking(input, 'seats', user);
+  let events = await b.activity.list({ category: 'booking', q: pass.id });
+  assert.equal(events.events.filter((event) => event.action === 'booking.created').length, 1);
+  const before = (await a.activity.list({ category: 'payment' })).total;
+  await a.createBooking(input, 'seats', user);
+  assert.equal((await b.activity.list({ category: 'payment' })).total, before);
+  await assert.rejects(
+    a.transaction(async (session) => {
+      await a.activity.record(
+        {
+          id: 'rolled-back-event',
+          category: 'booking',
+          action: 'booking.created',
+          entityId: 'rolled-back',
+        },
+        session,
+      );
+      throw new Error('Rollback fixture');
+    }),
+  );
+  assert.equal((await b.activity.list({ q: 'rolled-back' })).total, 0);
+  await a.c('financial_audit').insertOne({
+    _id: 'test-financial',
+    action: 'refund_processed',
+    actor: 'worker',
+    reference: pass.id,
+    at: new Date().toISOString(),
+    reason: 'PRIVATE_NOTE',
+    payload: 'PRIVATE_DOCUMENT',
+  });
+  events = await b.activity.list({ category: 'refund', q: pass.id });
+  assert.equal(events.events[0].action, 'refund_processed');
+  assert.ok(!JSON.stringify(events).includes('PRIVATE_'));
+  const documentId = randomUUID();
+  const access = await a.activity.begin(
+    'GET',
+    '/api/admin/fleet/BT-0123456789ABCDEF/documents/' + documentId,
+  );
+  await a.activity.identify(access, 'admin:activity-admin');
+  await a.activity.finish(access, 200);
+  assert.equal((await b.activity.list({ q: documentId })).total, 1);
+  const server = createApp(null, { repository: a });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  try {
+    assert.equal(
+      (
+        await fetch(base + '/api/admin/activity-events', {
+          headers: { Cookie: 'nautica_user=' + token },
+        })
+      ).status,
+      401,
+    );
+    await a.setAdmin('activity-admin', 'activity-admin-passphrase');
+    const admin = await fullAdminLogin(a, 'activity-admin', 'activity-admin-passphrase');
+    const response = await fetch(
+      base + '/api/admin/activity-events?category=booking&q=' + pass.id + '&token=PRIVATE_QUERY',
+      { headers: { Cookie: 'nautica_admin=' + admin.token } },
+    );
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).total, 1);
+    assert.match(response.headers.get('x-request-id'), /^[a-f0-9-]{36}$/);
+    const requestId = response.headers.get('x-request-id');
+    for (let i = 0; i < 50; i++) {
+      if ((await b.activity.list({ q: requestId })).events[0]?.status === 'succeeded') break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const report = (await b.activity.list({ q: requestId })).events[0];
+    assert.equal(report.actor, 'admin:activity-admin');
+    assert.equal(report.status, 'succeeded');
+    const failed = await fetch(base + '/api/user/password?password=PRIVATE_QUERY', {
+      method: 'POST',
+      headers: {
+        Cookie: 'nautica_user=' + token,
+        'Content-Type': 'application/json',
+        Origin: base,
+      },
+      body: JSON.stringify({ currentPassword: 'PRIVATE_PASSWORD', newPassword: 'PRIVATE_OTP' }),
+    });
+    assert.ok(failed.status >= 400);
+    const all = JSON.stringify(await b.activity.list());
+    assert.ok(!all.includes('PRIVATE_PASSWORD'));
+    assert.ok(!all.includes('PRIVATE_QUERY'));
+    assert.ok(!all.includes('PRIVATE_NOTE'));
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

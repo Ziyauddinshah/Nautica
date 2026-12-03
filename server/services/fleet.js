@@ -778,6 +778,7 @@ export class BoatRegistry {
     return this.repo.transaction(async (session) => {
       const boat = await this.load(id, actor, session);
       this.checkRevision(boat, input.revision);
+      const priorStatus = boat.status;
       if (input.action === 'approve' || input.action === 'reject') {
         if (
           !(input.action === 'approve' ? ['pending', 'suspended'] : ['pending']).includes(
@@ -855,9 +856,15 @@ export class BoatRegistry {
         boat,
         session,
       });
-      await this.audit(boat, actor, input.action, session, {
-        notes: input.notes.trim(),
-      });
+      await this.audit(
+        boat,
+        actor,
+        input.action === 'approve' && priorStatus === 'suspended' ? 'reactivated' : input.action,
+        session,
+        {
+          notes: input.notes.trim(),
+        },
+      );
       if (input.action === 'approve') {
         const owner = await this.persistence.approvalOwner({ ownerId: boat.ownerId, session });
         if (!owner?.email)

@@ -1,3 +1,4 @@
+import { deliveryActivity } from './services/delivery-activity.js';
 import { ServiceHealth } from './services/service-health.js';
 import { scannerHealth } from './fleet/scanner-health.js';
 import { DeliveryRecordsService } from './services/delivery-records.js';
@@ -65,10 +66,12 @@ repository.smsAdminEnabled = Boolean(smsGateway.config.adminTo);
 const deliveryRecords = new DeliveryRecordsService(repository);
 const smsService = createSmsService(new MongoSmsStore(repository.database), smsGateway, {
   records: deliveryRecords,
+  onActivity: deliveryActivity(repository.activity, 'sms'),
 });
 const emailService = createSharedEmailService(new MongoOutboxStore(repository.database), {
   records: deliveryRecords,
   onHealth: (ok) => repository.ops.service('smtp', ok),
+  onActivity: deliveryActivity(repository.activity, 'email'),
 });
 const gateway = createRazorpayGateway({
   keyId: process.env.RAZORPAY_KEY_ID,

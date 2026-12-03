@@ -1,3 +1,4 @@
+import AdminActivityPage from './components/AdminActivityPage.jsx';
 import AdminHealthPage from './components/AdminHealthPage.jsx';
 import AdminPaymentsPage from './components/AdminPaymentsPage.jsx';
 import AdminOwnersPage from './components/AdminOwnersPage.jsx';
@@ -205,6 +206,8 @@ export default function App({ resetToken = null, verificationToken = null }) {
     ) : (
       <OwnerPortal key={user?.id || 'guest'} user={user} onUser={setUser} />
     );
+  if (window.location.pathname.replace(/\/$/, '') === '/admin/activity')
+    return <AdminActivityPage />;
   if (window.location.pathname.replace(/\/$/, '') === '/admin/health') return <AdminHealthPage />;
   if (window.location.pathname.replace(/\/$/, '') === '/admin/payments')
     return <AdminPaymentsPage />;

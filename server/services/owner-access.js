@@ -115,6 +115,15 @@ export class OwnerAccess {
         responsibilitiesVersion: 'owner-v2',
       };
       await this.persistence.apply(id, application, session);
+      await this.repo.activity?.record(
+        {
+          category: 'owner',
+          action: 'owner.application_submitted',
+          actor: 'user:' + id,
+          entityId: id,
+        },
+        session,
+      );
       return this.status(id, session);
     });
   }
@@ -221,7 +230,8 @@ export class OwnerAccess {
         {
           _id: id + ':' + next.revision,
           userId: id,
-          action: action,
+          action:
+            input.action === 'activate' || input.action === 'deactivate' ? input.action : action,
           actor: admin,
           at: next.decidedAt,
           reason: next.decisionReason,

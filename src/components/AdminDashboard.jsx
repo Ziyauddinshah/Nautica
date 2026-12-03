@@ -209,6 +209,7 @@ export default function AdminDashboard() {
     <>
       <header className="header">
         <DisplayPreferences />
+        <a href="/admin/activity">{t('Activity log')}</a>
         <a href="/admin/health">{t('Service health')}</a>
         <a href="/admin/payments">{t('Payment operations')}</a>
         <a href="/admin/operations">{t('Operational alerts')}</a>

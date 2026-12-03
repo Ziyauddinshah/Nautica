@@ -85,6 +85,7 @@ export default function AdminHealthPage() {
         <DisplayPreferences />
         <nav aria-label={t('Admin navigation')}>
           <a href="/admin">{t('Booking administration')}</a>
+          <a href="/admin/activity">{t('Activity log')}</a>
           <a href="/admin/health" aria-current="page">
             {t('Service health')}
           </a>

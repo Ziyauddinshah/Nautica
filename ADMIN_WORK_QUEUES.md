@@ -180,3 +180,10 @@ An application dashboard cannot remain reachable during a total app/network outa
 and database-backed admin authentication can fail during a database outage. Keep
 external uptime monitoring on `/api/health` and the existing independent alert path.
 The public health endpoint does not expose this detailed admin view.
+
+## Activity log
+
+Open `/admin/activity` for the centralized business and request audit viewer,
+including registrations, access decisions, bookings, payments, refunds, notifications,
+security, incidents and admin report reads. See [ACTIVITY_LOG.md](ACTIVITY_LOG.md)
+for coverage, response-versus-commit semantics, privacy, retention and extension.

@@ -1,3 +1,4 @@
+import { activityRequest } from '../services/activity.js';
 /** @file HTTP routing, request validation, session authorization and safe responses. */
 import { activeRefundPolicy } from '../domain/policy-consent.js';
 import { verificationRequest } from './verification-controller.js';
@@ -102,6 +103,17 @@ export function createHttpApp({
     return `nautica_admin=${value}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${maxAge}${production ? '; Secure' : ''}`;
   }
   const server = http.createServer(async (req, res) => {
+    let activityId = null,
+      responseEntityId = null;
+    const identifyActor = async (actor) => {
+      if (activityId) await services.activity.identify(activityId, actor);
+    };
+    res.once('finish', () => {
+      if (activityId)
+        services.activity
+          .finish(activityId, res.statusCode, responseEntityId)
+          .catch(() => console.error('ACTIVITY_REQUEST_COMPLETION_UNAVAILABLE'));
+    });
     const language = req.headers['x-nautica-language'] === 'hi' ? 'hi' : 'en';
     const security = {
       'Content-Security-Policy':
@@ -116,6 +128,8 @@ export function createHttpApp({
     };
     for (const [key, value] of Object.entries(security)) res.setHeader(key, value);
     const send = (status, data, headers = {}) => {
+      responseEntityId =
+        data?.booking?.id || data?.boat?.id || data?.user?.id || data?.refund?.id || null;
       res.writeHead(status, {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
@@ -136,6 +150,11 @@ export function createHttpApp({
           { error: 'Service temporarily unavailable. Please try again.' },
           { Connection: 'close', 'Retry-After': '5' },
         );
+      if (services.activity && activityRequest(req.method, url.pathname)) {
+        await services.consumeLimits('activity-audit', clientIP(req));
+        activityId = await services.activity.begin(req.method, url.pathname);
+        if (activityId) res.setHeader('X-Request-ID', activityId);
+      }
       if (url.pathname.startsWith('/api/')) {
         if (req.method === 'POST' && url.pathname === '/api/payments/razorpay/webhook') {
           const chunks = [];
@@ -202,6 +221,7 @@ export function createHttpApp({
           );
         if (url.pathname === '/api/owner/application') {
           const user = await services.authenticateUser(userToken(req));
+          await identifyActor('user:' + user.id);
           if (!services.ownerAccess)
             throw new ApiError(503, 'Boat owner access requires the online database.');
           if (req.method === 'GET') return send(200, await services.ownerAccess.status(user.id));
@@ -212,6 +232,7 @@ export function createHttpApp({
         }
         if (req.method === 'GET' && url.pathname === '/api/owner/bookings') {
           const user = await services.authenticateUser(userToken(req));
+          await identifyActor('user:' + user.id);
           if (!services.ownerAccess)
             throw new ApiError(503, 'Boat owner access requires the online database.');
           return send(
@@ -221,6 +242,7 @@ export function createHttpApp({
         }
         if (url.pathname.startsWith('/api/owner/verification')) {
           const user = await services.authenticateUser(userToken(req));
+          await identifyActor('user:' + user.id);
           if (!services.ownerAccess)
             throw new ApiError(503, 'Boat owner access requires the online database.');
           await services.ownerAccess.requireApplicant(user.id);
@@ -239,6 +261,7 @@ export function createHttpApp({
         }
         if (url.pathname.startsWith('/api/owner/boats')) {
           const user = await services.authenticateUser(userToken(req));
+          await identifyActor('user:' + user.id);
           if (!services.ownerAccess)
             throw new ApiError(503, 'Boat owner access requires the online database.');
           await services.ownerAccess.requireRegistration(user.id);
@@ -272,6 +295,7 @@ export function createHttpApp({
         // Read-only recovery lookup: ownership and explicit projections apply even to pending attempts.
         if (req.method === 'GET' && url.pathname === '/api/payments/status') {
           const user = await services.authenticateUser(userToken(req));
+          await identifyActor('user:' + user.id);
           await throttle(req, 'payment-status', user.id);
           if (!services.paymentStatus) throw new ApiError(503, 'Payment status is unavailable.');
           return send(
@@ -291,6 +315,7 @@ export function createHttpApp({
           ['/api/payments/order', '/api/payments/verify'].includes(url.pathname)
         ) {
           const user = await services.authenticateUser(userToken(req));
+          await identifyActor('user:' + user.id);
           if (paymentMode !== 'razorpay' || !payments?.enabled)
             throw new ApiError(503, 'Online booking is currently unavailable.');
           await throttle(req, 'checkout', user.id);
@@ -324,6 +349,7 @@ export function createHttpApp({
           if (paymentMode !== 'demo' || production)
             throw new ApiError(503, 'Online booking is currently unavailable.');
           const user = await services.authenticateUser(userToken(req));
+          await identifyActor('user:' + user.id);
           const input = await body();
           if (!input || typeof input !== 'object')
             throw new ApiError(400, 'Invalid booking request.');
@@ -423,6 +449,7 @@ export function createHttpApp({
         }
         if (url.pathname.startsWith('/api/user/')) {
           const user = await services.authenticateUser(userToken(req));
+          await identifyActor('user:' + user.id);
           if (
             req.method === 'POST' &&
             ['/api/user/email/request-code', '/api/user/email/verify-code'].includes(url.pathname)
@@ -647,6 +674,14 @@ export function createHttpApp({
         }
         if (url.pathname.startsWith('/api/admin/')) {
           const username = await services.authenticateAdmin(token(req));
+          await identifyActor('admin:' + username);
+          if (req.method === 'GET' && url.pathname === '/api/admin/activity-events')
+            return send(
+              200,
+              await services.activity.list(Object.fromEntries(url.searchParams), {
+                excludeRequestId: activityId,
+              }),
+            );
           if (req.method === 'GET' && url.pathname === '/api/admin/operations')
             return send(200, await services.ops.list(Object.fromEntries(url.searchParams)));
           if (req.method === 'POST' && url.pathname === '/api/admin/operations/delivery/retry') {
@@ -867,6 +902,8 @@ export function createHttpApp({
         '/owner/',
         '/admin/operations',
         '/admin/operations/',
+        '/admin/activity',
+        '/admin/activity/',
         '/admin/health',
         '/admin/health/',
         '/admin/payments',

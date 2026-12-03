@@ -1,3 +1,4 @@
+import { Activity } from './activity.js';
 import { OwnerAccess } from './owner-access.js';
 import { overlappingSlots } from '../../src/domain/schedule.js';
 import { assertBookableDeparture } from '../domain/booking.js';
@@ -42,6 +43,7 @@ export class ApplicationService {
     this.database = database;
     this.config = database.config;
     this.kind = 'mongodb';
+    this.activity = new Activity(this);
     this.emailProof = new EmailProof(this);
     this.emailOtp = new EmailOtp(this);
     this.passwordPolicy = new PasswordPolicy({
@@ -120,36 +122,40 @@ export class ApplicationService {
       {
         id: category + ':ip:' + digest(ip || ''),
         limit:
-          category === 'email-verification'
-            ? 3
-            : category === 'payment-status'
-              ? 60
-              : ['owner-otp-send', 'owner-identity'].includes(category)
-                ? 10
-                : category === 'forgot'
-                  ? 5
-                  : category === 'register'
-                    ? 10
-                    : category === 'admin-login'
-                      ? 5
-                      : 15,
+          category === 'activity-audit'
+            ? 2000
+            : category === 'email-verification'
+              ? 3
+              : category === 'payment-status'
+                ? 60
+                : ['owner-otp-send', 'owner-identity'].includes(category)
+                  ? 10
+                  : category === 'forgot'
+                    ? 5
+                    : category === 'register'
+                      ? 10
+                      : category === 'admin-login'
+                        ? 5
+                        : 15,
       },
     ];
     if (identifier)
       keys.push({
         id: category + ':account:' + digest(identifier),
         limit:
-          category === 'email-verification'
-            ? 3
-            : category === 'payment-status'
-              ? 60
-              : ['owner-otp-send', 'owner-identity'].includes(category)
-                ? 3
-                : category === 'forgot'
+          category === 'activity-audit'
+            ? 2000
+            : category === 'email-verification'
+              ? 3
+              : category === 'payment-status'
+                ? 60
+                : ['owner-otp-send', 'owner-identity'].includes(category)
                   ? 3
-                  : category === 'register'
-                    ? 10
-                    : 15,
+                  : category === 'forgot'
+                    ? 3
+                    : category === 'register'
+                      ? 10
+                      : 15,
       });
     for (const { id, limit } of keys) {
       const row = await this.persistence.consumeLimitsLimitsFindOneAndUpdate({
@@ -170,6 +176,15 @@ export class ApplicationService {
       user,
       session,
     });
+    await this.activity.record(
+      {
+        category: 'account',
+        action: 'session.created',
+        actor: role + ':' + user.id,
+        entityId: user.id,
+      },
+      session,
+    );
     return role === 'user'
       ? {
           token,
@@ -202,6 +217,15 @@ export class ApplicationService {
           user,
           session,
         });
+        await this.activity.record(
+          {
+            category: 'account',
+            action: 'user.registered',
+            actor: 'user:' + user.id,
+            entityId: user.id,
+          },
+          session,
+        );
         return this.newSession(user, session);
       });
     } catch (error) {
@@ -543,6 +567,27 @@ export class ApplicationService {
       attemptId: receipt?.attemptId,
       providerVerified: Boolean(receipt),
     });
+    await this.activity.record(
+      {
+        id: 'booking.created:' + record.id,
+        category: 'booking',
+        action: 'booking.created',
+        actor: 'user:' + user.id,
+        entityId: record.id,
+      },
+      session,
+    );
+    await this.activity.record(
+      {
+        id: 'payment.confirmed:' + record.id,
+        category: 'payment',
+        action: receipt ? 'payment.confirmed' : 'payment.demo_recorded',
+        actor: receipt ? 'provider:razorpay' : 'user:' + user.id,
+        entityId: receipt?.attemptId || record.id,
+        amount: storedBooking.payment.amount,
+      },
+      session,
+    );
     return record.pass;
   }
   async withPaymentRecords(records, session) {

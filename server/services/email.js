@@ -1,3 +1,4 @@
+import { deliveryActivity } from './delivery-activity.js';
 import { DeliveryRecordsService } from './delivery-records.js';
 /** @file Fenced shared email delivery with injected SMTP transport and bounded retries. */
 import { noticeMessage } from '../aftercare/notices.js';
@@ -15,6 +16,7 @@ export function createSharedEmailService(
     config = emailConfig(),
     transport,
     onHealth = () => {},
+    onActivity = deliveryActivity(store.application?.activity, 'email'),
     records = store.application ? new DeliveryRecordsService(store.application) : null,
   } = {},
 ) {
@@ -47,6 +49,13 @@ export function createSharedEmailService(
     configured: config.configured,
     reason: config.reason,
   });
+  const auditDelivery = async (...values) => {
+    try {
+      await onActivity(...values);
+    } catch {
+      console.error('ACTIVITY_DELIVERY_RECORD_UNAVAILABLE');
+    }
+  };
   async function drain() {
     if (stopped || !mailer) return;
     for (let count = 0; count < 20 && !stopped; count++) {
@@ -80,10 +89,10 @@ export function createSharedEmailService(
           )
         )
           throw new Error('Recipient not accepted.');
-        await store.succeed(job);
+        await auditDelivery(job, 'sent', await store.succeed(job));
       } catch (error) {
         // Store only a non-sensitive category, never provider responses or message contents.
-        await store.fail(job);
+        await auditDelivery(job, 'failed', await store.fail(job));
       }
     }
   }

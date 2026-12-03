@@ -86,6 +86,11 @@ export async function createMongoIndexes(db) {
       [{ status: 1, nextCheckAt: 1 }, {}],
       [{ createdAt: -1, _id: 1 }, {}],
     ],
+    activity_events: [
+      [{ at: -1, _id: -1 }, {}],
+      [{ category: 1, at: -1 }, {}],
+      [{ entityId: 1, at: -1 }, {}],
+    ],
     financial_audit: [[{ reference: 1, at: 1 }, {}]],
     maintenance: [[{ nextRunAt: 1 }, {}]],
     owner_verifications: [[{ 'identity.reference': 1 }, { unique: true, sparse: true }]],

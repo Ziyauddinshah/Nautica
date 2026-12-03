@@ -1,3 +1,4 @@
+import { deliveryActivity } from './delivery-activity.js';
 import { DeliveryRecordsService } from './delivery-records.js';
 /** @file Shared SMS send/poll coordination that distinguishes failure from unknown acceptance. */
 import { noticeSms } from '../aftercare/notices.js';
@@ -6,12 +7,22 @@ import { smsPhone, SmsError } from './textbee.js';
 export function createSmsService(
   store,
   gateway,
-  { records = store.application ? new DeliveryRecordsService(store.application) : null } = {},
+  {
+    records = store.application ? new DeliveryRecordsService(store.application) : null,
+    onActivity = deliveryActivity(store.application?.activity, 'sms'),
+  } = {},
 ) {
   let running = null,
     timer,
     stopped = false;
   const status = () => ({ configured: gateway.enabled });
+  const auditDelivery = async (...values) => {
+    try {
+      await onActivity(...values);
+    } catch {
+      console.error('ACTIVITY_DELIVERY_RECORD_UNAVAILABLE');
+    }
+  };
   async function drain() {
     if (stopped || !gateway.enabled) return;
     for (let index = 0; index < 20 && !stopped; index++) {
@@ -34,11 +45,18 @@ export function createSmsService(
           recipient,
           record.notice ? noticeSms(record.notice) : bookingSms(record, job.audience),
         );
-        await store.accepted(job, recipient, result.batchId, gateway.config.deviceId);
-      } catch (error) {
-        await store.fail(
+        await auditDelivery(
           job,
-          error instanceof SmsError ? error : new SmsError('SMS_SEND_UNKNOWN', { unknown: true }),
+          'accepted',
+          await store.accepted(job, recipient, result.batchId, gateway.config.deviceId),
+        );
+      } catch (error) {
+        const failed =
+          error instanceof SmsError ? error : new SmsError('SMS_SEND_UNKNOWN', { unknown: true });
+        await auditDelivery(
+          job,
+          failed.unknown ? 'unknown' : 'failed',
+          await store.fail(job, failed),
         );
       }
     }
@@ -49,7 +67,7 @@ export function createSmsService(
       if (job.deviceId !== gateway.config.deviceId) continue;
       try {
         const result = await gateway.status(job.batchId, job.recipient);
-        await store.polled(job, result.status);
+        await auditDelivery(job, result.status, await store.polled(job, result.status));
       } catch {
         /* Read-only polling can safely be retried; no SMS is resent. */
       }
