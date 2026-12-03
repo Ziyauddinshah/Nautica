@@ -79,6 +79,7 @@ export default function OperationsDashboard() {
         </a>
         <DisplayPreferences />
         <a href="/admin">{t('Booking administration')}</a>
+        <a href="/admin/owners">{t('Boat owner operations')}</a>
       </header>
       <main className="admin-main">
         <h1>{t('Operational alerts')}</h1>

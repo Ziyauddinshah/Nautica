@@ -841,6 +841,8 @@ export function createHttpApp({
         '/owner/',
         '/admin/operations',
         '/admin/operations/',
+        '/admin/owners',
+        '/admin/owners/',
         '/admin/fleet',
         '/admin/fleet/',
         '/',

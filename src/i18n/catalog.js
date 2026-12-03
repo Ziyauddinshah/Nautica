@@ -1,5 +1,7 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Owner directory': 'मालिक सूची',
+  'Admin navigation': 'एडमिन नेविगेशन',
   'Boat owner operations': 'नाव मालिक संचालन',
   'Manage owner registration requests and ongoing access. Approved owners are active; suspended owners are deactivated. Boat approvals remain separate.':
     'मालिक पंजीकरण अनुरोध और पहुँच प्रबंधित करें। स्वीकृत मालिक सक्रिय हैं; निलंबित मालिक निष्क्रिय हैं। नाव की स्वीकृति अलग से होती है।',

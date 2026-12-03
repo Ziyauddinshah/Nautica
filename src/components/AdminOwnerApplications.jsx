@@ -11,11 +11,16 @@ const ownerStatuses = [
   ['applicant', 'Legacy owner registrations'],
   ['all', 'All boat owners'],
 ];
-export default function AdminOwnerApplications({ refresh = 0, onExpired = () => {} }) {
+export default function AdminOwnerApplications({
+  refresh = 0,
+  onExpired = () => {},
+  initialStatus = 'pending',
+  heading = 'Boat owner operations',
+}) {
   const { t } = useI18n();
   const reviewRef = useRef(null);
   const [data, setData] = useState(null),
-    [status, setStatus] = useState('pending'),
+    [status, setStatus] = useState(initialStatus),
     [offset, setOffset] = useState(0),
     [revision, setRevision] = useState(0),
     [selected, setSelected] = useState(null),
@@ -94,7 +99,7 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
       aria-labelledby="owner-operations-heading"
     >
       <span id="owner-applications" />
-      <h2 id="owner-operations-heading">{t('Boat owner operations')}</h2>
+      <h2 id="owner-operations-heading">{t(heading)}</h2>
       <p>
         {t(
           'Manage owner registration requests and ongoing access. Approved owners are active; suspended owners are deactivated. Boat approvals remain separate.',

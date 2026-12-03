@@ -99,7 +99,7 @@ staging before accepting real applications.
 
 ## Admin suspension and deletion
 
-Admins use **Boat owner operations** to suspend owner access or choose
+Admins open `/admin/owners` (**Boat owner operations**) to suspend owner access or choose
 **Delete owner access (archive)**. The list includes existing boat owners as well
 as new applicants. Use the status filter or **all** to locate them.
 

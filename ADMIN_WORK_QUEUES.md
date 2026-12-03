@@ -50,7 +50,10 @@ cross-replica consistency.
 
 ## Boat owner operations
 
-The `/admin` header links to the always-visible **Boat owner operations** workspace.
+The `/admin` header links to the dedicated **Boat owner operations** page at
+`/admin/owners`. The page opens with **All boat owners** selected and displays the
+complete directory through server pagination (50 owners per page). Admin MFA is
+required before any owner records load; sign-out removes the private directory.
 It combines registration review with ongoing owner access management:
 
 | Filter                        | Available work                                                                                 |
