@@ -4450,3 +4450,21 @@ test('suspended boats require fresh independent approval and an active verified 
   assert.equal(boat.status, 'approved');
   assert.ok((await a.fleet.catalog()).boats.some((row) => row.id === boat.id));
 });
+
+test('owner operations includes legacy applicants and separates registration status filters', async () => {
+  const { a } = await fixture();
+  const customer = (await a.unverifiedRegistration(account())).user;
+  await a
+    .c('boats')
+    .insertOne({ _id: 'legacy-draft', ownerId: customer.id, status: 'draft', revision: 1 });
+  const legacy = await a.ownerAccess.list({ status: 'applicant' });
+  assert.equal(legacy.total, 1);
+  assert.equal(legacy.applications[0].id, customer.id);
+  assert.equal((await a.ownerAccess.list({ status: 'pending' })).total, 0);
+  assert.ok(
+    (await a.ownerAccess.list({ status: 'approved' })).applications.some(
+      (owner) => owner.id === 'fixture-owner',
+    ),
+  );
+  assert.equal((await a.ownerAccess.list({ status: 'all' })).total, 2);
+});

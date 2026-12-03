@@ -37,7 +37,7 @@ not to new `owner-v2` applications.
 
 ## Admin decisions
 
-Sign in with admin MFA, then open **Owner application approvals** on `/admin`.
+Sign in with admin MFA, then open **Boat owner operations** on `/admin`.
 Filter Pending, Approved, Rejected, Suspended or All, select an application and
 enter a decision reason (10–1000 characters).
 
@@ -99,7 +99,7 @@ staging before accepting real applications.
 
 ## Admin suspension and deletion
 
-Admins use **Owner application approvals** to suspend owner access or choose
+Admins use **Boat owner operations** to suspend owner access or choose
 **Delete owner access (archive)**. The list includes existing boat owners as well
 as new applicants. Use the status filter or **all** to locate them.
 

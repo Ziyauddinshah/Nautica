@@ -122,7 +122,9 @@ export class OwnerAccess {
     const status = query.status || 'pending',
       offset = Number(query.offset || 0);
     if (
-      !['pending', 'approved', 'rejected', 'suspended', 'deleted', 'all'].includes(status) ||
+      !['pending', 'approved', 'rejected', 'suspended', 'deleted', 'applicant', 'all'].includes(
+        status,
+      ) ||
       !Number.isSafeInteger(offset) ||
       offset < 0 ||
       offset > 100000

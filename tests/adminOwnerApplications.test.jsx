@@ -24,7 +24,7 @@ test('admin can reject or suspend pending applications but cannot approve missin
     return Response.json({ applications: [application], total: 1 });
   });
   render(<AdminOwnerApplications />);
-  fireEvent.click(screen.getByText('Owner application approvals'));
+  fireEvent.click(screen.getByRole('heading', { name: 'Boat owner operations' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Review owner application' }));
   fireEvent.change(screen.getByLabelText('Decision reason'), {
     target: { value: 'Please complete the identity verification.' },
@@ -69,7 +69,7 @@ test('owner archival requires a reason and exact owner ID', async () => {
     });
   });
   render(<AdminOwnerApplications />);
-  fireEvent.click(screen.getByText('Owner application approvals'));
+  fireEvent.click(screen.getByRole('heading', { name: 'Boat owner operations' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Review owner application' }));
   const button = screen.getByRole('button', { name: 'Delete owner access (archive)' });
   expect(button.disabled).toBe(true);
@@ -108,7 +108,7 @@ test('suspended owner activation requires evidence acknowledgement and a resolut
     });
   });
   render(<AdminOwnerApplications />);
-  fireEvent.click(screen.getByText('Owner application approvals'));
+  fireEvent.click(screen.getByRole('heading', { name: 'Boat owner operations' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Review owner application' }));
   const button = screen.getByRole('button', { name: 'Activate owner access' });
   expect(button.disabled).toBe(true);
@@ -122,4 +122,51 @@ test('suspended owner activation requires evidence acknowledgement and a resolut
   await waitFor(() => expect(decision?.action).toBe('activate'));
   expect(decision.revision).toBe(5);
   expect(decision.verified).toBe(true);
+});
+
+test('central owner workspace filters statuses server-side and clears the previous decision form', async () => {
+  const requests = [];
+  vi.mocked(fetch).mockImplementation(async (path) => {
+    requests.push(path);
+    const status = new URL(path, 'https://example.test').searchParams.get('status');
+    return Response.json({
+      applications:
+        status === 'deleted'
+          ? []
+          : [
+              {
+                id: 'owner-' + status,
+                name: 'Owner ' + status,
+                status,
+                revision: 2,
+                verification: { email: true, mobile: true, identity: true },
+                application: { decisionReason: 'Previous operational review completed.' },
+              },
+            ],
+      total: status === 'deleted' ? 0 : 1,
+    });
+  });
+  render(<AdminOwnerApplications />);
+  expect(screen.getByRole('region', { name: 'Boat owner operations' })).toBeTruthy();
+  fireEvent.click(await screen.findByRole('button', { name: 'Review owner application' }));
+  fireEvent.change(screen.getByLabelText('Decision reason'), {
+    target: { value: 'Draft decision that must not cross owners.' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Suspended / deactivated' }));
+  await screen.findByText('Owner suspended');
+  expect(screen.queryByLabelText('Decision reason')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Review owner application' }));
+  expect(document.activeElement).toBe(
+    screen.getByRole('region', { name: 'Owner access decision' }),
+  );
+  expect(requests.some((path) => path.includes('status=suspended'))).toBe(true);
+  expect(
+    screen.getByRole('button', { name: 'Suspended / deactivated' }).getAttribute('aria-pressed'),
+  ).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'Deleted / archived' }));
+  await screen.findByText('No owners in this status.');
+  expect(requests.some((path) => path.includes('status=deleted'))).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Legacy owner registrations' }));
+  await screen.findByText('Owner applicant');
+  expect(requests.some((path) => path.includes('status=applicant'))).toBe(true);
 });

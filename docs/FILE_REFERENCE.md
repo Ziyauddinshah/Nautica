@@ -240,7 +240,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/AdminBoatDocuments.jsx](../src/components/AdminBoatDocuments.jsx) | Admin document inventory for manual review; file access remains enforced by the server. |
 | [src/components/AdminBoatLifecycle.jsx](../src/components/AdminBoatLifecycle.jsx) | Admin-only fleet suspension and archival controls; the server checks obligations and revisions. |
 | [src/components/AdminDashboard.jsx](../src/components/AdminDashboard.jsx) | React admin dashboard view; authorization and authoritative state remain on the server. |
-| [src/components/AdminOwnerApplications.jsx](../src/components/AdminOwnerApplications.jsx) | Authenticated admin decisions on owner accounts; boat approval remains a separate workflow. |
+| [src/components/AdminOwnerApplications.jsx](../src/components/AdminOwnerApplications.jsx) | Central admin workspace for owner registration and ongoing access decisions. |
 | [src/components/AdminSecurity.jsx](../src/components/AdminSecurity.jsx) | React admin security view; authorization and authoritative state remain on the server. |
 | [src/components/AdminSignIn.jsx](../src/components/AdminSignIn.jsx) | React admin sign in view; authorization and authoritative state remain on the server. |
 | [src/components/AmenityPicker.jsx](../src/components/AmenityPicker.jsx) | Select common amenities without typing; preserve optional custom and legacy values. |

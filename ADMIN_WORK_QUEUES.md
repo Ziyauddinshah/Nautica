@@ -47,3 +47,29 @@ money received. Receipt and refund processing rules are otherwise unchanged.
 Regression checks cover access control, queue switching, payment/demo separation,
 whole-database counts, pagination beyond 50 receipts, fleet status filtering and
 cross-replica consistency.
+
+## Boat owner operations
+
+The `/admin` header links to the always-visible **Boat owner operations** workspace.
+It combines registration review with ongoing owner access management:
+
+| Filter                        | Available work                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| Pending registration requests | Review evidence, approve or reject applications; deactivate or archive when appropriate.       |
+| Approved / active             | Review the owner, deactivate access for misconduct, or archive after obligations are resolved. |
+| Suspended / deactivated       | Review the suspension reason and current evidence, then activate access or archive.            |
+| Rejected                      | Review the reason and reconsider approval after evidence is corrected.                         |
+| Deleted / archived            | Inspect retained owner records; activation remains blocked.                                    |
+| Legacy owner registrations    | Review existing owners whose registration predates explicit application decisions.             |
+| All boat owners               | Browse all registered owner profiles.                                                          |
+
+Each filter uses the server's complete result count and 50-record pagination.
+Selecting a different status clears the selected owner and unfinished decision.
+Open **Review owner application** to see the owner ID, verification state and last
+decision reason. Changes require a reason; approval/activation additionally requires
+current verification evidence and admin acknowledgement. Archival requires the
+exact owner ID and is blocked by unresolved operational/financial obligations.
+Success messages confirm the completed action. All existing authorization, revision
+checks, audits and retention rules apply. Deactivation means suspension of owner
+privileges; customer accounts and history remain intact. Owner access and vessel
+approval remain separate workflows.

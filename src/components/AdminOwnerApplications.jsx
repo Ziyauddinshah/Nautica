@@ -1,9 +1,19 @@
-/** @file Authenticated admin decisions on owner accounts; boat approval remains a separate workflow. */
-import { useEffect, useState } from 'react';
+/** @file Central admin workspace for owner registration and ongoing access decisions. */
+import { useEffect, useRef, useState } from 'react';
 import { request } from '../lib/api.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+const ownerStatuses = [
+  ['pending', 'Pending registration requests'],
+  ['approved', 'Approved / active'],
+  ['suspended', 'Suspended / deactivated'],
+  ['rejected', 'Rejected'],
+  ['deleted', 'Deleted / archived'],
+  ['applicant', 'Legacy owner registrations'],
+  ['all', 'All boat owners'],
+];
 export default function AdminOwnerApplications({ refresh = 0, onExpired = () => {} }) {
   const { t } = useI18n();
+  const reviewRef = useRef(null);
   const [data, setData] = useState(null),
     [status, setStatus] = useState('pending'),
     [offset, setOffset] = useState(0),
@@ -13,11 +23,14 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
     [confirmId, setConfirmId] = useState(''),
     [verified, setVerified] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [notice, setNotice] = useState('');
   useEffect(() => {
     setSelected(null);
     setReason('');
     setVerified(false);
+    setConfirmId('');
+    setNotice('');
   }, [status, offset]);
   useEffect(() => {
     const controller = new AbortController();
@@ -38,6 +51,9 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
       });
     return () => controller.abort();
   }, [status, offset, revision, refresh]);
+  useEffect(() => {
+    if (selected) reviewRef.current?.focus();
+  }, [selected?.id]);
   async function act(action) {
     setBusy(true);
     setError('');
@@ -48,6 +64,17 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
           method: 'POST',
           body: { action, revision: selected.revision, reason, verified, confirmId },
         },
+      );
+      setNotice(
+        action === 'activate'
+          ? 'Owner access activated.'
+          : action === 'deactivate'
+            ? 'Owner access deactivated.'
+            : action === 'delete'
+              ? 'Owner and boats archived.'
+              : action === 'approve'
+                ? 'Owner registration approved.'
+                : 'Owner registration rejected.',
       );
       setSelected(null);
       setReason('');
@@ -61,31 +88,38 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
     }
   }
   return (
-    <details className="admin-detail" id="owner-applications">
-      <summary>{t('Owner application approvals')}</summary>
+    <section
+      className="admin-detail owner-operations"
+      id="boat-owner-operations"
+      aria-labelledby="owner-operations-heading"
+    >
+      <span id="owner-applications" />
+      <h2 id="owner-operations-heading">{t('Boat owner operations')}</h2>
       <p>
         {t(
-          'Approve the person separately from their boats. Reject an application or suspend owner access without disabling customer bookings.',
+          'Manage owner registration requests and ongoing access. Approved owners are active; suspended owners are deactivated. Boat approvals remain separate.',
         )}
       </p>
-      <label className="field">
-        {t('Owner application status')}
-        <select
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value);
-            setOffset(0);
-          }}
-        >
-          {['pending', 'approved', 'rejected', 'suspended', 'deleted', 'all'].map((value) => (
-            <option key={value} value={value}>
-              {t(value)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="owner-status-filters" role="group" aria-label={t('Owner status filters')}>
+        {ownerStatuses.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className={status === value ? 'primary' : 'outline'}
+            aria-pressed={status === value}
+            disabled={busy}
+            onClick={() => {
+              setStatus(value);
+              setOffset(0);
+            }}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
       <button
         className="outline"
+        disabled={busy}
         onClick={() => {
           setSelected(null);
           setReason('');
@@ -93,20 +127,22 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
           setRevision((value) => value + 1);
         }}
       >
-        {t('Refresh applications')}
+        {t('Refresh owner operations')}
       </button>
+      {notice && <p role="status">{t(notice)}</p>}
       {error && (
         <p role="alert" className="error">
           {t(error)}
         </p>
       )}
       {!data ? (
-        <p role="status">{t('Loading…')}</p>
+        !error && <p role="status">{t('Loading…')}</p>
       ) : (
         <>
           <p>
-            {data.total} {t('owner applications')}
+            {t(ownerStatuses.find(([value]) => value === status)[1])}: {data.total}
           </p>
+          {data.applications.length === 0 && <p>{t('No owners in this status.')}</p>}
           <div className="admin-fleet-queue">
             {data.applications.map((application) => (
               <article className="account-booking" key={application.id}>
@@ -127,7 +163,13 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
                   · {t('Identity')}:{' '}
                   {t(application.verification.identity ? 'Verified' : 'Not verified')}
                 </p>
+                {application.application?.decisionReason && (
+                  <p>
+                    {t('Last decision')}: {application.application.decisionReason}
+                  </p>
+                )}
                 <button
+                  disabled={busy}
                   className="outline"
                   onClick={() => {
                     setSelected(application);
@@ -143,7 +185,7 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
           </div>
           <div className="admin-pagination">
             <button
-              disabled={!offset}
+              disabled={busy || !offset}
               onClick={() => setOffset((value) => Math.max(0, value - 50))}
             >
               {t('Previous')}
@@ -152,7 +194,7 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
               {t('Page')} {Math.floor(offset / 50) + 1}
             </span>
             <button
-              disabled={offset + 50 >= data.total}
+              disabled={busy || offset + 50 >= data.total}
               onClick={() => setOffset((value) => value + 50)}
             >
               {t('Next')}
@@ -161,10 +203,26 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
         </>
       )}
       {selected && (
-        <section>
+        <section
+          ref={reviewRef}
+          tabIndex={-1}
+          className="owner-operation-review"
+          aria-label={t('Owner access decision')}
+        >
           <h3>
             {t('Review owner application')}: {selected.name}
           </h3>
+          <p>
+            {t('Owner ID')}: {selected.id} · {t('Status')}: <strong>{t(selected.status)}</strong>
+          </p>
+          {selected.application?.decisionReason && (
+            <p>
+              {t('Last decision')}: {selected.application.decisionReason}
+            </p>
+          )}
+          {selected.status === 'deleted' && (
+            <p>{t('Archived owner access cannot be activated. Customer history is retained.')}</p>
+          )}
           <label className="field">
             {t('Decision reason')}
             <textarea
@@ -256,6 +314,6 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
           </button>
         </section>
       )}
-    </details>
+    </section>
   );
 }

@@ -1,5 +1,29 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Boat owner operations': 'नाव मालिक संचालन',
+  'Manage owner registration requests and ongoing access. Approved owners are active; suspended owners are deactivated. Boat approvals remain separate.':
+    'मालिक पंजीकरण अनुरोध और पहुँच प्रबंधित करें। स्वीकृत मालिक सक्रिय हैं; निलंबित मालिक निष्क्रिय हैं। नाव की स्वीकृति अलग से होती है।',
+  'Owner status filters': 'मालिक स्थिति फ़िल्टर',
+  'Pending registration requests': 'लंबित पंजीकरण अनुरोध',
+  'Approved / active': 'स्वीकृत / सक्रिय',
+  'Suspended / deactivated': 'निलंबित / निष्क्रिय',
+  Rejected: 'अस्वीकृत',
+  'Deleted / archived': 'हटाए गए / संग्रहीत',
+  'Legacy owner registrations': 'पुराने मालिक पंजीकरण',
+  'All boat owners': 'सभी नाव मालिक',
+  'Refresh owner operations': 'मालिक संचालन फिर लोड करें',
+  'No owners in this status.': 'इस स्थिति में कोई मालिक नहीं है।',
+  'Last decision': 'पिछला निर्णय',
+  'Owner access decision': 'मालिक की पहुँच का निर्णय',
+  'Owner ID': 'मालिक आईडी',
+  'Archived owner access cannot be activated. Customer history is retained.':
+    'संग्रहीत मालिक की पहुँच सक्रिय नहीं की जा सकती। ग्राहक इतिहास सुरक्षित है।',
+  'Owner access activated.': 'मालिक की पहुँच सक्रिय कर दी गई।',
+  'Owner access deactivated.': 'मालिक की पहुँच निष्क्रिय कर दी गई।',
+  'Owner and boats archived.': 'मालिक और नावें संग्रहीत कर दी गईं।',
+  'Owner registration approved.': 'मालिक पंजीकरण स्वीकृत कर दिया गया।',
+  'Owner registration rejected.': 'मालिक पंजीकरण अस्वीकार कर दिया गया।',
+
   'Activate owner access': 'मालिक की पहुँच सक्रिय करें',
   'Deactivate owner access': 'मालिक की पहुँच निष्क्रिय करें',
   'Approve and reactivate boat': 'नाव स्वीकृत करके फिर सक्रिय करें',
