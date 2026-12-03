@@ -116,3 +116,11 @@ unexpired checkout holds, requested cancellations, or unresolved refunds. Resolv
 these through the booking/cancellation/refund workflows first. Even when archival
 is allowed, records and audit trails are retained rather than physically erased.
 Deploy the same version to every replica so every server enforces these rules.
+
+Admins can use **Deactivate owner access** for misconduct or operational issues.
+This is reversible suspension of owner privileges, not deletion of the customer's
+login. Enter a reason of at least 10 characters. Filter by **suspended**, review
+the evidence, enter a resolution reason and select **Activate owner access**.
+Activation requires current email/mobile/identity evidence and the review checkbox;
+a checkbox alone cannot replace verification. Separately suspended boats stay
+suspended until their own reapproval. Archived owners cannot use this flow.

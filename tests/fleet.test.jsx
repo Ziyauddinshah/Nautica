@@ -279,64 +279,70 @@ test('document scanner failure clears the upload busy state and shows a safe act
   expect(screen.queryByText('PRIVATE_SCANNER_DETAILS')).toBeNull();
 });
 
-test('admin scan releases a quarantined file using the current revision before approval', async () => {
-  let boat = {
-      ...draft,
-      status: 'pending',
-      createdBy: 'owner:owner',
-      revision: 9,
-      requiresCleanScan: true,
-      documents: Object.fromEntries(
-        boatDocumentTypes.map((type) => [
-          type.id,
-          {
-            id: 'doc-' + type.id,
-            category: type.id,
-            number: 'TEST',
-            expiresOn: '2099-12-31',
-            scanStatus: type.id === 'insurance' ? 'quarantined' : 'clean',
+test.each(['pending', 'suspended'])(
+  'admin scan and review checks gate %s boat approval',
+  async (status) => {
+    const approvalLabel = status === 'suspended' ? 'Approve and reactivate boat' : 'Approve vessel';
+    let boat = {
+        ...draft,
+        status,
+        createdBy: 'owner:owner',
+        revision: 9,
+        requiresCleanScan: true,
+        documents: Object.fromEntries(
+          boatDocumentTypes.map((type) => [
+            type.id,
+            {
+              id: 'doc-' + type.id,
+              category: type.id,
+              number: 'TEST',
+              expiresOn: '2099-12-31',
+              scanStatus: type.id === 'insurance' ? 'quarantined' : 'clean',
+            },
+          ]),
+        ),
+      },
+      scan;
+    vi.mocked(fetch).mockImplementation(async (path, options = {}) => {
+      if (path === '/api/admin/session') return json({ username: 'reviewer' });
+      if (path.endsWith('/scan')) {
+        scan = JSON.parse(options.body);
+        boat = {
+          ...boat,
+          revision: 10,
+          documents: {
+            ...boat.documents,
+            insurance: { ...boat.documents.insurance, scanStatus: 'clean' },
           },
-        ]),
-      ),
-    },
-    scan;
-  vi.mocked(fetch).mockImplementation(async (path, options = {}) => {
-    if (path === '/api/admin/session') return json({ username: 'reviewer' });
-    if (path.endsWith('/scan')) {
-      scan = JSON.parse(options.body);
-      boat = {
-        ...boat,
-        revision: 10,
-        documents: {
-          ...boat.documents,
-          insurance: { ...boat.documents.insurance, scanStatus: 'clean' },
-        },
-      };
-    }
-    return path.includes('BT-') ? json({ boat }) : json({ boats: [boat], total: 1 });
-  });
-  render(<FleetPortal admin />);
-  fireEvent.click(await screen.findByRole('button', { name: /Ganges Dawn.*pending/ }));
-  await screen.findByText('Authority verification');
-  expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(true);
-  const buttons = screen.getAllByRole('button', { name: 'Run safety scan' });
-  const insurance = buttons.find((button) =>
-    button.closest('p').textContent.includes('Awaiting scan'),
-  );
-  fireEvent.click(insurance);
-  await waitFor(() =>
-    expect(scan).toEqual({ revision: 9, target: 'document', documentId: 'doc-insurance' }),
-  );
-  await waitFor(() => expect(screen.queryByText('Awaiting scan')).toBeNull());
-  expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(true);
-  fireEvent.click(screen.getByRole('button', { name: 'Review documents manually' }));
-  expect(document.activeElement).toBe(screen.getByRole('region', { name: 'All boat documents' }));
-  for (const [key, label] of fleetChecks) fireEvent.click(screen.getByLabelText(label));
-  fireEvent.change(screen.getByLabelText('Review notes / verified authority references'), {
-    target: { value: 'Original certificates and authority records verified.' },
-  });
-  expect(screen.getByRole('button', { name: 'Approve vessel' }).disabled).toBe(false);
-});
+        };
+      }
+      return path.includes('BT-') ? json({ boat }) : json({ boats: [boat], total: 1 });
+    });
+    render(<FleetPortal admin />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: new RegExp('Ganges Dawn.*' + status) }),
+    );
+    await screen.findByText('Authority verification');
+    expect(screen.getByRole('button', { name: approvalLabel }).disabled).toBe(true);
+    const buttons = screen.getAllByRole('button', { name: 'Run safety scan' });
+    const insurance = buttons.find((button) =>
+      button.closest('p').textContent.includes('Awaiting scan'),
+    );
+    fireEvent.click(insurance);
+    await waitFor(() =>
+      expect(scan).toEqual({ revision: 9, target: 'document', documentId: 'doc-insurance' }),
+    );
+    await waitFor(() => expect(screen.queryByText('Awaiting scan')).toBeNull());
+    expect(screen.getByRole('button', { name: approvalLabel }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Review documents manually' }));
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'All boat documents' }));
+    for (const [key, label] of fleetChecks) fireEvent.click(screen.getByLabelText(label));
+    fireEvent.change(screen.getByLabelText('Review notes / verified authority references'), {
+      target: { value: 'Original certificates and authority records verified.' },
+    });
+    expect(screen.getByRole('button', { name: approvalLabel }).disabled).toBe(false);
+  },
+);
 
 test('assisting admin sees a visible submit action, completes a basic draft and hands pending review to another admin', async () => {
   let username = 'assisting-admin';

@@ -1,5 +1,8 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Activate owner access': 'मालिक की पहुँच सक्रिय करें',
+  'Deactivate owner access': 'मालिक की पहुँच निष्क्रिय करें',
+  'Approve and reactivate boat': 'नाव स्वीकृत करके फिर सक्रिय करें',
   deleted: 'संग्रहीत',
   'Suspend or delete boat': 'नाव निलंबित करें या हटाएँ',
   'Suspend boat': 'नाव निलंबित करें',

@@ -4007,6 +4007,29 @@ test('admin owner approval requires identity, supports rejection and suspension,
   );
   assert.equal((await a.userBookings(customer.id)).total, 1);
   assert.equal(await a.c('owner_application_audit').countDocuments({ userId: customer.id }), 3);
+  await assert.rejects(
+    b.ownerAccess.review(customer.id, 'reviewer', {
+      action: 'activate',
+      revision: access.revision,
+      reason: 'Investigation complete and evidence reviewed.',
+    }),
+    { status: 400 },
+  );
+  access = await b.ownerAccess.review(customer.id, 'reviewer', {
+    action: 'activate',
+    revision: access.revision,
+    reason: 'Investigation complete and evidence reviewed.',
+    verified: true,
+  });
+  assert.equal(access.status, 'approved');
+  assert.ok((await a.fleet.catalog()).boats.some((boat) => boat.id === 'b1'));
+  access = await b.ownerAccess.review(customer.id, 'reviewer', {
+    action: 'deactivate',
+    revision: access.revision,
+    reason: 'New misconduct report requires investigation.',
+  });
+  assert.equal(access.status, 'suspended');
+  assert.ok(!(await a.fleet.catalog()).boats.some((boat) => boat.id === 'b1'));
 });
 
 test('owner application HTTP uses the authenticated account and rejects unauthenticated or unapplied fleet access', async () => {
@@ -4372,4 +4395,58 @@ test('admin archives boats and owner access without deleting customer or financi
       .countDocuments({ userId: 'fixture-owner', action: 'delete' }),
     1,
   );
+});
+
+test('suspended boats require fresh independent approval and an active verified owner before reactivation', async () => {
+  const { a, b } = await fixture();
+  const creator = { role: 'admin', id: 'creator' },
+    reviewer = { role: 'admin', id: 'reviewer' };
+  let boat = await documented(a, creator);
+  boat = await a.fleet.submit(boat.id, creator, { revision: boat.revision, declaration: true });
+  boat = await a.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision });
+  boat = await a.fleet.review(boat.id, reviewer, {
+    action: 'suspend',
+    revision: boat.revision,
+    notes: 'Suspended pending misconduct investigation.',
+  });
+  await assert.rejects(
+    b.fleet.review(
+      boat.id,
+      { role: 'owner', id: 'fixture-owner' },
+      { ...fleetReview, revision: boat.revision },
+    ),
+    { status: 403 },
+  );
+  await assert.rejects(
+    b.fleet.review(boat.id, creator, { ...fleetReview, revision: boat.revision }),
+    { status: 403 },
+  );
+  await assert.rejects(
+    b.fleet.review(boat.id, reviewer, { ...fleetReview, checks: {}, revision: boat.revision }),
+    { status: 400 },
+  );
+  await a
+    .c('users')
+    .updateOne({ _id: 'fixture-owner' }, { $set: { 'ownerApplication.status': 'suspended' } });
+  await assert.rejects(
+    b.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision }),
+    { status: 409 },
+  );
+  await a
+    .c('users')
+    .updateOne({ _id: 'fixture-owner' }, { $unset: { 'ownerApplication.status': '' } });
+  const doc = boatDocumentTypes[0].id;
+  await a
+    .c('boats')
+    .updateOne({ _id: boat.id }, { $set: { ['documents.' + doc + '.scanStatus']: 'pending' } });
+  await assert.rejects(
+    b.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision }),
+    { status: 409 },
+  );
+  await a
+    .c('boats')
+    .updateOne({ _id: boat.id }, { $set: { ['documents.' + doc + '.scanStatus']: 'clean' } });
+  boat = await b.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision });
+  assert.equal(boat.status, 'approved');
+  assert.ok((await a.fleet.catalog()).boats.some((row) => row.id === boat.id));
 });

@@ -149,8 +149,9 @@ export class OwnerAccess {
     return { applications, total, offset, limit: 50 };
   }
   async review(id, admin, input) {
+    const action = { activate: 'approve', deactivate: 'suspend' }[input?.action] || input?.action;
     if (
-      !['approve', 'reject', 'suspend', 'delete'].includes(input?.action) ||
+      !['approve', 'reject', 'suspend', 'delete'].includes(action) ||
       !Number.isInteger(input.revision) ||
       typeof input.reason !== 'string' ||
       input.reason.trim().length < 10 ||
@@ -163,14 +164,14 @@ export class OwnerAccess {
       if (current.revision !== input.revision)
         throw new ApiError(409, 'Owner application changed. Reload before reviewing.');
       if (
-        (input.action === 'reject' && !['pending', 'applicant'].includes(current.status)) ||
-        (input.action === 'suspend' &&
+        (action === 'reject' && !['pending', 'applicant'].includes(current.status)) ||
+        (action === 'suspend' &&
           !['approved', 'applicant', 'pending', 'rejected'].includes(current.status)) ||
-        (input.action === 'approve' &&
+        (action === 'approve' &&
           !['pending', 'rejected', 'suspended', 'applicant'].includes(current.status))
       )
         throw new ApiError(409, 'This owner review action is not available.');
-      if (input.action === 'delete') {
+      if (action === 'delete') {
         if (['none', 'deleted'].includes(current.status))
           throw new ApiError(409, 'No active owner profile to archive.');
         if (input.confirmId !== id)
@@ -180,7 +181,7 @@ export class OwnerAccess {
         await this.persistence.archiveBoats(id, admin, input.reason.trim(), session);
         await this.persistence.auditArchivedBoats(boats, admin, input.reason.trim(), session);
       }
-      if (input.action === 'approve') {
+      if (action === 'approve') {
         if (input.verified !== true)
           throw new ApiError(400, 'Confirm that you reviewed the owner application.');
         await this.repo.verification.require(id, session);
@@ -203,7 +204,7 @@ export class OwnerAccess {
         reject: 'rejected',
         suspend: 'suspended',
         delete: 'deleted',
-      }[input.action];
+      }[action];
       const next = {
         ...(user.ownerApplication || {}),
         appliedAt: user.ownerApplication?.appliedAt || new Date().toISOString(),
@@ -218,11 +219,11 @@ export class OwnerAccess {
         {
           _id: id + ':' + next.revision,
           userId: id,
-          action: input.action,
+          action: action,
           actor: admin,
           at: next.decidedAt,
           reason: next.decisionReason,
-          verified: input.action === 'approve',
+          verified: action === 'approve',
         },
         session,
       );

@@ -1315,13 +1315,13 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                           </button>
                         )}
                         {admin &&
-                          boat.status === 'pending' &&
+                          ['pending', 'suspended'].includes(boat.status) &&
                           (boat.createdBy === 'admin:' + adminName ||
                             boat.assistedBy?.includes(adminName)) && (
                             <p>{t('A different administrator must review this submission.')}</p>
                           )}
                         {admin &&
-                          ['pending', 'approved'].includes(boat.status) &&
+                          ['pending', 'approved', 'suspended'].includes(boat.status) &&
                           (boat.status === 'approved' ||
                             (boat.createdBy !== 'admin:' + adminName &&
                               !boat.assistedBy?.includes(adminName))) && (
@@ -1343,7 +1343,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                                   'Complete every review check and enter review notes before approving. Approval emails will be queued for the owner and admin.',
                                 )}
                               </p>
-                              {boat.status === 'pending' &&
+                              {['pending', 'suspended'].includes(boat.status) &&
                                 fleetChecks.map(([key, label]) => (
                                   <label className="fleet-check" key={key}>
                                     <input
@@ -1372,7 +1372,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                               <button
                                 disabled={
                                   busy ||
-                                  (boat.status === 'pending' &&
+                                  (['pending', 'suspended'].includes(boat.status) &&
                                     (notes.trim().length < 10 ||
                                       fleetChecks.some(([key]) => !checks[key]) ||
                                       registrationDocumentIssues({
@@ -1386,7 +1386,9 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                                 {t(
                                   boat.status === 'approved'
                                     ? 'Suspend new bookings'
-                                    : 'Approve vessel',
+                                    : boat.status === 'suspended'
+                                      ? 'Approve and reactivate boat'
+                                      : 'Approve vessel',
                                 )}
                               </button>
                               {boat.status === 'pending' && (

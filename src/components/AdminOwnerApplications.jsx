@@ -203,9 +203,9 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
               !selected.verification.identity ||
               ['approved', 'deleted'].includes(selected.status)
             }
-            onClick={() => act('approve')}
+            onClick={() => act(selected.status === 'suspended' ? 'activate' : 'approve')}
           >
-            {t('Approve owner')}
+            {t(selected.status === 'suspended' ? 'Activate owner access' : 'Approve owner')}
           </button>
           <button
             className="outline"
@@ -225,9 +225,9 @@ export default function AdminOwnerApplications({ refresh = 0, onExpired = () => 
               reason.trim().length < 10 ||
               !['approved', 'pending', 'applicant', 'rejected'].includes(selected.status)
             }
-            onClick={() => act('suspend')}
+            onClick={() => act('deactivate')}
           >
-            {t('Suspend owner access')}
+            {t('Deactivate owner access')}
           </button>
           <p>
             {t(

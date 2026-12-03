@@ -31,7 +31,7 @@ test('admin can reject or suspend pending applications but cannot approve missin
   });
   fireEvent.click(screen.getByRole('checkbox'));
   expect(screen.getByRole('button', { name: 'Approve owner' }).disabled).toBe(true);
-  expect(screen.getByRole('button', { name: 'Suspend owner access' }).disabled).toBe(false);
+  expect(screen.getByRole('button', { name: 'Deactivate owner access' }).disabled).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Reject owner application' }));
   await waitFor(() => expect(decision?.action).toBe('reject'));
   expect(decision.revision).toBe(1);
@@ -85,4 +85,41 @@ test('owner archival requires a reason and exact owner ID', async () => {
   await waitFor(() => expect(decision?.action).toBe('delete'));
   expect(decision.confirmId).toBe('owner-archive');
   expect(decision.revision).toBe(4);
+});
+
+test('suspended owner activation requires evidence acknowledgement and a resolution reason', async () => {
+  let decision;
+  vi.mocked(fetch).mockImplementation(async (_path, options = {}) => {
+    if (options.method === 'POST') {
+      decision = JSON.parse(options.body);
+      return Response.json({ status: 'approved' });
+    }
+    return Response.json({
+      applications: [
+        {
+          id: 'suspended-owner',
+          name: 'Suspended Owner',
+          status: 'suspended',
+          revision: 5,
+          verification: { email: true, mobile: true, identity: true },
+        },
+      ],
+      total: 1,
+    });
+  });
+  render(<AdminOwnerApplications />);
+  fireEvent.click(screen.getByText('Owner application approvals'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Review owner application' }));
+  const button = screen.getByRole('button', { name: 'Activate owner access' });
+  expect(button.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText('Decision reason'), {
+    target: { value: 'Investigation resolved; all evidence reviewed.' },
+  });
+  expect(button.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(button.disabled).toBe(false);
+  fireEvent.click(button);
+  await waitFor(() => expect(decision?.action).toBe('activate'));
+  expect(decision.revision).toBe(5);
+  expect(decision.verified).toBe(true);
 });

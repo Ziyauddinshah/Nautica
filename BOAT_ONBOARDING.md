@@ -179,3 +179,12 @@ refunds block archival. Archived vessels remain visible to admins with their
 history; owners cannot access them and customers cannot book them. Document-expiry
 reminders stop for archived boats. This is record retention, not physical deletion.
 A suspension or archival action is audited with the acting admin and reason.
+
+### Reactivating a suspended boat
+
+Select the suspended boat and use **Authority verification**. An independent
+admin must complete every check and enter a resolution reason, then choose
+**Approve and reactivate boat**. Documents must still be current and scan clean,
+and the owner must have active, verified access. Reactivation records a fresh
+approval audit and queues approval emails. Renew expired documents or resolve
+owner deactivation first. Archived boats cannot be reactivated through approval.

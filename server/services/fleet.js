@@ -769,8 +769,15 @@ export class BoatRegistry {
       const boat = await this.load(id, actor, session);
       this.checkRevision(boat, input.revision);
       if (input.action === 'approve' || input.action === 'reject') {
-        if (boat.status !== 'pending')
-          throw new ApiError(409, 'Only pending submissions can be reviewed.');
+        if (
+          !(input.action === 'approve' ? ['pending', 'suspended'] : ['pending']).includes(
+            boat.status,
+          )
+        )
+          throw new ApiError(
+            409,
+            'Only pending submissions or suspended boats awaiting reapproval can be approved.',
+          );
         if (boat.createdBy === actorKey(actor) || boat.assistedBy?.includes(actor.id))
           throw new ApiError(403, 'A different administrator must review this submission.');
       }
