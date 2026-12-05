@@ -1,5 +1,5 @@
+import SiteHeader from './SiteHeader.jsx';
 import AdminActivity from './AdminActivity.jsx';
-import DisplayPreferences from './DisplayPreferences.jsx';
 /** @file React admin dashboard view; authorization and authoritative state remain on the server. */
 import AdminSignIn from './AdminSignIn.jsx';
 import AdminSecurity from './AdminSecurity.jsx';
@@ -207,30 +207,7 @@ export default function AdminDashboard() {
   };
   return (
     <>
-      <header className="header">
-        <DisplayPreferences />
-        <a href="/admin/activity">{t('Activity log')}</a>
-        <a href="/admin/health">{t('Service health')}</a>
-        <a href="/admin/payments">{t('Payment operations')}</a>
-        <a href="/admin/operations">{t('Operational alerts')}</a>
-        <a href="/admin/owners">{t('Boat owner operations')}</a>
-        <a href="/admin/fleet">{t('Fleet operations')}</a>
-        <a className="brand" href="/">
-          {t('\u2693 Nautica')}
-          <span className="brand-dot">.</span>
-        </a>
-        <span className="header-note">{t('BOOKINGS & SEAT MANIFEST')}</span>
-        <nav>
-          <a className="outline" href="/">
-            {t('Customer app')}
-          </a>
-          {session && (
-            <button className="quiet" disabled={busy} onClick={signOut}>
-              {t('Sign out')}
-            </button>
-          )}
-        </nav>
-      </header>
+      <SiteHeader admin signedIn={Boolean(session)} onSignOut={signOut} busy={busy} />
       <main className="admin-main">
         {session === undefined ? (
           <p role="status">{t('Checking admin session\u2026')}</p>

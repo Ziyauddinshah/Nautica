@@ -1,9 +1,9 @@
+import SiteHeader from './SiteHeader.jsx';
 /** @file Central public policy and company information, using the live server policy and shared wording. */
 import { useEffect, useState } from 'react';
 import { request } from '../lib/api.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { refundPolicySections } from '../domain/refund-policy.js';
-import DisplayPreferences from './DisplayPreferences.jsx';
 export function RefundPolicyContent({ policy }) {
   const { t } = useI18n();
   return (
@@ -98,15 +98,7 @@ export default function RefundPolicyPage() {
   const { t } = useI18n();
   return (
     <>
-      <header className="header">
-        <a className="brand" href="/">
-          Nautica
-        </a>
-        <DisplayPreferences />
-        <a className="quiet" href="/">
-          {t('Back to home')}
-        </a>
-      </header>
+      <SiteHeader />
       <main className="policy-page">
         <h1>{t('Booking policies')}</h1>
         <PublicRefundPolicy />

@@ -1,7 +1,7 @@
+import SiteHeader from './SiteHeader.jsx';
 /** @file Central admin audit viewer: filtered records only, without raw payloads or credentials. */
 import { useEffect, useState } from 'react';
 import AdminSignIn from './AdminSignIn.jsx';
-import DisplayPreferences from './DisplayPreferences.jsx';
 import { request } from '../lib/api.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 const categories = [
@@ -73,22 +73,7 @@ export default function AdminActivityPage() {
       : '—';
   return (
     <>
-      <header className="header">
-        <a className="brand" href="/">
-          ⚓ Nautica.
-        </a>
-        <DisplayPreferences />
-        <nav aria-label={t('Admin navigation')}>
-          <a href="/admin">{t('Booking administration')}</a>
-          <a href="/admin/activity" aria-current="page">
-            {t('Activity log')}
-          </a>
-          <a href="/admin/owners">{t('Boat owner operations')}</a>
-          <a href="/admin/fleet">{t('Fleet operations')}</a>
-          <a href="/admin/payments">{t('Payment operations')}</a>
-          <a href="/admin/health">{t('Service health')}</a>
-        </nav>
-      </header>
+      <SiteHeader admin signedIn={Boolean(session)} onSignOut={logout} />
       <main className="admin-main">
         <h1>{t('Activity log')}</h1>
         {session === undefined ? (
@@ -102,7 +87,6 @@ export default function AdminActivityPage() {
                 'Review business events and report access across all servers. Request outcomes describe HTTP responses; recorded business events describe committed actions. An unfinished request may still have committed: review related business records before retrying.',
               )}
             </p>
-            <button onClick={logout}>{t('Sign out')}</button>
             <form
               className="admin-filters"
               onSubmit={(event) => {

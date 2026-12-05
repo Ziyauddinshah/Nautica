@@ -1,10 +1,10 @@
+import SiteHeader from './SiteHeader.jsx';
 import OwnerVerification from './OwnerVerification.jsx';
 import OwnerIdentityVerification from './OwnerIdentityVerification.jsx';
 import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file One-account owner application gate; server capability checks remain authoritative. */
 import { useEffect, useState } from 'react';
 import FleetPortal from './FleetPortal.jsx';
-import DisplayPreferences from './DisplayPreferences.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { request } from '../lib/api.js';
 import useBackgroundRefresh from '../hooks/useBackgroundRefresh.js';
@@ -99,13 +99,7 @@ export default function OwnerPortal({ user, onUser }) {
   }
   return (
     <>
-      <header className="header">
-        <a className="brand" href="/">
-          Nautica
-        </a>
-        <DisplayPreferences />
-        <a href="/account">{t('My account')}</a>
-      </header>
+      <SiteHeader signedIn={Boolean(user)} />
       <main className="account-main owner-application">
         <h1>{t('Become a boat owner')}</h1>
         {!state.access && !state.error && <p role="status">{t('Checking owner access…')}</p>}

@@ -7,7 +7,7 @@ import RefundPolicyPage, {
   PublicRefundPolicy,
   CompanyInformation,
 } from './components/PublicInformation.jsx';
-import DisplayPreferences from './components/DisplayPreferences.jsx';
+import SiteHeader from './components/SiteHeader.jsx';
 import VerifyEmail, { EmailVerificationNotice } from './components/EmailVerification.jsx';
 /** @file Coordinates public booking screens, route selection and application UI state. */
 import BoatDetails, { BoatPhoto } from './components/BoatDetails.jsx';
@@ -234,65 +234,59 @@ export default function App({ resetToken = null, verificationToken = null }) {
       <a className="skip-link" href="#main-content">
         {t('Skip to main content')}
       </a>
-      <header className="header">
-        <DisplayPreferences />
-        <Brand />
-        <span className="header-note">{t('LESS ORDINARY. MORE OPEN WATER.')}</span>
-        <nav aria-label={t('Main navigation')}>
-          <OwnerAccessLink user={user} />
-          {user ? (
-            <a className="quiet account-link" href="/account">
-              {t('My account')}
-            </a>
-          ) : (
-            <button
-              className="quiet"
-              disabled={user === undefined}
-              onClick={(event) => beginAuth(null, event.currentTarget)}
-            >
-              {t('Sign in / Register')}
-            </button>
-          )}
+      <SiteHeader
+        signedIn={Boolean(user)}
+        accountLink={Boolean(user)}
+        ownerLink={<OwnerAccessLink user={user} />}
+      >
+        {!user && (
           <button
             className="quiet"
-            onClick={toggleCurrency}
-            aria-label={t('Currency {{v0}}. Switch to {{v1}}', {
-              v0: t(currency),
-              v1: currency === 'INR' ? t('USD') : t('INR'),
-            })}
-          >
-            {currency === 'INR' ? t('₹ INR') : t('$ USD')} ⇄
-          </button>
-          <button
-            className="outline"
             disabled={user === undefined}
-            onClick={(event) =>
-              user
-                ? openFlow(
-                    {
-                      kind: 'passes',
-                    },
-                    event.currentTarget,
-                  )
-                : beginAuth(
-                    {
-                      kind: 'passes',
-                    },
-                    event.currentTarget,
-                  )
-            }
+            onClick={(event) => beginAuth(null, event.currentTarget)}
           >
-            {t('My passes')}{' '}
-            <span className="count">
-              {t(
-                passes.filter(
-                  (pass) => pass.date >= N.localDate() && pass.bookingStatus !== 'cancelled',
-                ).length,
-              )}
-            </span>
+            {t('Sign in / Register')}
           </button>
-        </nav>
-      </header>
+        )}
+        <button
+          className="quiet"
+          onClick={toggleCurrency}
+          aria-label={t('Currency {{v0}}. Switch to {{v1}}', {
+            v0: t(currency),
+            v1: currency === 'INR' ? t('USD') : t('INR'),
+          })}
+        >
+          {currency === 'INR' ? t('₹ INR') : t('$ USD')} ⇄
+        </button>
+        <button
+          className="outline"
+          disabled={user === undefined}
+          onClick={(event) =>
+            user
+              ? openFlow(
+                  {
+                    kind: 'passes',
+                  },
+                  event.currentTarget,
+                )
+              : beginAuth(
+                  {
+                    kind: 'passes',
+                  },
+                  event.currentTarget,
+                )
+          }
+        >
+          {t('My passes')}{' '}
+          <span className="count">
+            {t(
+              passes.filter(
+                (pass) => pass.date >= N.localDate() && pass.bookingStatus !== 'cancelled',
+              ).length,
+            )}
+          </span>
+        </button>
+      </SiteHeader>
       <main id="main-content" tabIndex={-1}>
         <EmailVerificationNotice user={user} onUser={setUser} />
         <section className="hero">

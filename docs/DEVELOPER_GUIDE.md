@@ -40,6 +40,21 @@ cases. No sample fleet record constitutes legal permission to operate a boat.
 
 See [the API orientation](API_GUIDE.md) before connecting a new frontend or partner.
 
+## Shared navigation
+
+Use `src/components/SiteHeader.jsx` for customer, owner and admin page headers.
+The `admin` flag selects the centralized, consistently ordered admin routes;
+`aria-current` identifies the active route, including trailing-slash URLs.
+Pass the page's sign-out callback when it must clear local account data.
+Otherwise sign-out closes the server session and reloads the appropriate entry page.
+Language and theme controls live in the same header on every workspace.
+
+The header stays at the top while scrolling. Links stay on one horizontally
+scrollable row on narrow screens and remain keyboard accessible. A resize
+observer measures the header so anchor targets remain below it. Add new admin
+routes to `adminNavigation` rather than recreating links on individual pages.
+Navigation visibility does not grant permissions; server authorization remains required.
+
 ## Follow a booking through the code
 
 `src/App.jsx` coordinates the booking UI. Components collect a trip and numbered

@@ -1,3 +1,4 @@
+import SiteHeader from './SiteHeader.jsx';
 import SuspensionAssurance from './SuspensionAssurance.jsx';
 import BoatApprovalRequirements, { approvalBlockers } from './BoatApprovalRequirements.jsx';
 import AdminBoatLifecycle from './AdminBoatLifecycle.jsx';
@@ -15,7 +16,6 @@ import QuickBoatForm from './QuickBoatForm.jsx';
 import RegistrationAssistance from './RegistrationAssistance.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import BoatPublicationStatus from './BoatPublicationStatus.jsx';
-import DisplayPreferences from './DisplayPreferences.jsx';
 import { readUpload, uploadRequest } from '../lib/upload.js';
 import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file React fleet portal view; authorization and authoritative state remain on the server. */
@@ -313,22 +313,11 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
   }, [maintenance, boat?.id, boat?.revision, maintenanceDate, upload.category]);
   return (
     <>
-      <header className="header">
-        <a className="brand" href="/">
-          ⚓ Nautica.
-        </a>
-        <DisplayPreferences />
-        <nav>
-          <a href={admin ? '/admin' : '/account'}>
-            {t(admin ? 'Booking administration' : 'My account')}
-          </a>
-          {admin && <a href="/admin/activity">{t('Activity log')}</a>}
-          {admin && <a href="/admin/health">{t('Service health')}</a>}
-          {admin && <a href="/admin/payments">{t('Payment operations')}</a>}
-          {admin && <a href="/admin/owners">{t('Boat owner operations')}</a>}
-          <a href="/">{t('Explore boats')}</a>
-        </nav>
-      </header>
+      <SiteHeader
+        admin={admin}
+        signedIn={admin ? Boolean(authenticated) : Boolean(user)}
+        busy={busy}
+      />
       <main className="fleet-portal">
         {!admin && <EmailVerificationNotice user={user} onUser={onUser} />}
         <h1>

@@ -1,4 +1,4 @@
-import DisplayPreferences from './DisplayPreferences.jsx';
+import SiteHeader from './SiteHeader.jsx';
 /** @file React operations dashboard view; authorization and authoritative state remain on the server. */
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -73,18 +73,7 @@ export default function OperationsDashboard() {
   }
   return (
     <>
-      <header className="header">
-        <a className="brand" href="/">
-          ⚓ Nautica.
-        </a>
-        <DisplayPreferences />
-        <a href="/admin">{t('Booking administration')}</a>
-        <a href="/admin/activity">{t('Activity log')}</a>
-        <a href="/admin/health">{t('Service health')}</a>
-        <a href="/admin/payments">{t('Payment operations')}</a>
-        <a href="/admin/fleet">{t('Fleet operations')}</a>
-        <a href="/admin/owners">{t('Boat owner operations')}</a>
-      </header>
+      <SiteHeader admin signedIn={Boolean(session)} />
       <main className="admin-main">
         <h1>{t('Operational alerts')}</h1>
         {session === undefined ? (

@@ -1,8 +1,8 @@
+import SiteHeader from './SiteHeader.jsx';
 /** @file MFA-protected payment ledger and existing refund operations; no browser-side settlement. */
 import { useEffect, useState } from 'react';
 import AdminSignIn from './AdminSignIn.jsx';
 import RefundAdministration from './RefundAdministration.jsx';
-import DisplayPreferences from './DisplayPreferences.jsx';
 import useBackgroundRefresh from '../hooks/useBackgroundRefresh.js';
 import { request } from '../lib/api.js';
 import { money } from '../domain/booking.js';
@@ -81,23 +81,7 @@ export default function AdminPaymentsPage() {
   }
   return (
     <>
-      <header className="header">
-        <a className="brand" href="/">
-          ⚓ Nautica.
-        </a>
-        <DisplayPreferences />
-        <nav aria-label={t('Admin navigation')}>
-          <a href="/admin">{t('Booking administration')}</a>
-          <a href="/admin/activity">{t('Activity log')}</a>
-          <a href="/admin/health">{t('Service health')}</a>
-          <a href="/admin/payments" aria-current="page">
-            {t('Payment operations')}
-          </a>
-          <a href="/admin/owners">{t('Boat owner operations')}</a>
-          <a href="/admin/fleet">{t('Fleet operations')}</a>
-          <a href="/admin/operations">{t('Operational alerts')}</a>
-        </nav>
-      </header>
+      <SiteHeader admin signedIn={Boolean(session)} onSignOut={logout} busy={busy} />
       <main className="admin-main">
         <h1>{t('Payment operations')}</h1>
         {session === undefined ? (
@@ -111,9 +95,6 @@ export default function AdminPaymentsPage() {
                 'Review payment attempts, receipts and refunds. Pending and demo records are not real receipts. Only provider evidence confirms payment or refund success.',
               )}
             </p>
-            <button disabled={busy} onClick={logout}>
-              {t('Sign out')}
-            </button>
             <div className="owner-status-filters" role="group" aria-label={t('Payment filters')}>
               {filters.map(([value, label]) => (
                 <button

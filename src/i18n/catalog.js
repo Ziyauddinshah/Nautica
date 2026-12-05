@@ -1,5 +1,6 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Boat owner portal': 'नाव मालिक पोर्टल',
   'Submit the signed suspension undertaking and obtain admin assurance approval before reactivation.':
     'पुनः सक्रिय करने से पहले हस्ताक्षरित निलंबन वचनपत्र जमा करें और एडमिन से आश्वासन स्वीकृत कराएँ।',
   'The boat owner must submit the signed undertaking.':

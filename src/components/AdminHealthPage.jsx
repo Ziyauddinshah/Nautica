@@ -1,7 +1,7 @@
+import SiteHeader from './SiteHeader.jsx';
 /** @file Admin-only service health overview; safe statuses and timestamps, never provider settings. */
 import { useEffect, useState } from 'react';
 import AdminSignIn from './AdminSignIn.jsx';
-import DisplayPreferences from './DisplayPreferences.jsx';
 import useBackgroundRefresh from '../hooks/useBackgroundRefresh.js';
 import { request } from '../lib/api.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -78,23 +78,7 @@ export default function AdminHealthPage() {
   );
   return (
     <>
-      <header className="header">
-        <a className="brand" href="/">
-          ⚓ Nautica.
-        </a>
-        <DisplayPreferences />
-        <nav aria-label={t('Admin navigation')}>
-          <a href="/admin">{t('Booking administration')}</a>
-          <a href="/admin/activity">{t('Activity log')}</a>
-          <a href="/admin/health" aria-current="page">
-            {t('Service health')}
-          </a>
-          <a href="/admin/operations">{t('Operational alerts')}</a>
-          <a href="/admin/payments">{t('Payment operations')}</a>
-          <a href="/admin/owners">{t('Boat owner operations')}</a>
-          <a href="/admin/fleet">{t('Fleet operations')}</a>
-        </nav>
-      </header>
+      <SiteHeader admin signedIn={Boolean(session)} onSignOut={logout} busy={busy} />
       <main className="admin-main">
         <h1>{t('Service health')}</h1>
         {session === undefined ? (
@@ -111,7 +95,6 @@ export default function AdminHealthPage() {
             <button disabled={busy} onClick={() => setRefresh((value) => value + 1)}>
               {t('Refresh health')}
             </button>{' '}
-            <button onClick={logout}>{t('Sign out')}</button>
             {busy && <p role="status">{t('Checking service health…')}</p>}
             {error && (
               <p role="alert" className="error">

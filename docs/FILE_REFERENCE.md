@@ -299,6 +299,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/ResetPassword.jsx](../src/components/ResetPassword.jsx) | React reset password view; authorization and authoritative state remain on the server. |
 | [src/components/ScanStatus.jsx](../src/components/ScanStatus.jsx) | Safety scan state uses text and symbols as well as theme-aware colors. |
 | [src/components/SeatMap.jsx](../src/components/SeatMap.jsx) | React seat map view; authorization and authoritative state remain on the server. |
+| [src/components/SiteHeader.jsx](../src/components/SiteHeader.jsx) | Shared sticky navigation with identical admin routes and accessible active-page states. |
 | [src/components/SuspensionAssurance.jsx](../src/components/SuspensionAssurance.jsx) | Private owner undertaking submission and admin scan/manual-review workspace. |
 | [src/components/TripSlotPicker.jsx](../src/components/TripSlotPicker.jsx) | Live daily-trip choices help guests find seats and consolidate demand without changing fares. |
 | [src/components/TripSummary.jsx](../src/components/TripSummary.jsx) | React trip summary view; authorization and authoritative state remain on the server. |
@@ -364,6 +365,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/publicationStatus.test.jsx](../tests/publicationStatus.test.jsx) | Private catalogue diagnostics explain missing approval and scans without changing eligibility. |
 | [tests/refundPolicy.test.jsx](../tests/refundPolicy.test.jsx) | Public policy consistency, bilingual information and explicit checkout consent. |
 | [tests/setup.js](../tests/setup.js) | Browser test setup support using synthetic data and fake API responses. |
+| [tests/siteHeader.test.jsx](../tests/siteHeader.test.jsx) | Shared navigation consistency, current-page semantics and sign-out interaction. |
 | [tests/sms.test.jsx](../tests/sms.test.jsx) | Regression tests for sms behavior using isolated fixtures. |
 | [tests/storage.test.js](../tests/storage.test.js) | Regression tests for storage behavior using isolated fixtures. |
 | [tests/submissionChecklist.test.jsx](../tests/submissionChecklist.test.jsx) | Every disabled-submission condition is visible and uses the same readiness model. |

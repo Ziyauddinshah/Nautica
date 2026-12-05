@@ -1,5 +1,5 @@
+import SiteHeader from './SiteHeader.jsx';
 import { OwnerAccessLink } from './OwnerPortal.jsx';
-import DisplayPreferences from './DisplayPreferences.jsx';
 import { EmailVerificationNotice } from './EmailVerification.jsx';
 /** @file React customer account view; authorization and authoritative state remain on the server. */
 import UpcomingJourney from './UpcomingJourney.jsx';
@@ -178,26 +178,16 @@ export default function CustomerAccount({ user, onUser, currency, onCurrency }) 
       <a className="skip-link" href="#account-content">
         {t('Skip to main content')}
       </a>
-      <header className="header">
-        <DisplayPreferences />
-        <a className="brand" href="/">
-          {t('\u2693 Nautica')}
-          <span className="brand-dot">.</span>
-        </a>
-        <nav>
-          <a className="outline" href="/">
-            {t('Explore boats')}
-          </a>
+      <SiteHeader
+        signedIn={Boolean(user)}
+        onSignOut={logout}
+        busy={busy}
+        actions={
           <button className="quiet" onClick={onCurrency} aria-label={t('Switch currency')}>
             {t(currency)} ⇄
           </button>
-          {user && (
-            <button className="quiet" disabled={busy} onClick={logout}>
-              {t('Sign out')}
-            </button>
-          )}
-        </nav>
-      </header>
+        }
+      />
       <main className="account-main" id="account-content" tabIndex={-1}>
         {user === undefined ? (
           <p role="status">{t('Checking your session\u2026')}</p>

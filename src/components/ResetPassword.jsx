@@ -1,4 +1,4 @@
-import DisplayPreferences from './DisplayPreferences.jsx';
+import SiteHeader from './SiteHeader.jsx';
 /** @file React reset password view; authorization and authoritative state remain on the server. */
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useState } from 'react';
@@ -45,16 +45,7 @@ export default function ResetPassword({ token, onUser }) {
   };
   return (
     <>
-      <header className="header">
-        <DisplayPreferences />
-        <a className="brand" href="/">
-          {t('\u2693 Nautica')}
-          <span className="brand-dot">.</span>
-        </a>
-        <a className="outline" href="/account">
-          {t('Back to account')}
-        </a>
-      </header>
+      <SiteHeader />
       <main className="account-main">
         <section className="account-login">
           {done ? (

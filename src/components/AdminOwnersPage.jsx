@@ -1,8 +1,8 @@
+import SiteHeader from './SiteHeader.jsx';
 /** @file Dedicated MFA-protected owner directory and lifecycle administration page. */
 import { useEffect, useState } from 'react';
 import AdminSignIn from './AdminSignIn.jsx';
 import AdminOwnerApplications from './AdminOwnerApplications.jsx';
-import DisplayPreferences from './DisplayPreferences.jsx';
 import useBackgroundRefresh from '../hooks/useBackgroundRefresh.js';
 import { request } from '../lib/api.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -35,23 +35,7 @@ export default function AdminOwnersPage() {
   }
   return (
     <>
-      <header className="header">
-        <a className="brand" href="/">
-          ⚓ Nautica.
-        </a>
-        <DisplayPreferences />
-        <nav aria-label={t('Admin navigation')}>
-          <a href="/admin">{t('Booking administration')}</a>
-          <a href="/admin/owners" aria-current="page">
-            {t('Boat owner operations')}
-          </a>
-          <a href="/admin/fleet">{t('Fleet operations')}</a>
-          <a href="/admin/activity">{t('Activity log')}</a>
-          <a href="/admin/health">{t('Service health')}</a>
-          <a href="/admin/payments">{t('Payment operations')}</a>
-          <a href="/admin/operations">{t('Operational alerts')}</a>
-        </nav>
-      </header>
+      <SiteHeader admin signedIn={Boolean(session)} onSignOut={logout} busy={busy} />
       <main className="admin-main">
         <h1>{t('Boat owner operations')}</h1>
         {error && (
@@ -65,9 +49,6 @@ export default function AdminOwnersPage() {
           <AdminSignIn onSuccess={setSession} />
         ) : (
           <>
-            <button className="outline" disabled={busy} onClick={logout}>
-              {t('Sign out')}
-            </button>
             <AdminOwnerApplications
               key={session.username}
               initialStatus="all"
