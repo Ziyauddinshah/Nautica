@@ -256,6 +256,37 @@ export function privateBoat(boat, actor, requiresCleanScan = false) {
         }
       : {}),
     status: boat.status,
+    suspension: boat.suspension
+      ? {
+          id: boat.suspension.id,
+          resolvedAt: boat.suspension.resolvedAt,
+          reason: boat.suspension.reason,
+          at: boat.suspension.at,
+          assurance: boat.suspension.assurance
+            ? {
+                id: boat.suspension.assurance.id,
+                suspensionId: boat.suspension.assurance.suspensionId,
+                answers: boat.suspension.assurance.answers,
+                details: boat.suspension.assurance.details,
+                declaration: boat.suspension.assurance.declaration,
+                submittedAt: boat.suspension.assurance.submittedAt,
+                files: boat.suspension.assurance.files.map((file) => ({
+                  id: file.id,
+                  category: file.category,
+                  mime: file.mime,
+                  size: file.size,
+                  scanStatus: file.scanStatus,
+                  scannedAt: file.scannedAt,
+                })),
+                review: {
+                  status: boat.suspension.assurance.review.status,
+                  notes: boat.suspension.assurance.review.notes,
+                  at: boat.suspension.assurance.review.at,
+                },
+              }
+            : null,
+        }
+      : null,
     registrationStage: boat.registrationStage || 'complete',
     assistance: boat.assistance
       ? {

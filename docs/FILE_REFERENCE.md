@@ -199,6 +199,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/repositories/queries/refunds.js](../server/repositories/queries/refunds.js) | refunds persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/reminders.js](../server/repositories/queries/reminders.js) | reminders persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/queries/service-health.js](../server/repositories/queries/service-health.js) | Bounded, read-only health evidence queries; no credentials or customer records. |
+| [server/repositories/queries/suspension-assurance.js](../server/repositories/queries/suspension-assurance.js) | Private suspension assurance metadata and quarantined binary file persistence. |
 | [server/repositories/queries/verification.js](../server/repositories/queries/verification.js) | verification persistence operations; only this tier constructs and executes MongoDB queries. |
 | [server/repositories/sqlite.js](../server/repositories/sqlite.js) | Legacy SQLite adapter for migration and regression only; no production fallback. |
 | [server/runtime.js](../server/runtime.js) | Composition factories for application services and trusted maintenance access; no offline fallback. |
@@ -233,6 +234,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [server/services/refunds.js](../server/services/refunds.js) | Admin-approved refund issuance, durable reconciliation and financial audit events. |
 | [server/services/service-health.js](../server/services/service-health.js) | Cached health registry: bounded safe probes, readiness and timestamped replica evidence. |
 | [server/services/sms.js](../server/services/sms.js) | Shared SMS send/poll coordination that distinguishes failure from unknown acceptance. |
+| [server/services/suspension-assurance.js](../server/services/suspension-assurance.js) | Owner undertakings are revision-bound, quarantined and reviewed before reactivation. |
 | [server/services/textbee.js](../server/services/textbee.js) | Private TextBee transport and sanitized SMS provider health observations. |
 | [server/sms.test.js](../server/sms.test.js) | Regression tests for sms behavior using isolated fixtures. |
 | [server/store.js](../server/store.js) | Legacy SQLite booking and admin fixture; not the production database runtime. |
@@ -297,6 +299,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/ResetPassword.jsx](../src/components/ResetPassword.jsx) | React reset password view; authorization and authoritative state remain on the server. |
 | [src/components/ScanStatus.jsx](../src/components/ScanStatus.jsx) | Safety scan state uses text and symbols as well as theme-aware colors. |
 | [src/components/SeatMap.jsx](../src/components/SeatMap.jsx) | React seat map view; authorization and authoritative state remain on the server. |
+| [src/components/SuspensionAssurance.jsx](../src/components/SuspensionAssurance.jsx) | Private owner undertaking submission and admin scan/manual-review workspace. |
 | [src/components/TripSlotPicker.jsx](../src/components/TripSlotPicker.jsx) | Live daily-trip choices help guests find seats and consolidate demand without changing fares. |
 | [src/components/TripSummary.jsx](../src/components/TripSummary.jsx) | React trip summary view; authorization and authoritative state remain on the server. |
 | [src/components/UpcomingJourney.jsx](../src/components/UpcomingJourney.jsx) | Nearest owned journey shortcut with pier directions and current boarding-pass access. |
@@ -307,6 +310,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/domain/owner-maintenance.js](../src/domain/owner-maintenance.js) | Maintenance of reviewed boats is limited to photos and already-expired certificates. |
 | [src/domain/refund-policy.js](../src/domain/refund-policy.js) | Public refund rules shared by checkout, policy pages and the server. Bump the version when wording or rules change. |
 | [src/domain/schedule.js](../src/domain/schedule.js) | Three non-overlapping daily trips; retired schedules remain readable for existing bookings. |
+| [src/domain/suspension-assurance.js](../src/domain/suspension-assurance.js) | Shared suspension assurance choices; uploaded documents remain private. |
 | [src/hooks/useBackgroundRefresh.js](../src/hooks/useBackgroundRefresh.js) | Refreshes visible data periodically and on browser focus/reconnect. |
 | [src/hooks/useCustomerSession.js](../src/hooks/useCustomerSession.js) | Loads the customer session and clears legacy personal-data caches. |
 | [src/i18n/I18nProvider.jsx](../src/i18n/I18nProvider.jsx) | Provides English/Hindi language state and translated UI text. |
@@ -363,6 +367,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/sms.test.jsx](../tests/sms.test.jsx) | Regression tests for sms behavior using isolated fixtures. |
 | [tests/storage.test.js](../tests/storage.test.js) | Regression tests for storage behavior using isolated fixtures. |
 | [tests/submissionChecklist.test.jsx](../tests/submissionChecklist.test.jsx) | Every disabled-submission condition is visible and uses the same readiness model. |
+| [tests/suspensionAssurance.test.jsx](../tests/suspensionAssurance.test.jsx) | Owner assurance choices, required signed uploads and clean-file admin gates. |
 | [tests/synchronization.test.jsx](../tests/synchronization.test.jsx) | Regression tests for synchronization behavior using isolated fixtures. |
 | [tests/theme.test.jsx](../tests/theme.test.jsx) | Appearance preferences follow system changes, persist explicit choices and tolerate unavailable storage. |
 | [tests/travelExperience.test.jsx](../tests/travelExperience.test.jsx) | Journey shortcuts, cancellation confirmation, listing privacy and keyboard access. |

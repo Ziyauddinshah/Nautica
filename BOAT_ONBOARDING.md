@@ -204,3 +204,54 @@ fresh review. Expired current certificates must be replaced and approved through
 the document-renewal workflow before reactivation; merely uploading replacements
 does not publish them or reactivate the boat. Server-side verification, independent
 review, owner access and document checks remain authoritative.
+
+## Suspension assurance and signed undertaking
+
+A suspended boat has a dedicated **Suspension assurance and signed undertaking**
+section on the owner's boat page. It is separate from the certificate-renewal area.
+Five dropdowns each provide five choices:
+
+| Field              | Five choices                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| Issue acknowledged | Safety/equipment; staff/customer complaint; documents/permits; trip operations; other            |
+| Corrective action  | Repair/replacement; training/discipline; renewal/correction; procedure change; combined actions  |
+| Completion         | Completed and checked; completed awaiting review; in progress; scheduled; not started            |
+| Prevention         | Safety checklist; supervision/briefings; maintenance/inspections; expiry tracking; combined plan |
+| Evidence           | Repair/service record; training/action record; renewed permit; inspection/photos; other          |
+
+Owners must select a choice in each field, finish the corrective action, explain the
+work/prevention plan in 30–3000 characters, upload a **signed undertaking**, and
+accept the declaration. In-progress/scheduled/not-started work cannot be submitted
+as completed. Include the boat ID, suspension reason, corrective actions, date,
+owner name and signature in the undertaking. An optional second upload accepts
+supporting evidence. PDF, PNG and JPEG are accepted; combined size is at most 5 MB.
+Upload renewed mandatory certificates separately through document renewals.
+
+Files are quarantined in private MongoDB document storage. They are unavailable to
+open/download until an admin scans them clean. An admin reviews the signed document,
+evidence and complaint resolution, records review notes and checks the manual-review
+confirmation before choosing **Approve assurance only**. Rejection requires a reason
+and the owner can submit corrected material. Pending assurances appear in the admin
+fleet review queue, including unresolved suspensions undergoing registration repairs.
+
+Assurance approval does **not** reactivate the vessel. Reactivation also requires
+current clean certificates, an eligible independent reviewer, active verified owner
+access, the normal review checklist and notes. The server enforces the assurance
+requirement even if registration work changes the boat to draft/pending. Each new
+suspension gets a new identity and clears assurance approval; previous assurance approvals
+cannot be reused. Replacements/resubmissions invalidate the current assurance review.
+Only owners can submit; only admins can scan or decide. Revision checks prevent a
+stale scan/review from approving a changed submission.
+
+Submission versions, private files, review history and existing audit events are
+retained when the current submission changes or a new suspension begins. Historical
+versions are retained privately, not published as public download links. Malware
+scanning does not verify the signature or the truth of the declaration; manual admin
+review remains necessary. Review the final undertaking/policy wording for your
+commercial operation before treating it as a legal agreement.
+
+Startup creates the `boat_assurances` index without resetting existing records.
+Deploy the same version to every replica before allowing new suspension/reactivation
+work. Existing suspended boats also need a current undertaking. If the owner's
+entire owner account is deactivated, resolve that access decision through Owner
+operations first; boat assurance does not override owner-account restrictions.

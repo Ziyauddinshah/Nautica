@@ -5,6 +5,10 @@ import { boatDocumentTypes, fleetChecks } from '../src/domain/fleet.js';
 const reviewed = Object.fromEntries(fleetChecks.map(([id]) => [id, true]));
 const boat = {
   status: 'suspended',
+  suspension: {
+    id: 'cycle',
+    assurance: { review: { status: 'approved' }, files: [{ scanStatus: 'clean' }] },
+  },
   registrationStage: 'complete',
   documents: Object.fromEntries(
     boatDocumentTypes.map((type) => [type.id, { scanStatus: 'clean', expiresOn: '2099-12-31' }]),

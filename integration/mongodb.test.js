@@ -4446,9 +4446,101 @@ test('suspended boats require fresh independent approval and an active verified 
   await a
     .c('boats')
     .updateOne({ _id: boat.id }, { $set: { ['documents.' + doc + '.scanStatus']: 'clean' } });
+  await assert.rejects(
+    b.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision }),
+    { status: 409 },
+  );
+  const { assuranceFields } = await import('../src/domain/suspension-assurance.js');
+  const answers = Object.fromEntries(
+    assuranceFields.map((field) => [field.id, field.options[0][0]]),
+  );
+  const owner = { role: 'owner', id: 'fixture-owner' };
+  await assert.rejects(a.fleet.assurance.submit(boat.id, reviewer, {}), { status: 403 });
+  await assert.rejects(
+    a.fleet.assurance.submit(boat.id, owner, {
+      revision: boat.revision,
+      answers,
+      details: 'Corrective work completed and safety procedures updated.',
+      declaration: true,
+    }),
+    { status: 400 },
+  );
+  boat = await a.fleet.assurance.submit(boat.id, owner, {
+    revision: boat.revision,
+    answers,
+    details: 'Equipment repaired and inspected; daily pre-departure checks now recorded.',
+    declaration: true,
+    signedDocument: { mime: 'application/pdf', data: pdf.toString('base64') },
+    supportingDocument: { mime: 'application/pdf', data: pdf.toString('base64') },
+  });
+  const assuranceFile = boat.suspension.assurance.files[0];
+  await assert.rejects(b.fleet.assurance.download(boat.id, assuranceFile.id, reviewer), {
+    status: 404,
+  });
+  await assert.rejects(
+    b.fleet.assurance.review(boat.id, reviewer, {
+      revision: boat.revision,
+      action: 'approve',
+      notes: 'Undertaking reviewed manually.',
+      verified: true,
+    }),
+    { status: 409 },
+  );
+  const previousScan = a.fleet.scan;
+  a.fleet.scan = async () => 'clean';
+  boat = await a.fleet.assurance.scan(boat.id, reviewer, {
+    revision: boat.revision,
+    documentId: assuranceFile.id,
+  });
+  await assert.rejects(
+    b.fleet.assurance.review(boat.id, reviewer, {
+      revision: boat.revision,
+      action: 'approve',
+      notes: 'Both files must be scanned before approval.',
+      verified: true,
+    }),
+    { status: 409 },
+  );
+  boat = await a.fleet.assurance.scan(boat.id, reviewer, {
+    revision: boat.revision,
+    documentId: boat.suspension.assurance.files[1].id,
+  });
+  a.fleet.scan = previousScan;
+  boat = await b.fleet.assurance.review(boat.id, reviewer, {
+    revision: boat.revision,
+    action: 'approve',
+    notes: 'Undertaking and corrective evidence reviewed.',
+    verified: true,
+  });
+  assert.equal(boat.status, 'suspended');
+  assert.equal(
+    (await b.fleet.assurance.download(boat.id, assuranceFile.id, reviewer)).mime,
+    'application/pdf',
+  );
   boat = await b.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision });
   assert.equal(boat.status, 'approved');
   assert.ok((await a.fleet.catalog()).boats.some((row) => row.id === boat.id));
+  const previousCycle = boat.suspension.id;
+  boat = await a.fleet.review(boat.id, reviewer, {
+    action: 'suspend',
+    revision: boat.revision,
+    notes: 'A new suspension requires a new undertaking.',
+  });
+  assert.notEqual(boat.suspension.id, previousCycle);
+  assert.equal(boat.suspension.assurance, null);
+  assert.equal(await a.c('boat_assurances').countDocuments({ boatId: boat.id }), 1);
+  await assert.rejects(b.fleet.assurance.download(boat.id, assuranceFile.id, reviewer), {
+    status: 404,
+  });
+  await assert.rejects(
+    b.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision }),
+    { status: 409 },
+  );
+  await a.c('boats').updateOne({ _id: boat.id }, { $set: { status: 'pending' } });
+  await assert.rejects(
+    b.fleet.review(boat.id, reviewer, { ...fleetReview, revision: boat.revision }),
+    { status: 409 },
+  );
 });
 
 test('owner operations includes legacy applicants and separates registration status filters', async () => {
@@ -4700,6 +4792,110 @@ test('central activity preserves transactional business events, joins existing a
     assert.ok(!all.includes('PRIVATE_PASSWORD'));
     assert.ok(!all.includes('PRIVATE_QUERY'));
     assert.ok(!all.includes('PRIVATE_NOTE'));
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('suspension assurance HTTP uploads stay private and approval never directly reactivates the boat', async () => {
+  const { a } = await fixture();
+  const { user, token } = await a.registerUser(account());
+  await a.c('boats').updateOne({ _id: 'b1' }, { $set: { ownerId: user.id } });
+  const suspended = await a.fleet.review(
+    'b1',
+    { role: 'admin', id: 'suspending-admin' },
+    {
+      action: 'suspend',
+      revision: 1,
+      notes: 'Resolve customer conduct complaint before operation.',
+    },
+  );
+  // Use a registry-format identity for the existing synthetic fixture's HTTP route.
+  const id = 'BT-ABCDEF0123456789';
+  const raw = await a.c('boats').findOne({ _id: 'b1' });
+  await a.c('boats').insertOne({ ...raw, _id: id, registrationKey: 'http-assurance-fixture' });
+  await a.setAdmin('assurance-admin', 'assurance-admin-passphrase');
+  const admin = await fullAdminLogin(a, 'assurance-admin', 'assurance-admin-passphrase');
+  a.fleet.scan = async () => 'clean';
+  const server = createApp(null, { repository: a });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const post = (prefix, action, cookie, body) =>
+    fetch(base + prefix + '/' + id + '/' + action, {
+      method: 'POST',
+      headers: {
+        Origin: base,
+        Cookie: cookie,
+        'Content-Type': 'application/json',
+        'X-Nautica-Request': '1',
+      },
+      body: JSON.stringify(body),
+    });
+  try {
+    const { assuranceFields } = await import('../src/domain/suspension-assurance.js');
+    const response = await post('/api/owner/boats', 'assurance', 'nautica_user=' + token, {
+      revision: suspended.revision,
+      answers: Object.fromEntries(assuranceFields.map((field) => [field.id, field.options[0][0]])),
+      details: 'Staff retrained and supervised; daily briefings prevent repeated conduct issues.',
+      declaration: true,
+      signedDocument: { mime: 'application/pdf', data: pdf.toString('base64') },
+      review: { status: 'approved' },
+    });
+    assert.equal(response.status, 200);
+    let boat = (await response.json()).boat;
+    assert.equal(boat.suspension.assurance.review.status, 'pending');
+    assert.ok(!JSON.stringify(boat).includes(pdf.toString('base64')));
+    const file = boat.suspension.assurance.files[0];
+    const url = base + '/api/admin/fleet/' + id + '/assurance-file/' + file.id;
+    assert.equal((await fetch(url)).status, 401);
+    assert.equal(
+      (await fetch(url, { headers: { Cookie: 'nautica_admin=' + admin.token } })).status,
+      404,
+    );
+    assert.equal(
+      (
+        await post('/api/owner/boats', 'assurance-review', 'nautica_user=' + token, {
+          revision: boat.revision,
+          action: 'approve',
+          notes: 'An owner cannot self-approve this proof.',
+          verified: true,
+        })
+      ).status,
+      403,
+    );
+    const pending = await a.fleet.list(
+      { role: 'admin', id: 'assurance-admin' },
+      { status: 'pending' },
+    );
+    assert.ok(pending.boats.some((row) => row.id === id));
+    const scanned = await post(
+      '/api/admin/fleet',
+      'assurance-scan',
+      'nautica_admin=' + admin.token,
+      { revision: boat.revision, documentId: file.id },
+    );
+    assert.equal(scanned.status, 200);
+    boat = (await scanned.json()).boat;
+    const opened = await fetch(url, { headers: { Cookie: 'nautica_admin=' + admin.token } });
+    assert.equal(opened.status, 200);
+    assert.match(opened.headers.get('content-disposition'), /attachment/);
+    assert.deepEqual(Buffer.from(await opened.arrayBuffer()), pdf);
+    const approved = await post(
+      '/api/admin/fleet',
+      'assurance-review',
+      'nautica_admin=' + admin.token,
+      {
+        revision: boat.revision,
+        action: 'approve',
+        notes: 'Signed undertaking and corrective evidence manually verified.',
+        verified: true,
+      },
+    );
+    assert.equal(approved.status, 200);
+    boat = (await approved.json()).boat;
+    assert.equal(boat.status, 'suspended');
+    assert.equal(boat.suspension.assurance.review.status, 'approved');
   } finally {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));

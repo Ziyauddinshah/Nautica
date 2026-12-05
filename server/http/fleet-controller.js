@@ -41,7 +41,7 @@ export async function fleetRequest({
     }
   }
   const match = path.match(
-    /^\/(BT-[A-F0-9]{16})(?:\/(documents|submit|withdraw|review|owner|renewals|photos|scan|assistance|document-metadata|listing|listing-scan|listing-review)(?:\/([a-f0-9-]{36}))?)?$/,
+    /^\/(BT-[A-F0-9]{16})(?:\/(documents|submit|withdraw|review|owner|renewals|photos|scan|assistance|document-metadata|listing|listing-scan|listing-review|assurance|assurance-scan|assurance-review|assurance-file)(?:\/([a-f0-9-]{36}))?)?$/,
   );
   if (!match) return false;
   const [, id, action, documentId] = match;
@@ -60,8 +60,11 @@ export async function fleetRequest({
     res.end(bytes);
     return true;
   }
-  if (req.method === 'GET' && action === 'documents' && documentId) {
-    const doc = await services.fleet.download(id, documentId, actor);
+  if (req.method === 'GET' && ['documents', 'assurance-file'].includes(action) && documentId) {
+    const doc =
+      action === 'assurance-file'
+        ? await services.fleet.assurance.download(id, documentId, actor)
+        : await services.fleet.download(id, documentId, actor);
     res.writeHead(200, {
       'Content-Type': doc.mime,
       'Content-Disposition': `attachment; filename="${doc.category}.${doc.mime === 'application/pdf' ? 'pdf' : doc.mime === 'image/png' ? 'png' : 'jpg'}"`,
@@ -83,10 +86,17 @@ export async function fleetRequest({
   if (req.method !== 'POST' || documentId) return false;
   await throttle(req, 'fleet-write', actor.id);
   const input = await body(
-    ['documents', 'photos', 'listing'].includes(action) ? 8 * 1024 * 1024 : 16384,
+    ['documents', 'photos', 'listing', 'assurance'].includes(action) ? 8 * 1024 * 1024 : 16384,
   );
   if (!input || typeof input !== 'object' || Array.isArray(input))
     throw new ApiError(400, 'Invalid boat request.');
+  if (['assurance', 'assurance-scan', 'assurance-review'].includes(action)) {
+    const method = { assurance: 'submit', 'assurance-scan': 'scan', 'assurance-review': 'review' }[
+      action
+    ];
+    send(200, { boat: await services.fleet.assurance[method](id, actor, input) });
+    return true;
+  }
   const method =
     {
       listing: 'stageListing',

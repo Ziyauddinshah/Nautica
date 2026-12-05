@@ -101,6 +101,7 @@ export async function createMongoIndexes(db) {
       [{ status: 1 }, {}],
     ],
     boat_documents: [[{ boatId: 1 }, {}]],
+    boat_assurances: [[{ boatId: 1, submittedAt: -1 }, {}]],
     boat_audit: [[{ boatId: 1, at: -1 }, {}]],
     users: [
       [{ email: 1 }, { unique: true }],

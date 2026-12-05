@@ -286,6 +286,21 @@ test.each(['pending', 'suspended'])(
     let boat = {
         ...draft,
         status,
+        suspension:
+          status === 'suspended'
+            ? {
+                id: 'cycle',
+                assurance: {
+                  id: 'assurance',
+                  answers: {},
+                  details: 'Reviewed corrective actions and prevention plan.',
+                  review: { status: 'approved' },
+                  files: [
+                    { id: 'signed', category: 'suspension_undertaking', scanStatus: 'clean' },
+                  ],
+                },
+              }
+            : null,
         createdBy: 'owner:owner',
         revision: 9,
         requiresCleanScan: true,

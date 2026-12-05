@@ -1,5 +1,107 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Submit the signed suspension undertaking and obtain admin assurance approval before reactivation.':
+    'पुनः सक्रिय करने से पहले हस्ताक्षरित निलंबन वचनपत्र जमा करें और एडमिन से आश्वासन स्वीकृत कराएँ।',
+  'The boat owner must submit the signed undertaking.':
+    'हस्ताक्षरित वचनपत्र नाव मालिक को जमा करना होगा।',
+  'Select an option in each assurance dropdown.': 'हर आश्वासन ड्रॉपडाउन में एक विकल्प चुनें।',
+  'Complete the corrective action and accept the undertaking before submission.':
+    'जमा करने से पहले सुधारात्मक कार्रवाई पूरी करें और वचनपत्र स्वीकार करें।',
+  'Explain the corrective actions and prevention plan in 30–3000 characters.':
+    'सुधारात्मक कार्रवाई और रोकथाम योजना 30–3000 अक्षरों में समझाएँ।',
+  'Assurance uploads must total at most 5 MB.': 'आश्वासन अपलोड का कुल आकार अधिकतम 5 MB होना चाहिए।',
+  'Assurance submissions are available only while the boat is suspended.':
+    'आश्वासन केवल निलंबन की प्रक्रिया के दौरान जमा किया जा सकता है।',
+  'Assurance file not found.': 'आश्वासन फ़ाइल नहीं मिली।',
+  'Assurance changed. Reload boat details.': 'आश्वासन बदल गया है। नाव का विवरण फिर लोड करें।',
+  'Choose an assurance decision and enter review notes.':
+    'आश्वासन का निर्णय चुनें और समीक्षा टिप्पणी लिखें।',
+  'No pending assurance for this suspension.': 'इस निलंबन के लिए कोई लंबित आश्वासन नहीं है।',
+  'Scan every assurance file clean and confirm manual review before approval.':
+    'स्वीकृति से पहले सभी आश्वासन फ़ाइलों की साफ सुरक्षा जाँच और मैनुअल समीक्षा की पुष्टि करें।',
+  'Assurance file is unavailable pending safety review.':
+    'सुरक्षा जाँच पूरी होने तक आश्वासन फ़ाइल उपलब्ध नहीं है।',
+  'Assurance file is unavailable.': 'आश्वासन फ़ाइल उपलब्ध नहीं है।',
+
+  'Select all five answers, enter at least 30 characters of details, upload the signed document and accept the declaration.':
+    'पाँचों उत्तर चुनें, कम से कम 30 अक्षरों का विवरण लिखें, हस्ताक्षरित दस्तावेज़ अपलोड करें और घोषणा स्वीकार करें।',
+  'Scan every assurance file clean, enter at least 10 characters of review notes and confirm manual review to enable approval.':
+    'स्वीकृति के लिए सभी आश्वासन फ़ाइलों की साफ स्कैन जाँच करें, कम से कम 10 अक्षरों की समीक्षा टिप्पणी लिखें और मैनुअल समीक्षा की पुष्टि करें।',
+  'Suspension assurance': 'निलंबन आश्वासन',
+  'Suspension assurance and signed undertaking': 'निलंबन आश्वासन और हस्ताक्षरित वचनपत्र',
+  'Suspension reason': 'निलंबन का कारण',
+  'Contact an admin for the suspension details.': 'निलंबन के विवरण के लिए एडमिन से संपर्क करें।',
+  'Assurance status': 'आश्वासन की स्थिति',
+  'Signed undertaking': 'हस्ताक्षरित वचनपत्र',
+  'Supporting evidence': 'सहायक प्रमाण',
+  'Open assurance document for manual review': 'आश्वासन दस्तावेज़ की मैनुअल समीक्षा करें',
+  'Scan assurance document': 'आश्वासन दस्तावेज़ स्कैन करें',
+  'Submit owner assurance': 'मालिक का आश्वासन जमा करें',
+  'Choose an option': 'एक विकल्प चुनें',
+  'Issue acknowledged': 'स्वीकार की गई समस्या',
+  'Corrective action taken': 'की गई सुधारात्मक कार्रवाई',
+  'Corrective action completion': 'सुधारात्मक कार्रवाई की स्थिति',
+  'Plan to prevent recurrence': 'समस्या दोबारा रोकने की योजना',
+  'Supporting evidence type': 'सहायक प्रमाण का प्रकार',
+  'Safety or equipment issue': 'सुरक्षा या उपकरण की समस्या',
+  'Staff conduct or customer complaint': 'कर्मचारी का व्यवहार या ग्राहक की शिकायत',
+  'Document or permit non-compliance': 'दस्तावेज़ या अनुमति नियमों का उल्लंघन',
+  'Trip timing or operational issue': 'यात्रा समय या संचालन की समस्या',
+  'Other issue — explain below': 'अन्य समस्या — नीचे समझाएँ',
+  'Repair or replacement': 'मरम्मत या बदलना',
+  'Staff training or disciplinary action': 'कर्मचारी प्रशिक्षण या अनुशासनात्मक कार्रवाई',
+  'Document renewal or correction': 'दस्तावेज़ नवीनीकरण या सुधार',
+  'Operating procedure changed': 'संचालन प्रक्रिया में बदलाव',
+  'Combined corrective actions': 'संयुक्त सुधारात्मक कार्रवाइयाँ',
+  'Completed and independently checked': 'पूरा और स्वतंत्र रूप से जाँचा गया',
+  'Completed; ready for admin review': 'पूरा; एडमिन समीक्षा के लिए तैयार',
+  'Work is in progress': 'काम जारी है',
+  'Work is scheduled': 'काम निर्धारित है',
+  'Work has not started': 'काम शुरू नहीं हुआ है',
+  'Pre-departure safety checklist': 'यात्रा से पहले सुरक्षा जाँच सूची',
+  'Supervisor checks and staff briefings': 'पर्यवेक्षक जाँच और कर्मचारी बैठक',
+  'Scheduled maintenance and inspections': 'नियमित रखरखाव और निरीक्षण',
+  'Document expiry tracking and renewals': 'दस्तावेज़ वैधता निगरानी और नवीनीकरण',
+  'Combined monitoring and prevention plan': 'संयुक्त निगरानी और रोकथाम योजना',
+  'Repair invoice or service report': 'मरम्मत बिल या सेवा रिपोर्ट',
+  'Training or staff action record': 'प्रशिक्षण या कर्मचारी कार्रवाई रिकॉर्ड',
+  'Renewed document or permit': 'नवीनीकृत दस्तावेज़ या अनुमति',
+  'Inspection report or photographs': 'निरीक्षण रिपोर्ट या तस्वीरें',
+  'Other supporting evidence — explain below': 'अन्य सहायक प्रमाण — नीचे समझाएँ',
+  'Corrective action details and prevention plan': 'सुधारात्मक कार्रवाई का विवरण और रोकथाम योजना',
+  'Upload signed undertaking (required)': 'हस्ताक्षरित वचनपत्र अपलोड करें (अनिवार्य)',
+  'Upload supporting evidence (optional)': 'सहायक प्रमाण अपलोड करें (वैकल्पिक)',
+  'Submit signed assurance for admin review': 'हस्ताक्षरित आश्वासन एडमिन समीक्षा के लिए जमा करें',
+  'Assurance review notes': 'आश्वासन समीक्षा टिप्पणी',
+  'Approve assurance only': 'केवल आश्वासन स्वीकृत करें',
+  'Reject assurance with reason': 'कारण सहित आश्वासन अस्वीकार करें',
+  'Owner assurance must be submitted, scanned clean and approved before reactivation.':
+    'पुनः सक्रिय करने से पहले मालिक का आश्वासन जमा, साफ स्कैन और स्वीकृत होना आवश्यक है।',
+  'The boat remains suspended while the undertaking, corrective evidence and renewed certificates are reviewed. Assurance approval does not reactivate the boat.':
+    'वचनपत्र, सुधारात्मक प्रमाण और नवीनीकृत प्रमाणपत्रों की समीक्षा के दौरान नाव निलंबित रहेगी। आश्वासन की स्वीकृति से नाव सक्रिय नहीं होगी।',
+  'A new submission replaces the current assurance and requires a fresh admin review.':
+    'नया आवेदन वर्तमान आश्वासन को बदलता है और नई एडमिन समीक्षा आवश्यक होती है।',
+  'Complete the corrective action before submitting an assurance for reactivation.':
+    'पुनः सक्रिय करने के आश्वासन से पहले सुधारात्मक काम पूरा करें।',
+  'Describe what was corrected, the completion date, who checked it and how recurrence will be prevented. Do not include Aadhaar numbers or payment credentials.':
+    'बताएँ क्या सुधारा गया, पूरा होने की तारीख, जाँचकर्ता और दोबारा रोकने की योजना। आधार संख्या या भुगतान की गुप्त जानकारी न लिखें।',
+  'PDF, PNG or JPEG only. Combined upload limit: 5 MB. Upload renewed certificates separately in the boat documents section.':
+    'केवल PDF, PNG या JPEG। कुल अपलोड सीमा 5 MB। नवीनीकृत प्रमाणपत्र नाव के दस्तावेज़ अनुभाग में अलग अपलोड करें।',
+  'I reviewed the signed undertaking, corrective evidence and the resolution of the suspension issue.':
+    'मैंने हस्ताक्षरित वचनपत्र, सुधारात्मक प्रमाण और निलंबन समस्या के समाधान की समीक्षा की है।',
+  'The owner must submit a signed undertaking for this suspension before reactivation.':
+    'पुनः सक्रिय करने से पहले मालिक को इस निलंबन का हस्ताक्षरित वचनपत्र जमा करना होगा।',
+  'Include the boat ID, suspension reason, corrective actions, date, owner name and signature in the signed undertaking.':
+    'हस्ताक्षरित वचनपत्र में नाव आईडी, निलंबन का कारण, सुधारात्मक कार्रवाई, तारीख, मालिक का नाम और हस्ताक्षर शामिल करें।',
+  'Choose a signed undertaking. Assurance uploads must total at most 5 MB.':
+    'हस्ताक्षरित वचनपत्र चुनें। आश्वासन अपलोड का कुल आकार अधिकतम 5 MB हो।',
+  'I acknowledge the reason for suspension, confirm that the stated corrective actions have been completed, and undertake to follow applicable safety rules and platform policies. I understand that repeated violations may result in further suspension or withdrawal of operating privileges on Nautica.':
+    'मैं निलंबन का कारण स्वीकार करता/करती हूँ, बताई गई सुधारात्मक कार्रवाइयाँ पूरी होने की पुष्टि करता/करती हूँ और लागू सुरक्षा नियमों व मंच की नीतियों का पालन करने का वचन देता/देती हूँ। मैं समझता/समझती हूँ कि बार-बार उल्लंघन पर आगे निलंबन या Nautica पर संचालन के अधिकार वापस लिए जा सकते हैं।',
+  assurance_submitted: 'आश्वासन जमा किया गया',
+  assurance_scanned: 'आश्वासन स्कैन किया गया',
+  assurance_approve: 'आश्वासन स्वीकृत',
+  assurance_reject: 'आश्वासन अस्वीकृत',
+
   'Missing document: {{item}}': 'दस्तावेज़ उपलब्ध नहीं: {{item}}',
   'Complete document details: {{item}}': 'दस्तावेज़ विवरण पूरा करें: {{item}}',
   'Approval is blocked by:': 'स्वीकृति में ये बाधाएँ हैं:',

@@ -1,8 +1,19 @@
+import { assuranceRequired } from '../domain/suspension-assurance.js';
 /** @file Explains approval gates shared by initial review and suspended-boat reactivation. */
 import { fleetChecks, registrationDocumentIssues } from '../domain/fleet.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 export function approvalBlockers(boat, checks, notes, busy = false) {
   const blockers = [];
+  if (
+    assuranceRequired(boat) &&
+    (boat.suspension?.assurance?.review?.status !== 'approved' ||
+      !boat.suspension.assurance.files?.length ||
+      boat.suspension.assurance.files.some((file) => file.scanStatus !== 'clean'))
+  )
+    blockers.push({
+      id: 'assurance',
+      message: 'Owner assurance must be submitted, scanned clean and approved before reactivation.',
+    });
   if (busy) blockers.push({ id: 'busy', message: 'Wait for the current action to finish.' });
   if (boat.registrationStage === 'basic')
     blockers.push({

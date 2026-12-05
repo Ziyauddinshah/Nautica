@@ -487,6 +487,7 @@ export class FleetRepository extends MongoQueryRepository {
         $set: {
           assistance: boat.assistance || null,
           status: boat.status,
+          suspension: boat.suspension || null,
           review: boat.review || null,
           revision: boat.revision,
         },

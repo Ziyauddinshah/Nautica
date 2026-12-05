@@ -1,3 +1,4 @@
+import SuspensionAssurance from './SuspensionAssurance.jsx';
 import BoatApprovalRequirements, { approvalBlockers } from './BoatApprovalRequirements.jsx';
 import AdminBoatLifecycle from './AdminBoatLifecycle.jsx';
 import OwnerIdentityVerification from './OwnerIdentityVerification.jsx';
@@ -218,7 +219,15 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
   async function mutate(action, body) {
     const path = base + '/' + boat.id + (action ? '/' + action : ''),
       payload = { ...body, revision: boat.revision };
-    const result = ['documents', 'photos', 'scan', 'listing', 'listing-scan'].includes(action)
+    const result = [
+      'documents',
+      'photos',
+      'scan',
+      'listing',
+      'listing-scan',
+      'assurance',
+      'assurance-scan',
+    ].includes(action)
       ? await uploadRequest(path, payload)
       : await request(path, { method: 'POST', body: payload });
     setBoat((previous) => ({
@@ -249,7 +258,7 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
     setBoats((previous) =>
       previous.map((item) => (item.id === result.boat.id ? result.boat : item)),
     );
-    if (!['scan', 'listing-scan'].includes(action)) {
+    if (!['scan', 'listing-scan', 'assurance-scan', 'assurance-review'].includes(action)) {
       setNotes('');
       setChecks({});
     }
@@ -506,6 +515,16 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                         {t('Status')}: <strong>{t(boat.status)}</strong> · {t('Revision')}:{' '}
                         {boat.revision}
                       </p>
+                    )}
+                    {boat && (
+                      <SuspensionAssurance
+                        key={boat.id}
+                        boat={boat}
+                        admin={admin}
+                        busy={busy}
+                        base={base}
+                        onAction={(action, input) => run(() => mutate(action, input))}
+                      />
                     )}
                     {admin && boat && (
                       <AdminBoatLifecycle

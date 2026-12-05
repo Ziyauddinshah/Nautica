@@ -1,3 +1,4 @@
+import { SuspensionAssurance, requireApprovedAssurance } from './suspension-assurance.js';
 import { ownerMaintenance, expiredDocumentCategories } from '../../src/domain/owner-maintenance.js';
 import { ListingUpdates } from './listing-updates.js';
 import { assistanceReasons, boatDocumentTypes } from '../../src/domain/fleet.js';
@@ -38,6 +39,7 @@ export class BoatRegistry {
     this.repo = repository;
     this.scan = scan;
     this.listings = new ListingUpdates(this);
+    this.assurance = new SuspensionAssurance(this);
   }
   async audit(boat, actor, action, session, extra = {}) {
     await this.persistence.auditBoatAuditInsertOne({
@@ -797,6 +799,11 @@ export class BoatRegistry {
         boatDetails(boat.details);
         await this.repo.verification.require(boat.ownerId, session);
         const checks = approvalChecks(input);
+        if (priorStatus === 'suspended' || (boat.suspension && !boat.suspension.resolvedAt)) {
+          requireApprovedAssurance(boat);
+          boat.suspension.resolvedAt = new Date().toISOString();
+          boat.suspension.resolvedBy = actor.id;
+        }
         if (!completeDocuments(boat, undefined, true))
           throw new ApiError(409, 'Documents are missing, expired or not clean.');
         boat.review = {
@@ -825,6 +832,13 @@ export class BoatRegistry {
         if (['deleted', 'suspended'].includes(boat.status))
           throw new ApiError(409, 'This boat cannot be suspended.');
         boat.status = 'suspended';
+        boat.suspension = {
+          id: randomUUID(),
+          reason: input.notes.trim(),
+          at: new Date().toISOString(),
+          by: actor.id,
+          assurance: null,
+        };
         boat.review = {
           ...boat.review,
           suspensionReason: input.notes.trim(),

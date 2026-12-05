@@ -15,7 +15,7 @@ const categories = [
   'report',
 ];
 const words = new Set(
-  'api user admin owner boats boat fleet bookings booking payments payment-records payment-failures payment-attention refunds refund register login logout session password forgot-password reset-password email request verify request-code verify-code mfa setup recovery security application owner-applications verification mobile identity status config order razorpay webhook cancellation cancel withdraw approve reject suspend delete activate deactivate review photos photo documents document-metadata submit scan listing listing-review listing-scan renewals operations instances retire acknowledge delivery retry audit history next-journey availability boarding assistance activity-events service-health'.split(
+  'api user admin owner boats boat fleet bookings booking payments payment-records payment-failures payment-attention refunds refund register login logout session password forgot-password reset-password email request verify request-code verify-code mfa setup recovery security application owner-applications verification mobile identity status config order razorpay webhook cancellation cancel withdraw approve reject suspend delete activate deactivate review photos photo documents document-metadata submit scan listing listing-review listing-scan renewals operations instances retire acknowledge delivery retry audit history next-journey availability boarding assistance activity-events service-health assurance assurance-scan assurance-review assurance-file'.split(
     ' ',
   ),
 );
