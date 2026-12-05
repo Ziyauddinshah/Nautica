@@ -1,3 +1,4 @@
+import BoatApprovalRequirements, { approvalBlockers } from './BoatApprovalRequirements.jsx';
 import AdminBoatLifecycle from './AdminBoatLifecycle.jsx';
 import OwnerIdentityVerification from './OwnerIdentityVerification.jsx';
 import BoatSubmissionChecklist, { submissionBlockers } from './BoatSubmissionChecklist.jsx';
@@ -248,8 +249,10 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
     setBoats((previous) =>
       previous.map((item) => (item.id === result.boat.id ? result.boat : item)),
     );
-    setNotes('');
-    setChecks({});
+    if (!['scan', 'listing-scan'].includes(action)) {
+      setNotes('');
+      setChecks({});
+    }
     setDeclaration(false);
   }
   const field = (key, label, props = {}) => (
@@ -1427,6 +1430,13 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                                   'Complete every review check and enter review notes before approving. Approval emails will be queued for the owner and admin.',
                                 )}
                               </p>
+                              {['pending', 'suspended'].includes(boat.status) && (
+                                <p>
+                                  {t(
+                                    'Each approval or reactivation requires a fresh review. Complete every check and enter review notes. Scanning an unchanged file keeps your review progress.',
+                                  )}
+                                </p>
+                              )}
                               {['pending', 'suspended'].includes(boat.status) &&
                                 fleetChecks.map(([key, label]) => (
                                   <label className="fleet-check" key={key}>
@@ -1453,17 +1463,21 @@ export default function FleetPortal({ admin = false, user, onUser, ownerAccess }
                                   onChange={(e) => setNotes(e.target.value)}
                                 />
                               </label>
+                              {['pending', 'suspended'].includes(boat.status) && (
+                                <BoatApprovalRequirements
+                                  blockers={approvalBlockers(boat, checks, notes, busy)}
+                                />
+                              )}
                               <button
                                 disabled={
                                   busy ||
                                   (['pending', 'suspended'].includes(boat.status) &&
-                                    (notes.trim().length < 10 ||
-                                      fleetChecks.some(([key]) => !checks[key]) ||
-                                      registrationDocumentIssues({
-                                        ...boat,
-                                        requiresCleanScan: true,
-                                      }).length > 0 ||
-                                      (boat.photoScanStatus && boat.photoScanStatus !== 'clean')))
+                                    approvalBlockers(boat, checks, notes).length > 0)
+                                }
+                                aria-describedby={
+                                  ['pending', 'suspended'].includes(boat.status)
+                                    ? 'approval-requirements'
+                                    : undefined
                                 }
                                 className="primary"
                               >

@@ -188,3 +188,19 @@ admin must complete every check and enter a resolution reason, then choose
 and the owner must have active, verified access. Reactivation records a fresh
 approval audit and queues approval emails. Renew expired documents or resolve
 owner deactivation first. Archived boats cannot be reactivated through approval.
+
+### Disabled approval or reactivation button
+
+The Authority verification form displays **Approval is blocked by** with each exact
+outstanding requirement: unchecked review acknowledgements, review notes shorter
+than 10 characters, incomplete registration details, missing metadata/documents,
+expired certificates or unfinished/failed safety scans. Every approval/reactivation
+requires a fresh review by an eligible admin; previous approval checks are not
+silently reused. Once the listed blockers are resolved, the button becomes enabled.
+
+Scanning the same stored file preserves the reviewing admin's notes and checkboxes.
+Uploading/replacing files, changing details or selecting another boat requires a
+fresh review. Expired current certificates must be replaced and approved through
+the document-renewal workflow before reactivation; merely uploading replacements
+does not publish them or reactivate the boat. Server-side verification, independent
+review, owner access and document checks remain authoritative.

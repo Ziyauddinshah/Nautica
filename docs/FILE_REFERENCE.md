@@ -265,6 +265,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [src/components/AmenityPicker.jsx](../src/components/AmenityPicker.jsx) | Select common amenities without typing; preserve optional custom and legacy values. |
 | [src/components/AuthForm.jsx](../src/components/AuthForm.jsx) | React auth form view; authorization and authoritative state remain on the server. |
 | [src/components/BoardingPass.jsx](../src/components/BoardingPass.jsx) | React boarding pass view; authorization and authoritative state remain on the server. |
+| [src/components/BoatApprovalRequirements.jsx](../src/components/BoatApprovalRequirements.jsx) | Explains approval gates shared by initial review and suspended-boat reactivation. |
 | [src/components/BoatArt.jsx](../src/components/BoatArt.jsx) | React boat art view; authorization and authoritative state remain on the server. |
 | [src/components/BoatDetails.jsx](../src/components/BoatDetails.jsx) | Public reviewed listing details with honest missing-information and photo fallbacks. |
 | [src/components/BoatPublicationStatus.jsx](../src/components/BoatPublicationStatus.jsx) | Private listing readiness feedback; authoritative eligibility remains on the server. |
@@ -341,6 +342,7 @@ Purpose comments describe modules; feature guides explain business rules and sec
 | [tests/aftercare.test.jsx](../tests/aftercare.test.jsx) | Regression tests for aftercare behavior using isolated fixtures. |
 | [tests/apiMock.js](../tests/apiMock.js) | Browser test apiMock support using synthetic data and fake API responses. |
 | [tests/availability.test.jsx](../tests/availability.test.jsx) | Regression tests for availability behavior using isolated fixtures. |
+| [tests/boatApprovalRequirements.test.js](../tests/boatApprovalRequirements.test.js) | Approval explanations preserve required review, expiry and quarantine gates. |
 | [tests/booking.test.js](../tests/booking.test.js) | Regression tests for booking behavior using isolated fixtures. |
 | [tests/checkoutExperience.test.jsx](../tests/checkoutExperience.test.jsx) | Checkout usability tests cover held seats, server-clock countdown and read-only recovery. |
 | [tests/customerAccount.test.jsx](../tests/customerAccount.test.jsx) | Regression tests for customer account behavior using isolated fixtures. |

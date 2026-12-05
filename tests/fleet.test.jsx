@@ -1,7 +1,7 @@
 /** @file Regression tests for fleet behavior using isolated fixtures. */
 import React from 'react';
 import { test, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import FleetPortal from '../src/components/FleetPortal.jsx';
 import App from '../src/App.jsx';
 import { boats } from '../src/domain/booking.js';
@@ -324,6 +324,17 @@ test.each(['pending', 'suspended'])(
     );
     await screen.findByText('Authority verification');
     expect(screen.getByRole('button', { name: approvalLabel }).disabled).toBe(true);
+    expect(screen.getByText('Enter at least 10 characters of review notes.')).toBeTruthy();
+    for (const [, label] of fleetChecks) fireEvent.click(screen.getByLabelText(label));
+    fireEvent.change(screen.getByLabelText('Review notes / verified authority references'), {
+      target: { value: 'Original certificates and authority records verified.' },
+    });
+    expect(screen.getByRole('button', { name: approvalLabel }).disabled).toBe(true);
+    expect(
+      within(document.getElementById('approval-requirements')).getByText(
+        'Safety scan required: Passenger and third-party insurance',
+      ),
+    ).toBeTruthy();
     const buttons = screen.getAllByRole('button', { name: 'Run safety scan' });
     const insurance = buttons.find((button) =>
       button.closest('p').textContent.includes('Awaiting scan'),
@@ -333,13 +344,15 @@ test.each(['pending', 'suspended'])(
       expect(scan).toEqual({ revision: 9, target: 'document', documentId: 'doc-insurance' }),
     );
     await waitFor(() => expect(screen.queryByText('Awaiting scan')).toBeNull());
-    expect(screen.getByRole('button', { name: approvalLabel }).disabled).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: approvalLabel }).disabled).toBe(false),
+    );
+    expect(screen.getByLabelText('Review notes / verified authority references').value).toBe(
+      'Original certificates and authority records verified.',
+    );
+    expect(screen.getByText('All approval requirements are ready.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Review documents manually' }));
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'All boat documents' }));
-    for (const [key, label] of fleetChecks) fireEvent.click(screen.getByLabelText(label));
-    fireEvent.change(screen.getByLabelText('Review notes / verified authority references'), {
-      target: { value: 'Original certificates and authority records verified.' },
-    });
     expect(screen.getByRole('button', { name: approvalLabel }).disabled).toBe(false);
   },
 );

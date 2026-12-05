@@ -1,5 +1,20 @@
 /** @file Feature message/condition catalog; no private provider settings are exposed. */
 export const hi = {
+  'Missing document: {{item}}': 'दस्तावेज़ उपलब्ध नहीं: {{item}}',
+  'Complete document details: {{item}}': 'दस्तावेज़ विवरण पूरा करें: {{item}}',
+  'Approval is blocked by:': 'स्वीकृति में ये बाधाएँ हैं:',
+  'All approval requirements are ready.': 'स्वीकृति की सभी आवश्यकताएँ पूरी हैं।',
+  'Complete review check: {{item}}': 'समीक्षा जाँच पूरी करें: {{item}}',
+  'Enter at least 10 characters of review notes.': 'कम से कम 10 अक्षरों की समीक्षा टिप्पणी लिखें।',
+  'Review notes must be at most 2000 characters.':
+    'समीक्षा टिप्पणी अधिकतम 2000 अक्षरों की होनी चाहिए।',
+  'Save complete registration details before approval.':
+    'स्वीकृति से पहले पूरे पंजीकरण विवरण सहेजें।',
+  'The current boat photo must pass its safety scan.':
+    'वर्तमान नाव की फोटो की सुरक्षा जाँच साफ होनी चाहिए।',
+  'Each approval or reactivation requires a fresh review. Complete every check and enter review notes. Scanning an unchanged file keeps your review progress.':
+    'प्रत्येक स्वीकृति या पुनः सक्रिय करने के लिए नई समीक्षा आवश्यक है। सभी जाँच और समीक्षा टिप्पणी पूरी करें। अपरिवर्तित फ़ाइल की स्कैनिंग से आपकी समीक्षा प्रगति बनी रहती है।',
+
   'Activity log': 'गतिविधि लॉग',
   'Activity category': 'गतिविधि श्रेणी',
   'Activity outcome': 'गतिविधि परिणाम',
